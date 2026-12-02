@@ -42,7 +42,13 @@ public class W200Map extends Map {
   public W200Map() {
     super();
     getView().addMouseWheelListener(this::wheel);
+    // Swing's quick scrolling copies the pixels already drawn; the Area panel and the bar stay put in the window, so
+    // copying them left a row of cut-off copies (Mark, v0.3.0): the whole view is redrawn at each scroll instead
+    scroll.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
   }
+
+  /** The table round the tilted board. */
+  static final java.awt.Color TABLE = new java.awt.Color(58, 52, 44);
 
   /** The view now chosen: 0 Flat, 1 Standing, perspective, 2 Standing, isometric. */
   public int mode() { return waterloo200.View.mode(); }
@@ -58,6 +64,7 @@ public class W200Map extends Map {
   /** The view or the camera height changed: resize the map, keeping the same place in the middle of the window. */
   void viewChanged(Point centre) {
     camera();
+    scroll.getViewport().setBackground(tilted() ? TABLE : bgColor);
     theMap.revalidate();
     theMap.repaint();
     if (centre != null) SwingUtilities.invokeLater(() -> centerAt(centre));
@@ -180,6 +187,8 @@ public class W200Map extends Map {
     final Graphics2D g2 = (Graphics2D) g;
     final double os = g2.getDeviceConfiguration().getDefaultTransform().getScaleX();
     final double dz = getZoom() * os;
+    g2.setColor(TABLE);
+    g2.fill(visibleRect);
     camera().paintBoard(g2, board(), dz, new Rectangle2D.Double(visibleRect.x, visibleRect.y, visibleRect.width, visibleRect.height));
     drawDrawable(g, false);
     drawPiecesInRegion(g, visibleRect, c);
@@ -231,6 +240,10 @@ public class W200Map extends Map {
 
   private void draw(Graphics2D g, GamePiece p, double x, double y, Component c, double z) {
     final int ix = (int) Math.round(x), iy = (int) Math.round(y);
+    if ("Block".equals(p.getProperty("Unit"))) {
+      final Object f = p.getProperty("Faction");
+      Solid.block(g, p.getShape().getBounds(), ix, iy, z, Solid.wood(f == null ? "" : f.toString()));
+    }
     p.draw(g, ix, iy, c, z);
     if (Boolean.TRUE.equals(p.getProperty(Properties.SELECTED))) highlighter.draw(p, g, ix, iy, c, z);
   }

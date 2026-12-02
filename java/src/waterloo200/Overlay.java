@@ -45,6 +45,11 @@ public class Overlay extends AbstractConfigurable implements Drawable {
   public void addTo(Buildable parent) {
     map = (Map) parent;
     map.addDrawComponent(this);
+    // in the standing views the cubes and rings lie on the board under the standing blocks
+    map.addDrawComponent(new Drawable() {
+      @Override public boolean drawAboveCounters() { return false; }
+      @Override public void draw(Graphics g, Map m) { if (standing(m)) marks(g, m); }
+    });
     map.getView().addMouseMotionListener(new MouseMotionAdapter() {
       @Override public void mouseMoved(MouseEvent e) { hover(map.componentToMap(e.getPoint())); }
       @Override public void mouseDragged(MouseEvent e) { hover(map.componentToMap(e.getPoint())); }
@@ -64,8 +69,20 @@ public class Overlay extends AbstractConfigurable implements Drawable {
 
   @Override public boolean drawAboveCounters() { return true; }
 
+  static boolean standing(Map m) { return m instanceof W200Map && ((W200Map) m).tilted(); }
+
   @Override
   public void draw(Graphics g, Map m) {
+    if (Data.AREAS.isEmpty()) return;
+    if (!standing(m)) marks(g, m);
+    final Graphics2D g2 = (Graphics2D) g;
+    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    final double os = g2.getDeviceConfiguration().getDefaultTransform().getScaleX();
+    if (hover != null && View.areaInfo()) panel(g2, m, os, describe(hover));
+  }
+
+  /** The control cubes and the contested rings. */
+  private void marks(Graphics g, Map m) {
     if (Data.AREAS.isEmpty()) return;
     final Graphics2D g2 = (Graphics2D) g;
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -88,13 +105,18 @@ public class Overlay extends AbstractConfigurable implements Drawable {
       final char now = st.getOrDefault(a.id, a.start);
       if (now == a.start) continue;
       final int x = c.x + (int) Math.round(30 * z), y = c.y - (int) Math.round(64 * z);
-      g2.setColor(now == 'F' ? FRENCH : (now == 'B' ? BRITISH : PRUSSIAN));
+      final Color cc = now == 'F' ? FRENCH : (now == 'B' ? BRITISH : PRUSSIAN);
+      if (standing(m)) {
+        // the standing views: a solid cube, seen as the blocks are (Solid)
+        Solid.cube(g2, x, y, size, cc);
+        continue;
+      }
+      g2.setColor(cc);
       g2.fillRoundRect(x, y, size, size, size / 4, size / 4);
       g2.setColor(Color.WHITE);
       g2.setStroke(new BasicStroke((float) Math.max(1, 2 * z)));
       g2.drawRoundRect(x, y, size, size, size / 4, size / 4);
     }
-    if (hover != null && View.areaInfo()) panel(g2, m, os, describe(hover));
   }
 
   static final String[] HQ_OF = {"100", "Napoleon", "3", "Wellington", "50", "Blücher"};
