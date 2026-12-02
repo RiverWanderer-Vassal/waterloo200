@@ -1,0 +1,42 @@
+#!/bin/bash
+# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# Build the module and test it.
+#   ./build.sh               compile custom code, generate the .vmod into dist/, run the checks and tests
+#   ./build.sh --no-tests    build only
+#   ./build.sh --plain       build without the custom code (plain Vassal module)
+# Custom code compiles against the oldest Vassal players may use (vassalVersion in module.json, 3.8.0), so
+# it can't call anything newer. The tests run on that version and on the current one (3.8.4), and the
+# deprecation check uses the current one (what players would be warned about).
+# Needs: python3 with Pillow, a JDK 17+ (code is compiled for Java 11, as Vassal 3.8 modules may run on it).
+# Vassal is found or downloaded by tools/vassal-lib.sh; set VASSAL_LIB to choose the current one.
+set -euo pipefail
+cd "$(dirname "$0")"
+TESTS=1; PLAIN=0
+for a in "$@"; do case $a in --no-tests) TESTS=0;; --plain) PLAIN=1;; *) echo "unknown option $a"; exit 2;; esac; done
+read -r PKG MIN < <(python3 -c "import json; c=json.load(open('module.json')); print(c['package'], c['vassalVersion'])")
+LIB=$(tools/vassal-lib.sh)            # current Vassal
+LIBMIN=$(tools/vassal-lib.sh "$MIN")  # oldest supported Vassal
+
+rm -rf out && mkdir -p out
+if [ $PLAIN = 0 ] && [ -n "$(find java/src -name '*.java' 2>/dev/null)" ]; then
+  tools/jdk-check.sh java
+  javac -Xlint:-options --release 11 -encoding UTF-8 -cp "$LIBMIN/*" -d out/modcode $(find java/src -name '*.java')
+  echo "COMPILED against Vassal $MIN"
+  tools/deprecation-check.sh "$LIB" out/modcode
+fi
+python3 src/build.py out
+VMOD=$(cat out/vmod.txt)
+
+if [ $TESTS = 1 ]; then
+  javac -encoding UTF-8 -cp "$LIBMIN/*" -d out/test test/*.java
+  RUN="java"; [ "$(uname)" = Linux ] && command -v xvfb-run >/dev/null && RUN="xvfb-run -a java"
+  EXPECT=""; [ -d out/modcode ] || EXPECT="-Dexpect.custom=false"
+  for L in "$LIBMIN" "$LIB"; do
+    V=$(basename "$(dirname "$L")" | sed 's/^VASSAL-//')
+    echo "--- tests on Vassal $V"
+    SNAP=out/snapshot.png; [ "$L" = "$LIBMIN" ] && [ "$L" != "$LIB" ] && SNAP=out/snapshot-$MIN.png
+    $RUN $EXPECT -cp "out/test:$L/*" Check "$VMOD" "$SNAP"
+    [ "$L" = "$LIB" ] && break
+  done
+fi
+echo "BUILD OK: $VMOD"

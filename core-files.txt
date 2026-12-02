@@ -1,0 +1,16 @@
+# Files owned by the core repo. tools/sync-core.sh copies these from core into a module repo;
+# everything else in a module repo belongs to the game. One path per line.
+core-files.txt
+build.sh
+docs/core-rules.md
+src/seq.py
+src/vmod.py
+test/VassalTest.java
+tools/deliver.sh
+tools/deprecation-check.sh
+tools/jdk-check.sh
+tools/sync-core.sh
+tools/vassal-lib.sh
+.github/pull_request_template.md
+.github/workflows/build.yml
+.github/workflows/release-tag.yml

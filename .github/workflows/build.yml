@@ -1,0 +1,28 @@
+# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# Builds the module and runs the headless tests on every push and pull request.
+# The .vmod is kept as a workflow artifact for 14 days (not a release).
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: module
+          path: dist/*.vmod
+          retention-days: 14

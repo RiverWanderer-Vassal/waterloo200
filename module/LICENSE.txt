@@ -1,0 +1,8 @@
+Waterloo 200 Vassal module
+
+Module code and original artwork: (c) <year> <author>. <licence, e.g. "Free for personal, non-commercial use"
+or "CC BY-NC-SA 4.0">.
+
+Game artwork, rules and names belong to their publisher and are used <with permission / under the publisher's
+Vassal policy: cite it>. This module is unofficial and is not endorsed by <publisher> or <designer>.
+At least one player should own the physical game.

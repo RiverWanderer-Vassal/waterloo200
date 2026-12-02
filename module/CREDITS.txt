@@ -1,0 +1,5 @@
+Game design: <designer>
+Publisher: <publisher>
+Module: <author>
+Art: <sources and licences, one line each>
+Sounds: <sources and licences, one line each>
