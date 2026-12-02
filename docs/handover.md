@@ -31,6 +31,21 @@ Status on 2 December 2026 (evening):
   proportion and an outline on every piece: the blocks are a parallel (axonometric) projection of the box, bearing
   45 degrees from the chosen corner, elevation 30/45/60 (tilt); the sticker is laid on the long face. All pieces
   carry the rules trait, which draws the outline.
+- 2026-12-02: Mark: "the 3d views are a terrible waste of time. instead Offer the flat, standing perspective and
+  standing isometric views that CCN UE offers ... CCN is able to amend this choice during a game." The 3D block
+  drawing is gone. The main map is `W200Map` (a Vassal Map): Flat, Standing perspective (the CCN UE "tilted
+  battlefield" camera from cc-ue-core TiltView: 1.45 board widths away, 45 degrees, 22-80 with Alt + wheel) and
+  Standing isometric (CCN UE has none in its code: the same tilt as a parallel projection, every piece one size).
+  The board picture is warped once per zoom/camera/view region; pieces are drawn upright at their tilted place;
+  a window point on a standing piece maps back to that piece's own map point, so clicks, drags, menus and the
+  mouse-over viewer work. Viewed from the south (the French side), as CCN views from the player's baseline.
+- 2026-12-02: Mark: blind draws from a Vassal deck show the drawn piece before the draw completes (and it can be
+  silently reverted); fix with an extra mask, as in his Jour de Gloire modules; for Waterloo 200, the blocks in the
+  Reserve Pools. Each block has a second Mask ("... block in the Reserve Pool", inside the side's mask), set by
+  code to a side nobody plays while the block is in a pool deck (`Ops.poolMask`): on by `Ops.toPool` and the
+  block's "Return to the Reserve Pool" command, off by `Ops.place`/`toArrivals` and, for a block moved by hand,
+  by `RulesMover` (now on both maps). Vassal's deck clears a drawn piece's mask, so a block leaving a pool is
+  concealed again. (The Jour de Gloire modules weren't in reach; this follows Mark's description.)
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
@@ -49,8 +64,9 @@ Status on 2 December 2026 (evening):
   properties: control, LOC, Tactical Range, cheapest legal path), `Ops` (reveal, conceal, set step, eliminate,
   pool, place), `Battle` (OF, DF, FR, IL, hit allocation, Showdown and after), `Engine` (toolbar menu, Impulses,
   checks, deployment, reinforcements, Prussian arrivals, reorganization, victory), `RulesMover` (checks after each
-  drag), `Rules` (the block trait; draws the 3D body under the face and widens the outline), `View` (the
-  per-player view Preferences: 3D, tilt, seen from, Area info; the block body drawing), `Overlay` (control cubes,
+  drag, on both maps; the Reserve Pool mask), `Rules` (the block trait; draws the outline), `View` (the per-player
+  view Preferences: view, camera height, Area info, hints), `W200Map` + `Tilt` (the main map's Flat and Standing
+  views), `LastMoved` (last-moved highlight in every view), `Overlay` (control cubes,
   contested rings and the Area mouse-over panel, `Overlay.describe(area)`), `Guide` (What next? from the game state,
   and the Tutorial: a scripted first turn played through `Engine.act`/`moveTo`; units are found at run time as
   deployment is random), `W200CommandEncoder`.
@@ -66,7 +82,9 @@ Status on 2 December 2026 (evening):
   places, fog of war per side, a Tactical Action with activations, an over-long move flagged, a Battle with exact
   OF/DF/FR/losses, elimination at minimum, the mandatory-battle check, Deactivation, two passes, Reorganization
   with Reinforcements, the turn marker, the turn 3 Prussian arrival and Sudden Death; the mouse-over text of
-  several Areas; the 3D outline against 2D and the seen-from corner. Before that, `CheckRules.tutorial` plays the
+  several Areas; the Reserve Pool mask (drawn by hand, put back, reinforcements); the three views (`CheckRules.views`:
+  round trip of map points, a click on the upper part of a standing block finds it, perspective vs isometric sizes,
+  camera limits; `-Dw200.pictures=DIR` writes a picture of each view). Before that, `CheckRules.tutorial` plays the
   whole Tutorial from a new game (each step logged, none breaking a rule, What next? at four points), then starts
   a new game for the rest. The checks run on the Swing
   event thread (Vassal's piece index is updated there; off it, the tests were flaky).

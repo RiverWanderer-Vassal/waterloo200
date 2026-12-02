@@ -1,3 +1,13 @@
+v0.3.0
+- Three views of the main map, as in the Commands & Colors UE modules: Flat; Standing, perspective (the board
+  tilted away from you, as seen from a chair at the table, with the pieces standing up on it, the far ones
+  smaller); and Standing, isometric (the board tilted the same way, every piece the same size). Change the view
+  at any time during a game from Waterloo 200 > View or Preferences. In a standing view, Alt (Option on a Mac)
+  + mouse wheel raises or lowers the camera (22 to 80 degrees); the View menu can do it too.
+- The 3D block drawing is gone; every piece keeps its dark outline.
+- Reserve Pool blocks carry an extra mask: in a pool a block is hidden from everyone, its owner too, so a blind
+  draw shows nothing until the block has been dropped (a cancelled or undone draw reveals nothing). Once out of
+  the pool, the block is concealed from the enemy as usual.
 v0.2.1
 - 3D blocks in true proportion: each block is drawn as a 16 x 16 x 8 mm block standing on edge, seen from the
   chosen corner at the chosen angle (30, 45 or 60 degrees), with the face, the top and one end all to scale.

@@ -79,14 +79,67 @@ public final class Ops {
   /** Back to the faction's Reserve Pool, concealed and at full strength. */
   public static Command toPool(Game.Block b) {
     final Command c = setStep(b, 0).append(conceal(b));
-    return c.append(innerKey(b, KEY_POOL));
+    return c.append(innerKey(b, KEY_POOL)).append(poolMask(b.p, true));
+  }
+
+  /**
+   * The Reserve Pool mask (Mark, 2026-12-02, as in his Jour de Gloire modules): a second mask on every block, put on
+   * while it is in a Reserve Pool, that hides it from everyone, its owner too. A block drawn blind from the pool is
+   * then not shown to anyone until the draw is complete, so a drag that is cancelled or undone reveals nothing.
+   * The mask comes off when the block leaves the pool; the block's own mask still conceals it from the enemy.
+   */
+  public static final String POOL_MASK = "in the Reserve Pool", NOBODY = "Reserve Pool";
+
+  static Obscurable poolMaskOf(GamePiece p) {
+    GamePiece q = Decorator.getOutermost(p);
+    while (q instanceof Decorator) {
+      if (q instanceof Obscurable && ((Decorator) q).myGetType().contains(POOL_MASK)) return (Obscurable) q;
+      q = ((Decorator) q).getInner();
+    }
+    return null;
+  }
+
+  /** True while the Reserve Pool mask is on. */
+  public static boolean poolMasked(GamePiece p) {
+    final Obscurable o = poolMaskOf(p);
+    return o != null && NOBODY.equals(o.myGetState().split(";")[0]);
+  }
+
+  /** Puts the Reserve Pool mask on or takes it off. */
+  public static Command poolMask(GamePiece p, boolean on) {
+    final Obscurable o = poolMaskOf(p);
+    if (o == null || poolMasked(p) == on) return new NullCommand();
+    final ChangeTracker t = new ChangeTracker(Decorator.getOutermost(p));
+    o.setProperty(Obscurable.ID, on ? NOBODY : null);
+    return t.getChangeCommand();
+  }
+
+  /** True if the piece is in one of the Reserve Pool decks. */
+  public static boolean inPoolDeck(GamePiece p) {
+    return p.getParent() instanceof Deck && ((Deck) p.getParent()).getDeckName().endsWith("Reserve Pool");
+  }
+
+  /** After a move by hand: the Reserve Pool mask on each block in a pool, off each block outside one. */
+  public static Command poolMasks(List<GamePiece> moved) {
+    Command c = new NullCommand();
+    for (GamePiece g : moved) {
+      for (GamePiece q : g instanceof Stack ? ((Stack) g).asList() : java.util.Arrays.asList(g)) {
+        if (poolMaskOf(q) == null) continue;
+        final boolean pooled = inPoolDeck(q);
+        // Vassal's deck clears a drawn piece's mask (OBSCURED_BY), and the drawn block must stay concealed from the enemy
+        final Game.Block b = Game.block(q);
+        if (!pooled && poolMasked(q) && b != null) c = c.append(conceal(b));
+        c = c.append(poolMask(q, pooled));
+      }
+    }
+    return c;
   }
 
   /** Puts the block in an Area: spot 0 for the side holding it, 1 for the side contesting it. */
   public static Command place(Game.Block b, Data.Area a, int spot) {
     final Map m = Game.main();
     final Point p = a.spots[Math.min(spot, a.spots.length - 1)];
-    return m.placeOrMerge(b.p, new Point(p));
+    return m.placeOrMerge(b.p, new Point(p)).append(poolMask(b.p, false));
   }
 
   /** Where in an Area a block of this side should go: with friends already there, else the free spot. */
@@ -106,7 +159,7 @@ public final class Ops {
     final String box = "French".equals(b.u.faction) ? "French Army, not yet deployed" : "British Army, not yet deployed";
     final VASSAL.build.module.map.boardPicker.board.mapgrid.Zone z = m.findZone(box);
     final java.awt.Rectangle r = z.getBounds();
-    return m.placeOrMerge(b.p, new Point(r.x + r.width / 2, r.y + r.height / 2));
+    return m.placeOrMerge(b.p, new Point(r.x + r.width / 2, r.y + r.height / 2)).append(poolMask(b.p, false));
   }
 
   public static Deck pool(String faction) {

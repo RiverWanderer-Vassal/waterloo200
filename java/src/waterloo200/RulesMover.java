@@ -11,12 +11,13 @@ import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Vassal's piece mover, followed by the rules checks on each block moved and the Area control changes. */
+/** Vassal's piece mover (on both maps), followed by the Reserve Pool mask (Ops.poolMasks) and, on the main map, by the rules checks on each block moved and the Area control changes. */
 public class RulesMover extends PieceMover {
   @Override
   public Command movePieces(Map map, Point p) {
     final List<Engine.Move> moves = new ArrayList<>();
-    if (Engine.instance() != null) {
+    final List<GamePiece> dragged = new ArrayList<>(DragBuffer.getBuffer().asList());
+    if (Engine.instance() != null && map == Game.main()) {
       for (GamePiece g : DragBuffer.getBuffer().asList()) {
         for (GamePiece q : g instanceof Stack ? ((Stack) g).asList() : java.util.Arrays.asList(g)) {
           final Engine.Move m = Engine.before(q);
@@ -25,6 +26,9 @@ public class RulesMover extends PieceMover {
       }
     }
     Command c = super.movePieces(map, p);
+    // a block drawn from a Reserve Pool loses its pool mask only now, when the draw is complete
+    final Command pm = Ops.poolMasks(dragged);
+    c = c == null ? pm : c.append(pm);
     if (!moves.isEmpty()) {
       final Command r = Engine.instance().moved(moves);
       c = c == null ? r : c.append(r);
