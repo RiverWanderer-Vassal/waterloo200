@@ -27,7 +27,7 @@ public final class View {
   public static final String[] TILTS = {"Low", "Medium", "High"};
   public static final String[] FROM = {"From the south-east", "From the south-west", "From the north-east", "From the north-west"};
 
-  /** Block depth as a share of its face: the blocks are half as deep as they are wide and high. */
+  /** Block depth as a share of its face: 16 x 16 mm blocks 8 mm thick (Mark's sizes; the rules give none). */
   public static final double DEPTH = 0.5;
 
   static void install() {
@@ -63,20 +63,21 @@ public final class View {
   public static String from() { final Object o = pref(PFROM); return o == null || "".equals(o) ? FROM[0] : o.toString(); }
 
   /**
-   * Where the bottom of a block appears, relative to its face (the face is the block's top, seen from above), for a
-   * face of size s: the sides seen are those towards the viewer's corner, so seen from the south-east the body shows
-   * below and to the right. The lower the viewing angle (tilt), the more of the sides shows.
+   * Where the back of a block appears, relative to its face, for a face of size s. The blocks stand on edge, their
+   * face (the sticker) towards the viewer, so the depth recedes away from the viewer's corner: seen from the
+   * south-east the top and side show above and to the left. Drawn in true proportion (oblique projection, the face
+   * kept square so it stays readable); the higher the viewing angle (tilt), the more of the top shows.
    */
   public static double[] offset(double s) {
-    final double elev = "Low".equals(tilt()) ? 35 : ("High".equals(tilt()) ? 70 : 52);
-    final double v = s * DEPTH * Math.cos(Math.toRadians(elev));
+    final double ang = "Low".equals(tilt()) ? 30 : ("High".equals(tilt()) ? 60 : 45);
+    final double d = s * DEPTH, a = Math.toRadians(ang);
     final String f = from();
-    final double sx = f.endsWith("east") ? 1 : -1;
-    final double sy = f.contains("south") ? 1 : -1;
-    return new double[] {sx * v * 0.6, sy * v};
+    final double sx = f.endsWith("east") ? -1 : 1;
+    final double sy = f.contains("south") ? -1 : 1;
+    return new double[] {sx * d * Math.cos(a), sy * d * Math.sin(a)};
   }
 
-  /** The block's body behind its face: the face's square, extruded to the back. (x, y) is the face's centre. */
+  /** The block's body behind its face (its top and one side), drawn before the face. (x, y) is the face's centre. */
   static void drawBody(Graphics2D g, int x, int y, double s, Color c) {
     final double[] o = offset(s);
     final int h = (int) Math.round(s / 2), ox = (int) Math.round(o[0]), oy = (int) Math.round(o[1]);
@@ -87,7 +88,7 @@ public final class View {
     final int ye = oy < 0 ? y0 : y1, xe = ox > 0 ? x1 : x0;
     final Polygon horiz = new Polygon(new int[] {x0, x1, x1 + ox, x0 + ox}, new int[] {ye, ye, ye + oy, ye + oy}, 4);
     final Polygon vert = new Polygon(new int[] {xe, xe, xe + ox, xe + ox}, new int[] {y0, y1, y1 + oy, y0 + oy}, 4);
-    final Color top = shade(c, 0.8), side = shade(c, 0.6), edge = shade(c, 0.35);
+    final Color top = shade(c, 1.25), side = shade(c, 0.65), edge = shade(c, 0.35);
     g.setColor(top); g.fillPolygon(horiz);
     g.setColor(side); g.fillPolygon(vert);
     g.setColor(edge);

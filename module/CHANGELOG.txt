@@ -1,5 +1,5 @@
 v0.2.0
-- 3D blocks: the blocks are drawn as solid wooden blocks, half as deep as they are wide, in their side's colour.
+- 3D blocks: the blocks are drawn standing on edge, 16 x 16 mm and 8 mm thick, in their side's wood colour.
   The flat 2D view stays as an option. Tilt (low, medium or high viewing angle) and rotate (seen from any of the
   four corners) change how the blocks are drawn; the board stays face-on.
 - Area information on mouse-over: point at an Area to see its terrain and MP cost, Terrain Bonus, stacking,

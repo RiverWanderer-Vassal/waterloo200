@@ -138,7 +138,7 @@ public class CheckRules extends VassalTest {
     expect("3D outline larger than 2D", b3.width > b2.width && b3.height > b2.height, true);
     view.getMethod("set", String.class, Object.class).invoke(null, "W200_ViewFrom", "From the north-west");
     view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", true);
-    expect("seen from the north-west the body is up and left", som.boundingBox().y < b3.y && som.boundingBox().x < b3.x, true);
+    expect("standing blocks seen from the north-west: the body shows below and right", som.boundingBox().y > b3.y && som.boundingBox().x > b3.x, true);
     view.getMethod("set", String.class, Object.class).invoke(null, "W200_ViewFrom", "From the south-east");
 
     // a step lost at minimum strength eliminates (3.6)

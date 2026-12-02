@@ -24,8 +24,8 @@ Status on 2 December 2026 (evening):
   hits like any unit; only committed Artillery outside the Area is reduced for firing (3.10.1).
 - 2026-12-02: Mark asked for a 3D isometric view with block depth in proportion, keeping 2D as an option, area
   mouse-overs, and limited tilt and rotate. The board can't tilt (Vassal draws a flat image and dragging and
-  clicking depend on it), so tilt and rotate change only how the blocks are drawn. Block depth is half the face
-  (the rules give no block size; standard 25 mm blocks are about that thick: our assumption).
+  clicking depend on it), so tilt and rotate change only how the blocks are drawn. Mark: blocks stand on edge;
+  size 16 x 16 x 8 mm (the rules and the publisher's pages give none; Mark's figure).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
