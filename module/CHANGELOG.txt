@@ -6,6 +6,9 @@ v0.2.0
   Victory Area, Chemin Creux, General HQ, control and contest, the units in it by side, its map icons and its
   neighbours. It can be turned off.
 - All of these are in the Waterloo 200 menu (View) and in Preferences (Waterloo 200 tab), for each player.
+- What next?: the Waterloo 200 menu says what the players do next, and after each menu action a "Next:" hint in
+  the chat (only you see it; can be turned off) says the same.
+- Tutorial: a guided first turn, step by step, each step explained with its rule and how to do it yourself.
 v0.1.1
 - Fix: the module failed to load the Player Aids pages (an error dialog on opening); a test now checks they build.
 v0.1.0

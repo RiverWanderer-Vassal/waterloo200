@@ -85,6 +85,13 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   private JPopupMenu menu() {
     final JPopupMenu m = new JPopupMenu();
     final String phase = Game.prop("Phase");
+    final JMenuItem nx = new JMenuItem("What next? (only you see it)");
+    nx.addActionListener(e -> Ops.tell("Next: " + Guide.next()));
+    m.add(nx);
+    final JMenuItem tu = new JMenuItem("Tutorial: play a first turn step by step...");
+    tu.addActionListener(e -> Guide.open());
+    m.add(tu);
+    m.addSeparator();
     if (!"true".equals(Game.prop("Deployed"))) item(m, "Deploy the armies at random (rule 4.0)", "deploy");
     item(m, "Tactical Action (6.2)", "impulse", "Tactical");
     item(m, "Strategic Action: move units (6.1 A)", "impulse", "Strategic");
@@ -133,6 +140,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final javax.swing.JCheckBoxMenuItem vi = new javax.swing.JCheckBoxMenuItem("Area information on mouse-over", View.areaInfo());
     vi.addActionListener(e -> View.set(View.PINFO, vi.isSelected()));
     v.add(vi);
+    final javax.swing.JCheckBoxMenuItem vh = new javax.swing.JCheckBoxMenuItem("Say what comes next after each action", Guide.hints());
+    vh.addActionListener(e -> View.set(View.PHINTS, vh.isSelected()));
+    v.add(vh);
     m.add(v);
     final JMenuItem o = new JMenuItem("Optional rules...");
     o.addActionListener(e -> optionsDialog());
@@ -143,7 +153,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   private void item(JPopupMenu m, String text, String action, String... args) {
     final JMenuItem i = new JMenuItem(text);
-    i.addActionListener(e -> GameModule.getGameModule().sendAndLog(act(action, args)));
+    i.addActionListener(e -> { GameModule.getGameModule().sendAndLog(act(action, args)); Guide.hint(); });
     m.add(i);
   }
 
@@ -174,6 +184,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "reorganize": return reorganize(a[0]);
     case "endTurn": return endTurn();
     case "control": return setControl(Data.AREAS.get(a[0]), a[1].charAt(0));
+    case "next": Ops.tell("Next: " + Guide.next()); return new NullCommand();
+    case "tutorial": return Guide.step();
     case "options": return options(new LinkedHashSet<>(Arrays.asList(a.length > 0 ? a[0].split(",") : new String[0])));
     default: throw new IllegalArgumentException(action);
     }
@@ -1054,6 +1066,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     for (JCheckBox cb : boxes) if (cb.isSelected()) ids.add((String) cb.getClientProperty("id"));
     final Data.Area a = Data.byTitle((String) area.getSelectedItem());
     GameModule.getGameModule().sendAndLog(battle(a, ids));
+    Guide.hint();
   }
 
   private void cheminDialog() {
@@ -1071,7 +1084,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       "<html><body style='width:320px'>Which Faction activates its Strategic Leader in his General HQ Area to restore"
       + " Tactical Leaders and call Reinforcements? (Move him there first: up to 3 MP, Wellington 4.)</body></html>",
       "Reorganization", JOptionPane.QUESTION_MESSAGE, null, fs, "French".equals(sideOf(mySide())) ? fs[0] : fs[1]);
-    if (pick != null) GameModule.getGameModule().sendAndLog(reorganize((String) pick));
+    if (pick != null) { GameModule.getGameModule().sendAndLog(reorganize((String) pick)); Guide.hint(); }
   }
 
   private void controlDialog() {

@@ -23,7 +23,7 @@ public final class View {
   private View() { }
 
   public static final String TAB = "Waterloo 200";
-  public static final String P3D = "W200_3D", PTILT = "W200_Tilt", PFROM = "W200_ViewFrom", PINFO = "W200_AreaInfo";
+  public static final String P3D = "W200_3D", PTILT = "W200_Tilt", PFROM = "W200_ViewFrom", PINFO = "W200_AreaInfo", PHINTS = "W200_Hints";
   public static final String[] TILTS = {"Low", "Medium", "High"};
   public static final String[] FROM = {"From the south-east", "From the south-west", "From the north-east", "From the north-west"};
 
@@ -37,6 +37,7 @@ public final class View {
     add(prefs, new StringEnumConfigurer(PTILT, "3D viewing angle (tilt)", TILTS));
     add(prefs, new StringEnumConfigurer(PFROM, "3D blocks seen (rotate)", FROM));
     add(prefs, new BooleanConfigurer(PINFO, "Show Area information on mouse-over", Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PHINTS, "After each Waterloo 200 menu action, say what comes next", Boolean.TRUE));
     if (prefs.getValue(PTILT) == null || "".equals(prefs.getValue(PTILT))) prefs.setValue(PTILT, "Medium");
     if (prefs.getValue(PFROM) == null || "".equals(prefs.getValue(PFROM))) prefs.setValue(PFROM, FROM[0]);
   }
