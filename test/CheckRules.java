@@ -146,6 +146,15 @@ public class CheckRules extends VassalTest {
       final Object b = p.getProperty("BlockId");    // not one of the blocks used in the battle below
       if ("Main Map: Area 72".equals(area(p)) && inf72 == null && !"France-006".equals(b) && !"France-007".equals(b)) inf72 = p;
     }
+    if (inf72 == null) {
+      // deployment is random: if Area 72 drew only the battle's blocks, put a French infantry block there
+      for (GamePiece p : Check.blocks()) {
+        final Object b = p.getProperty("BlockId");
+        if (inf72 == null && "French".equals(p.getProperty("Faction")) && "INF".equals(p.getProperty("UnitType"))
+            && area(p).startsWith("Main Map: Area") && !"France-006".equals(b) && !"France-007".equals(b)) inf72 = p;
+      }
+      put(inf72, "Area 72", 0);
+    }
     log = move(inf72, "44");
     logged("MP check", log, "Rules check (6.2.2)");
     expect("the move is made all the same", area(inf72), "Main Map: Area 44 (Papelotte)");

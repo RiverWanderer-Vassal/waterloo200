@@ -46,6 +46,14 @@ Status on 2 December 2026 (evening):
   block's "Return to the Reserve Pool" command, off by `Ops.place`/`toArrivals` and, for a block moved by hand,
   by `RulesMover` (now on both maps). Vassal's deck clears a drawn piece's mask, so a block leaving a pool is
   concealed again. (The Jour de Gloire modules weren't in reach; this follows Mark's description.)
+- 2026-12-02: Mark on v0.3.0: the Area panel smeared into a row of cut-off copies across the map (Swing's blit
+  scrolling copies the panel, which stays put in the window): the main map's viewport now uses SIMPLE_SCROLL_MODE.
+  Mark: "I want to see 3d cube and blocks in iso-metric and perspective views; the angle onto a block should be per
+  GMT style standards": `Solid` draws, in the standing views only, each block's top and right side behind its face
+  and the control cubes as cubes, in the CCN UE block pictures' cabinet projection (depth at half length, 30
+  degrees up; ccnapoleonics-ue BoardCanvas ART_THETA). Cubes and rings are drawn under the pieces there.
+  Real-window check: a scratch harness opens the player window at 1440 x 875 under xvfb, hovers, scrolls and
+  screenshots (not in the repo).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

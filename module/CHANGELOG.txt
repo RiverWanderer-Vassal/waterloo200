@@ -1,3 +1,9 @@
+v0.3.1
+- Standing views: the blocks are solid, 16 x 16 mm and 8 mm thick in their side's wood colour, standing with the
+  sticker towards you and their top and right side showing, as the blocks are drawn in the Commands & Colors UE
+  modules. The control cubes are solid cubes, lying on the board under the blocks.
+- The Area panel no longer leaves a row of cut-off copies across the map when it scrolls, and the table round the
+  tilted board is dark instead of white.
 v0.3.0
 - Three views of the main map, as in the Commands & Colors UE modules: Flat; Standing, perspective (the board
   tilted away from you, as seen from a chair at the table, with the pieces standing up on it, the far ones
