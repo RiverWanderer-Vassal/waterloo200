@@ -55,6 +55,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   public void addTo(Buildable parent) {
     instance = this;
     Data.load();
+    View.install();
     GameModule.getGameModule().getGameState().addGameComponent(this);
     button = new JButton("Waterloo 200");
     button.setToolTipText("Waterloo 200 rules: Impulses, battles, reorganization, reports");
@@ -112,6 +113,27 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final JMenuItem c = new JMenuItem("Set an Area's control...");
     c.addActionListener(e -> controlDialog());
     m.add(c);
+    final javax.swing.JMenu v = new javax.swing.JMenu("View");
+    final javax.swing.JCheckBoxMenuItem v3 = new javax.swing.JCheckBoxMenuItem("3D blocks", View.threeD());
+    v3.addActionListener(e -> View.set(View.P3D, v3.isSelected()));
+    v.add(v3);
+    v.addSeparator();
+    for (String t : View.TILTS) {
+      final javax.swing.JRadioButtonMenuItem rt = new javax.swing.JRadioButtonMenuItem("Tilt: " + t, t.equals(View.tilt()));
+      rt.addActionListener(e -> View.set(View.PTILT, t));
+      v.add(rt);
+    }
+    v.addSeparator();
+    for (String f : View.FROM) {
+      final javax.swing.JRadioButtonMenuItem rf = new javax.swing.JRadioButtonMenuItem("Seen " + f.toLowerCase(), f.equals(View.from()));
+      rf.addActionListener(e -> View.set(View.PFROM, f));
+      v.add(rf);
+    }
+    v.addSeparator();
+    final javax.swing.JCheckBoxMenuItem vi = new javax.swing.JCheckBoxMenuItem("Area information on mouse-over", View.areaInfo());
+    vi.addActionListener(e -> View.set(View.PINFO, vi.isSelected()));
+    v.add(vi);
+    m.add(v);
     final JMenuItem o = new JMenuItem("Optional rules...");
     o.addActionListener(e -> optionsDialog());
     m.add(o);
