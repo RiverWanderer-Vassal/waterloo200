@@ -14,6 +14,7 @@ import json
 import math
 import os
 import shutil
+import zipfile
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -125,10 +126,11 @@ PIECES = {u['image']: block(u) for u in UNITS}
 
 
 def simple(name, image, props, extra=()):
-    return add_piece(list(extra) + [marker(props)], name, image, gpid())
+    # the rules trait draws every piece's outline (and the blocks in 3D)
+    return add_piece(([('w200rules;', '')] if custom else []) + list(extra) + [marker(props)], name, image, gpid())
 
 
-DISC = add_piece([
+DISC = add_piece(([('w200rules;', '')] if custom else []) + [
     report([KEY_FLIP_DISC], '$PlayerSide$: the Initiative Disc now shows the $DiscSide$ side', 'Report disc'),
     calc_prop('DiscSide', '{Disc_Level == 1 ? "French" : "Allied"}'),
     layer('Disc', list(L.DISC_FACES), ['', ''], flip_cmd='Turn the disc over', flip_key=KEY_FLIP_DISC),
@@ -376,6 +378,11 @@ shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)
+# Vassal's Browser Help File reads its pages from a zip in the module named help/<title, spaces as _>, unpacks it
+# and opens the starting page; without that zip the Help menu item does nothing.
+with zipfile.ZipFile(os.path.join(WORK, 'help', 'How_to_use_this_module'), 'w', zipfile.ZIP_DEFLATED) as hz:
+    for f in sorted(os.listdir(os.path.join(ROOT, 'help'))):
+        hz.write(os.path.join(WORK, 'help', f), f)
 for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
     p = os.path.join(ROOT, 'module', f)
     if os.path.exists(p):

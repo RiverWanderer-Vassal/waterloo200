@@ -185,10 +185,15 @@ public class CheckRules extends VassalTest {
     view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", false);
     final java.awt.Rectangle b2 = som.boundingBox();
     expect("3D outline larger than 2D", b3.width > b2.width && b3.height > b2.height, true);
-    view.getMethod("set", String.class, Object.class).invoke(null, "W200_ViewFrom", "From the north-west");
     view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", true);
-    expect("standing blocks seen from the north-west: the body shows below and right", som.boundingBox().y > b3.y && som.boundingBox().x > b3.x, true);
-    view.getMethod("set", String.class, Object.class).invoke(null, "W200_ViewFrom", "From the south-east");
+    // a 16 x 16 x 8 mm block standing on edge, seen from the south-east at 45 degrees: 16 cos 45 + 8 sin 45 mm wide,
+    // (16 sin 45 + 8 cos 45) sin 45 + 16 cos 45 mm high, at 82/16 pixels per mm
+    final double k = 82.0 / 16, r = Math.sqrt(0.5);
+    expect("3D width in proportion", Math.abs(b3.width - 6 - (16 * r + 8 * r) * k) <= 2, true);
+    expect("3D height in proportion", Math.abs(b3.height - 6 - ((16 * r + 8 * r) * r + 16 * r) * k) <= 2, true);
+    view.getMethod("set", String.class, Object.class).invoke(null, "W200_Tilt", "High");
+    expect("a higher viewing angle shows less of the face", som.boundingBox().height < b3.height, true);
+    view.getMethod("set", String.class, Object.class).invoke(null, "W200_Tilt", "Medium");
 
     // a step lost at minimum strength eliminates (3.6)
     final GamePiece bruno = id("France-004");
