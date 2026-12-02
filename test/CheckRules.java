@@ -54,12 +54,61 @@ public class CheckRules extends VassalTest {
     m.placeOrMerge(p, new java.awt.Point(c.x + dx, c.y));
   }
 
-  static void run(GameModule gm) throws Exception {
+  static void find(GameModule gm) throws Exception {
     for (VASSAL.build.AbstractConfigurable c : gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class)) {
       if (c.getClass().getName().endsWith(".Engine")) engine = c;
     }
     act = engine.getClass().getMethod("act", String.class, String[].class);
     moveTo = engine.getClass().getMethod("moveTo", GamePiece.class, String.class);
+  }
+
+  static String next() throws Exception {
+    return (String) engine.getClass().getClassLoader().loadClass("waterloo200.Guide").getMethod("next").invoke(null);
+  }
+
+  /** The tutorial, played through from a new game, step by step; then a new game for the rules checks. */
+  static void tutorial(GameModule gm) throws Exception {
+    find(gm);
+    Check.side("Solitaire");
+    logged("what next: setup", next(), "Setup (4.0)");
+    final String[][] want = {
+      {"Welcome", ""},
+      {"Setup (4.0)", "35 French units deployed"},
+      {"The French Impulse", "the French play a Tactical Action"},
+      {"Activation: d'Erlon", "d'Erlon is activated"},
+      {"Movement: into Papelotte", "to Area 44 (Papelotte)"},
+      {"Movement: a second unit", "from Area 59"},
+      {"Combat: the Battle for Papelotte", "Battle in Area 44 (Papelotte): the French attack the British"},
+      {"Deactivation", "d'Erlon loses a step and is concealed"},
+      {"The Allies pass", "Turn 1: the Allies play a Pass"},
+      {"The French pass too", "Two consecutive passes: the Reorganization Phase"},
+      {"Reorganization: the British", "Wellington is activated in Area 3 (Mont St. Jean)"},
+      {"Placing a Reinforcement", "British Reinforcement"},
+      {"Reorganization: the French", "Tactical Leaders restored: d'Erlon"},
+      {"End of the turn", "Turn 2 (13:00 to 15:00) begins"},
+    };
+    for (int i = 0; i < want.length; i++) {
+      final String log = act("tutorial");
+      logged("tutorial step " + (i + 1), log, "Tutorial, step " + (i + 1) + ": " + want[i][0]);
+      if (!want[i][1].isEmpty()) logged("tutorial step " + (i + 1) + " done", log, want[i][1]);
+      if (log.contains("Rules check")) System.out.println(log);
+      expect("tutorial step " + (i + 1) + " keeps to the rules", log.contains("Rules check"), false);
+      if (i == 2) logged("what next: activation", next(), "Activation Phase (6.2.1)");
+      if (i == 3) logged("what next: movement", next(), "Movement Phase (6.2.2)");
+      if (i == 9) logged("what next: reorganization", next(), "the British reorganize next");
+    }
+    logged("what next: a new turn", next(), "Turn 2: the French Impulse");
+    act("tutorial");   // Finish
+    expect("tutorial finished", engine.getClass().getClassLoader().loadClass("waterloo200.Guide").getMethod("position").invoke(null), -1);
+    // a new game for the rules checks
+    gm.getGameState().setModified(false);
+    gm.getGameState().setup(false);
+    gm.getGameState().setup(true, false);
+    expect("new game: not deployed", prop("Deployed"), "false");
+  }
+
+  static void run(GameModule gm) throws Exception {
+    find(gm);
 
     // ---- setup (4.0)
     String log = act("deploy");

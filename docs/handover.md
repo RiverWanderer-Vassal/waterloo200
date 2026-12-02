@@ -22,6 +22,8 @@ Status on 2 December 2026 (evening):
   as English (our reading of "for each different language").
 - 2026-12-02: a block reduced at its last step is eliminated (3.6); Leaders and Artillery in a battle Area take
   hits like any unit; only committed Artillery outside the Area is reduced for firing (3.10.1).
+- 2026-12-02: Mark asked for guidance on how to play (next step) and a tutorial: What next? plus a step-by-step
+  Tutorial window (not a Vassal .vlog, whose saved piece definitions would go stale with each rebuild).
 - 2026-12-02: Mark asked for a 3D isometric view with block depth in proportion, keeping 2D as an option, area
   mouse-overs, and limited tilt and rotate. The board can't tilt (Vassal draws a flat image and dragging and
   clicking depend on it), so tilt and rotate change only how the blocks are drawn. Mark: blocks stand on edge;
@@ -46,7 +48,9 @@ Status on 2 December 2026 (evening):
   checks, deployment, reinforcements, Prussian arrivals, reorganization, victory), `RulesMover` (checks after each
   drag), `Rules` (the block trait; draws the 3D body under the face and widens the outline), `View` (the
   per-player view Preferences: 3D, tilt, seen from, Area info; the block body drawing), `Overlay` (control cubes,
-  contested rings and the Area mouse-over panel, `Overlay.describe(area)`), `W200CommandEncoder`.
+  contested rings and the Area mouse-over panel, `Overlay.describe(area)`), `Guide` (What next? from the game state,
+  and the Tutorial: a scripted first turn played through `Engine.act`/`moveTo`; units are found at run time as
+  deployment is random), `W200CommandEncoder`.
   State is in global properties (Turn, Initiative, ImpulseSide, Impulse, Phase, Passes, Control, ContestedStart,
   Activated, ActivatedArt, Moved, Battles, Options, Deployed, Prussians, Reorganized, Arriving, Result).
 - **Toolbar:** the "Waterloo 200" menu (see `help/index.html`), Player Aids, Pools, Notes.
@@ -59,7 +63,9 @@ Status on 2 December 2026 (evening):
   places, fog of war per side, a Tactical Action with activations, an over-long move flagged, a Battle with exact
   OF/DF/FR/losses, elimination at minimum, the mandatory-battle check, Deactivation, two passes, Reorganization
   with Reinforcements, the turn marker, the turn 3 Prussian arrival and Sudden Death; the mouse-over text of
-  several Areas; the 3D outline against 2D and the seen-from corner. The checks run on the Swing
+  several Areas; the 3D outline against 2D and the seen-from corner. Before that, `CheckRules.tutorial` plays the
+  whole Tutorial from a new game (each step logged, none breaking a rule, What next? at four points), then starts
+  a new game for the rest. The checks run on the Swing
   event thread (Vassal's piece index is updated there; off it, the tests were flaky).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
 
