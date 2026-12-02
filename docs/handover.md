@@ -3,7 +3,7 @@
 Status on 2 December 2026 (evening):
 - **Version:** v0.2.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
-  `iCloud Drive/Claude Vassal Development/W200` when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
+  `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
 - **Source art:** the publisher's art (from the Waterloo v1.0.0 module Mark uploaded) is in `art-private/`
   (gitignored) and in the project's files at `waterloo200/art-original/images/`. Without it the build draws

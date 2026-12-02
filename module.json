@@ -12,7 +12,7 @@
     "Prussian",
     "Solitaire"
   ],
-  "deliverDir": "~/Library/Mobile Documents/com~apple~CloudDocs/Claude Vassal Development/W200",
+  "deliverDir": "~/Library/Mobile Documents/com~apple~CloudDocs/Claude Vassal Development/Waterloo200",
   "core": {
     "repo": "https://github.com/RiverWanderer-Vassal/vassal-module-core",
     "ref": "main"
