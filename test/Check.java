@@ -96,6 +96,17 @@ public class Check extends VassalTest {
     side("Solitaire");
     // the player aid pages: a Chart that fails to build is dropped with only an error dialog
     expect("player aid pages built", gm.getAllDescendantComponentsOf(VASSAL.build.widget.Chart.class).size(), 2);
+    // Help > How to use this module: Vassal unpacks help/How_to_use_this_module (a zip) and opens index.html
+    for (VASSAL.build.module.documentation.BrowserHelpFile h :
+           gm.getAllDescendantComponentsOf(VASSAL.build.module.documentation.BrowserHelpFile.class)) {
+      final java.lang.reflect.Method ex = VASSAL.build.module.documentation.BrowserHelpFile.class.getDeclaredMethod("extractContents");
+      ex.setAccessible(true);
+      ex.invoke(h);
+      final java.lang.reflect.Method rg = VASSAL.build.module.documentation.BrowserHelpFile.class.getDeclaredMethod("regenerateUrl");
+      rg.setAccessible(true);
+      final java.net.URL u = (java.net.URL) rg.invoke(h);
+      expect("help page unpacked", u != null && "file".equals(u.getProtocol()) && new java.io.File(u.toURI()).isFile(), true);
+    }
     final List<GamePiece> bs = blocks();
     expect("blocks", bs.size(), 116);
     int f = 0, b = 0, p = 0;

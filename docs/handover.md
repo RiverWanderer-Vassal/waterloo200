@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 2 December 2026 (evening):
-- **Version:** v0.2.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.2.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -27,7 +27,10 @@ Status on 2 December 2026 (evening):
 - 2026-12-02: Mark asked for a 3D isometric view with block depth in proportion, keeping 2D as an option, area
   mouse-overs, and limited tilt and rotate. The board can't tilt (Vassal draws a flat image and dragging and
   clicking depend on it), so tilt and rotate change only how the blocks are drawn. Mark: blocks stand on edge;
-  size 16 x 16 x 8 mm (the rules and the publisher's pages give none; Mark's figure).
+  size 16 x 16 x 8 mm (the rules and the publisher's pages give none; Mark's figure). Mark then asked for true
+  proportion and an outline on every piece: the blocks are a parallel (axonometric) projection of the box, bearing
+  45 degrees from the chosen corner, elevation 30/45/60 (tilt); the sticker is laid on the long face. All pieces
+  carry the rules trait, which draws the outline.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

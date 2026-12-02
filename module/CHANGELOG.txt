@@ -1,3 +1,7 @@
+v0.2.1
+- 3D blocks in true proportion: each block is drawn as a 16 x 16 x 8 mm block standing on edge, seen from the
+  chosen corner at the chosen angle (30, 45 or 60 degrees), with the face, the top and one end all to scale.
+- Every piece has a dark outline along its edges, in 2D and 3D.
 v0.2.0
 - 3D blocks: the blocks are drawn standing on edge, 16 x 16 mm and 8 mm thick, in their side's wood colour.
   The flat 2D view stays as an option. Tilt (low, medium or high viewing angle) and rotate (seen from any of the
