@@ -121,21 +121,21 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     c.addActionListener(e -> controlDialog());
     m.add(c);
     final javax.swing.JMenu v = new javax.swing.JMenu("View");
-    final javax.swing.JCheckBoxMenuItem v3 = new javax.swing.JCheckBoxMenuItem("3D blocks", View.threeD());
-    v3.addActionListener(e -> View.set(View.P3D, v3.isSelected()));
-    v.add(v3);
-    v.addSeparator();
-    for (String t : View.TILTS) {
-      final javax.swing.JRadioButtonMenuItem rt = new javax.swing.JRadioButtonMenuItem("Tilt: " + t, t.equals(View.tilt()));
-      rt.addActionListener(e -> View.set(View.PTILT, t));
-      v.add(rt);
+    final javax.swing.ButtonGroup vg = new javax.swing.ButtonGroup();
+    for (String name : View.VIEWS) {
+      final javax.swing.JRadioButtonMenuItem rv = new javax.swing.JRadioButtonMenuItem(name, name.equals(View.VIEWS[View.mode()]));
+      rv.addActionListener(e -> View.set(View.PVIEW, name));
+      vg.add(rv);
+      v.add(rv);
     }
-    v.addSeparator();
-    for (String f : View.FROM) {
-      final javax.swing.JRadioButtonMenuItem rf = new javax.swing.JRadioButtonMenuItem("Seen " + f.toLowerCase(), f.equals(View.from()));
-      rf.addActionListener(e -> View.set(View.PFROM, f));
-      v.add(rf);
-    }
+    final JMenuItem cu = new JMenuItem("Raise the camera (or Alt / Option + mouse wheel)");
+    cu.addActionListener(e -> View.setElevation(View.elevation() + 5));
+    cu.setEnabled(View.mode() != 0);
+    v.add(cu);
+    final JMenuItem cd = new JMenuItem("Lower the camera");
+    cd.addActionListener(e -> View.setElevation(View.elevation() - 5));
+    cd.setEnabled(View.mode() != 0);
+    v.add(cd);
     v.addSeparator();
     final javax.swing.JCheckBoxMenuItem vi = new javax.swing.JCheckBoxMenuItem("Area information on mouse-over", View.areaInfo());
     vi.addActionListener(e -> View.set(View.PINFO, vi.isSelected()));
@@ -184,6 +184,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "reorganize": return reorganize(a[0]);
     case "endTurn": return endTurn();
     case "control": return setControl(Data.AREAS.get(a[0]), a[1].charAt(0));
+    case "view": View.set(View.PVIEW, a[0]); return new NullCommand();
     case "next": Ops.tell("Next: " + Guide.next()); return new NullCommand();
     case "tutorial": return Guide.step();
     case "options": return options(new LinkedHashSet<>(Arrays.asList(a.length > 0 ? a[0].split(",") : new String[0])));

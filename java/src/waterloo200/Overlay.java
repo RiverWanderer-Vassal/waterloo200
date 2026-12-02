@@ -70,17 +70,20 @@ public class Overlay extends AbstractConfigurable implements Drawable {
     final Graphics2D g2 = (Graphics2D) g;
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     final double os = g2.getDeviceConfiguration().getDefaultTransform().getScaleX();
-    final double z = m.getZoom() * os;
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     final java.util.Map<String, Character> st = Game.stored();
-    final int size = (int) Math.round(34 * z);
     for (Data.Area a : Data.AREAS.values()) {
-      final Point c = m.mapToDrawing(new Point(a.x, a.y), os);
+      // in the standing views, drawn where the Area lies on the tilted board, at the size of a piece standing there
+      final Point at = new Point(a.x, a.y);
+      final double z = m.getZoom() * os * W200Map.scaleAt(m, at);
+      final int size = (int) Math.round(34 * z);
+      final Point c = m.mapToDrawing(at, os);
       if (Game.contested(a, where)) {
         g2.setColor(new Color(255, 200, 0, 220));
         g2.setStroke(new BasicStroke((float) Math.max(2, 7 * z)));
-        final int r = (int) Math.round(48 * z);
-        g2.drawOval(c.x - r, c.y - r, 2 * r, 2 * r);
+        // the ring round the Area's circle, as the circle lies on the (perhaps tilted) board
+        final Rectangle ring = m.mapToDrawing(new Rectangle(a.x - 48, a.y - 48, 96, 96), os);
+        g2.drawOval(ring.x, ring.y, ring.width, ring.height);
       }
       final char now = st.getOrDefault(a.id, a.start);
       if (now == a.start) continue;

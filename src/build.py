@@ -117,6 +117,8 @@ def block(u):
         rotate4('Step', (KEY_RESTORE, CTRL), (KEY_REDUCE, CTRL), 'Regain a step', 'Lose a step'),
         mask((KEY_REVEAL_MASK, CTRL), back, L.MASKED, f'{fac} block', OWNERS[fac], cmd='',
              owner=MASK_OWNER[fac]),
+        # the Reserve Pool mask (Ops.poolMask): on only while the block is in a Reserve Pool, hiding it from everyone
+        mask((74, 195), back, L.MASKED, f'{fac} block in the Reserve Pool', ['Reserve Pool'], cmd=''),
         marker(props),
     ]
     return add_piece(traits, title, u['image'] + '.png', gpid())
@@ -126,7 +128,7 @@ PIECES = {u['image']: block(u) for u in UNITS}
 
 
 def simple(name, image, props, extra=()):
-    # the rules trait draws every piece's outline (and the blocks in 3D)
+    # the rules trait draws every piece's outline
     return add_piece(([('w200rules;', '')] if custom else []) + list(extra) + [marker(props)], name, image, gpid())
 
 
@@ -244,6 +246,12 @@ def area_board(x, name, image, zones):
 
 
 V.open_map(x, MAP)
+MAP_CLASS = 'VASSAL.build.module.Map'
+if custom:
+    # the main map draws the Flat and the two Standing views (W200Map, a Vassal Map)
+    MAP_CLASS = f'{PKG}.W200Map'
+    x.lines[-1] = x.lines[-1].replace('<VASSAL.build.module.Map ', f'<{MAP_CLASS} ', 1)
+    x.stack[-1] = MAP_CLASS
 zones = []
 for a in AREAS:
     path = ';'.join(f'{px},{py}' for px, py in a['poly'])
@@ -257,7 +265,7 @@ for cls in ('ForwardToKeyBuffer', 'Scroller', 'ForwardToChatter', 'MenuDisplayer
             'StackExpander', 'KeyBufferer', 'SelectionHighlighters'):
     x.leaf(V.MAPP + cls)
 x.leaf(f'{PKG}.RulesMover' if custom else V.MAPP + 'PieceMover')
-x.leaf(V.MAPP + 'HighlightLastMoved', color='255,200,0', enabled='true', thickness=3)
+x.leaf(f'{PKG}.LastMoved' if custom else V.MAPP + 'HighlightLastMoved', color='255,200,0', enabled='true', thickness=3)
 x.leaf(V.MAPP + 'ImageSaver', buttonText='Save image', canHide='false', hotkey='', icon='',
        tooltip='Save the map as an image')
 x.leaf(V.MAPP + 'Zoomer', inButtonText='+', inIconName='', inTooltip='Zoom in', outButtonText='-',
@@ -276,7 +284,7 @@ if custom:
     x.leaf(f'{PKG}.Overlay')         # Area control cubes and highlights drawn by the rules code
 for brd, name, px, py, slots in STACKS_MAIN:
     V.setup_stack(x, brd, name, px, py, slots)
-x.close('VASSAL.build.module.Map')
+x.close(MAP_CLASS)
 
 # ---- pools and holding boxes
 V.open_map(x, POOLS, button='Pools', launch='false')
@@ -290,6 +298,10 @@ for key, (title, box) in L.SIDE_BOXES.items():
     pz.append((title, V.rect(*box), regions, None))
 area_board(x, POOLS_BOARD, L.SIDE_BOARD, pz)
 V.map_furniture(x, zoom_levels='0.4,0.6,0.8,1.0', zoom_start=3, detail_filter='{Unit=="Block"}')
+if custom:
+    # the rules mover here too, for the Reserve Pool mask of blocks drawn or put back by hand (Ops.poolMasks)
+    i = max(n for n, l in enumerate(x.lines) if l.startswith('<' + V.MAPP + 'PieceMover'))
+    x.lines[i] = x.lines[i].replace(V.MAPP + 'PieceMover', f'{PKG}.RulesMover', 1)
 for key in ('french_pool', 'british_pool', 'prussian_pool'):
     title, (bx0, by0, bx1, by1) = L.SIDE_BOXES[key]
     x.leaf(V.MAPP + 'DrawPile', name=title, owningBoard=POOLS_BOARD, x=(bx0 + bx1) // 2, y=(by0 + by1) // 2 + 20,

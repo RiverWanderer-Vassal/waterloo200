@@ -122,6 +122,9 @@ public class CheckRules extends VassalTest {
     expect("British Reserve Pool", poolSize("British"), 9);
     expect("deployed blocks are concealed", id("France-002").getProperty("ObscuredToOthers"), true);
 
+    // the Reserve Pool mask: a block in a pool is hidden from everyone, its owner too, until it has left the pool
+    poolMask();
+
     // fog of war: the other side does not see a concealed block
     Check.side("Allies");
     expect("a French block is hidden from the Allies", id("France-002").getProperty(VASSAL.counters.Properties.OBSCURED_TO_ME), true);
@@ -177,23 +180,7 @@ public class CheckRules extends VassalTest {
     logged("mouse-over: Brunswick", describe("13"), "Brunswick: ");
     logged("mouse-over: Victory Area", describe("3"), "Victory Area (1.6)");
 
-    // the 3D view: on by default, a block's outline takes in its body; the flat 2D view is the face alone
-    final Class<?> view = engine.getClass().getClassLoader().loadClass("waterloo200.View");
-    final GamePiece som = id("British-004");
-    expect("3D view on by default", view.getMethod("threeD").invoke(null), true);
-    final java.awt.Rectangle b3 = som.boundingBox();
-    view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", false);
-    final java.awt.Rectangle b2 = som.boundingBox();
-    expect("3D outline larger than 2D", b3.width > b2.width && b3.height > b2.height, true);
-    view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", true);
-    // a 16 x 16 x 8 mm block standing on edge, seen from the south-east at 45 degrees: 16 cos 45 + 8 sin 45 mm wide,
-    // (16 sin 45 + 8 cos 45) sin 45 + 16 cos 45 mm high, at 82/16 pixels per mm
-    final double k = 82.0 / 16, r = Math.sqrt(0.5);
-    expect("3D width in proportion", Math.abs(b3.width - 6 - (16 * r + 8 * r) * k) <= 2, true);
-    expect("3D height in proportion", Math.abs(b3.height - 6 - ((16 * r + 8 * r) * r + 16 * r) * k) <= 2, true);
-    view.getMethod("set", String.class, Object.class).invoke(null, "W200_Tilt", "High");
-    expect("a higher viewing angle shows less of the face", som.boundingBox().height < b3.height, true);
-    view.getMethod("set", String.class, Object.class).invoke(null, "W200_Tilt", "Medium");
+    views();
 
     // a step lost at minimum strength eliminates (3.6)
     final GamePiece bruno = id("France-004");
@@ -221,6 +208,9 @@ public class CheckRules extends VassalTest {
     log = act("reorganize", "British");
     logged("Wellington reorganizes", log, "Wellington is activated in Area 3 (Mont St. Jean) (Strategic Value 4)");
     logged("British reinforcements", log, "4 British Reinforcements drawn at random");
+    int seen = 0;
+    for (String bid : prop("Arriving").split(",")) if (!bid.isEmpty() && !id(bid).getName().contains("in the Reserve Pool")) seen++;
+    expect("drawn reinforcements: the pool mask is off", seen, 4);
     expect("Wellington reduced", Check.block("Wellington").getProperty("Step_Facing"), 4);
     Check.side("French");
     log = act("reorganize", "French");
@@ -248,6 +238,114 @@ public class CheckRules extends VassalTest {
 
   /** The mouse-over panel's lines for an Area, joined by newlines. */
   @SuppressWarnings("unchecked")
+  /**
+   * The three views of the main map (Flat, Standing perspective, Standing isometric): each can be chosen during the
+   * game; map points survive the round trip to the window and back; a click on a standing block finds that block,
+   * even on its upper part, which stands over the board behind it; far blocks are smaller in perspective only; the
+   * camera height changes the picture; every view draws. With -Dw200.pictures=DIR, a picture of each view.
+   */
+  static void views() throws Exception {
+    final Map m = Check.mapNamed("Main Map");
+    expect("main map draws the views", m.getClass().getName(), "waterloo200.W200Map");
+    final Class<?> view = engine.getClass().getClassLoader().loadClass("waterloo200.View");
+    final Method set = view.getMethod("set", String.class, Object.class);
+    final Method boardPoint = m.getClass().getMethod("boardPoint", java.awt.Point.class);
+    final Method scaleAt = m.getClass().getMethod("scaleAt", java.awt.Point.class);
+    final String[] names = (String[]) view.getField("VIEWS").get(null);
+    expect("three views", names.length, 3);
+    set.invoke(null, "W200_Elevation", 45.0);
+    final GamePiece som = id("British-004");
+    final java.awt.Rectangle face = som.getShape().getBounds();
+    final java.awt.Dimension flat = m.getPreferredSize();
+    final java.awt.Point near = new java.awt.Point(2500, 3300), far = new java.awt.Point(2500, 300);
+    for (int i = 0; i < names.length; i++) {
+      act("view", names[i]);
+      expect("view " + names[i] + " chosen", view.getMethod("mode").invoke(null), i);
+      for (java.awt.Point p : new java.awt.Point[] {near, far, new java.awt.Point(300, 200), new java.awt.Point(4800, 3400)}) {
+        final java.awt.Point back = (java.awt.Point) boardPoint.invoke(m, m.mapToComponent(p));
+        expect(names[i] + ": map point back from the window", Math.abs(back.x - p.x) <= 3 && Math.abs(back.y - p.y) <= 3, true);
+      }
+      final java.awt.Point pos = som.getPosition();
+      final java.awt.Point c = m.mapToComponent(pos);
+      final double k = (Double) scaleAt.invoke(m, pos) * m.getZoom();
+      // a click a third of the way up the block's face
+      final java.awt.Point up = new java.awt.Point(c.x, c.y - (int) Math.round(face.height / 3.0 * k));
+      final GamePiece hit = m.findPiece(m.componentToMap(up), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+      expect(names[i] + ": a click on the upper part of a block finds it", hit != null && "British-004".equals(hit.getProperty("BlockId")), true);
+      final double kn = (Double) scaleAt.invoke(m, near), kf = (Double) scaleAt.invoke(m, far);
+      if (i == 0) expect("Flat: the ordinary map size", m.getPreferredSize(), flat);
+      if (i == 1) expect("perspective: the near side bigger than the far side", kn > kf * 1.1, true);
+      if (i == 2) expect("isometric: every piece the same size", Math.abs(kn - kf) < 1e-9, true);
+      if (i > 0) expect(names[i] + ": the board foreshortened", m.getPreferredSize().height < flat.height, true);
+      final java.awt.image.BufferedImage img = picture(m, i);
+      if (i > 0) expect(names[i] + ": the board is drawn", img.getRGB(img.getWidth() / 2, img.getHeight() / 2) != 0xffffffff, true);
+    }
+    // the camera: higher shows more of the board, from 22 to 80 degrees
+    act("view", names[1]);
+    final int h45 = m.getPreferredSize().height;
+    set.invoke(null, "W200_Elevation", 70.0);
+    expect("a higher camera shows the board taller", m.getPreferredSize().height > h45, true);
+    set.invoke(null, "W200_Elevation", 200.0);
+    expect("the camera stops at 80 degrees", view.getMethod("elevation").invoke(null), 80.0);
+    set.invoke(null, "W200_Elevation", 45.0);
+    act("view", names[0]);
+    expect("back to Flat", m.getPreferredSize(), flat);
+    // the outline: a little outside the piece
+    expect("outline round the block", som.boundingBox().width >= face.width + 4, true);
+  }
+
+  /** Blocks in a Reserve Pool show their owner only the back; a block drawn by hand shows its face once dropped. */
+  static void poolMask() throws Exception {
+    final String was = VASSAL.build.module.PlayerRoster.getMySide();
+    Check.side("Allies");
+    final Deck d = pool("British");
+    final GamePiece top = d.getPieceAt(d.getPieceCount() - 1);
+    for (GamePiece p : d.asList()) expect("in the pool, hidden from its owner too", p.getName().contains("in the Reserve Pool"), true);
+    // drawn by hand onto the Pools board
+    final Map pm = Check.mapNamed("Pools and Losses");
+    final java.awt.Rectangle box = pm.findZone("British Army, not yet deployed").getBounds();
+    final VASSAL.build.module.map.PieceMover mover = pm.getComponentsOf(VASSAL.build.module.map.PieceMover.class).get(0);
+    expect("pools map uses the rules mover", mover.getClass().getName(), "waterloo200.RulesMover");
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.DragBuffer.getBuffer().add(top);
+    mover.movePieces(pm, new java.awt.Point(box.x + box.width / 2, box.y + box.height / 2));
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    expect("drawn by hand: the owner sees it", top.getName().contains("in the Reserve Pool") || top.getName().endsWith("block"), false);
+    expect("drawn by hand: still concealed from the enemy", top.getProperty("ObscuredToOthers"), true);
+    // and back by its own command
+    final String log = key(top, KeyEvent.VK_P);
+    logged("back to the pool by hand", log, "a British block goes to the British Reserve Pool");
+    expect("back in the pool, hidden again", top.getName().contains("in the Reserve Pool"), true);
+    expect("British Reserve Pool after the round trip", poolSize("British"), 9);
+    Check.side(was == null ? "Solitaire" : was);
+  }
+
+  static Deck pool(String faction) {
+    for (GamePiece p : Check.mapNamed("Pools and Losses").getAllPieces()) {
+      if (p instanceof Deck && (faction + " Reserve Pool").equals(((Deck) p).getDeckName())) return (Deck) p;
+    }
+    return null;
+  }
+
+  /** The whole main map drawn in a view, at zoom 0.25; saved for the pictures when asked. */
+  static java.awt.image.BufferedImage picture(Map m, int i) throws Exception {
+    final double z0 = m.getZoom();
+    final VASSAL.build.module.map.Zoomer zoomer = m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0);
+    zoomer.setZoomFactor(0.25);
+    final java.awt.Dimension d = m.getPreferredSize();
+    final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(d.width, d.height, java.awt.image.BufferedImage.TYPE_INT_RGB);
+    final java.awt.Graphics2D g = img.createGraphics();
+    g.setColor(java.awt.Color.WHITE);
+    g.fillRect(0, 0, d.width, d.height);
+    g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+    m.paintRegion(g, new java.awt.Rectangle(0, 0, d.width, d.height), m.getView());
+    g.dispose();
+    zoomer.setZoomFactor(z0);
+    final String dir = System.getProperty("w200.pictures");
+    if (dir != null) javax.imageio.ImageIO.write(img, "png", new java.io.File(dir, "view-" + i + ".png"));
+    return img;
+  }
+
   static String describe(String areaId) throws Exception {
     final ClassLoader cl = engine.getClass().getClassLoader();
     final Object areas = cl.loadClass("waterloo200.Data").getField("AREAS").get(null);

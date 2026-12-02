@@ -1,0 +1,240 @@
+package waterloo200;
+
+import VASSAL.build.module.Map;
+import VASSAL.build.module.map.boardPicker.Board;
+import VASSAL.counters.GamePiece;
+import VASSAL.counters.Properties;
+import VASSAL.counters.Stack;
+import VASSAL.tools.imageop.Op;
+
+import java.awt.AlphaComposite;
+import java.awt.Component;
+import java.awt.Composite;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.Shape;
+import java.awt.event.MouseWheelEvent;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import javax.swing.SwingUtilities;
+
+/**
+ * The main map, with the three views of Mark's Commands &amp; Colors UE modules: Flat (the ordinary Vassal map), and
+ * the board tilted away from the player with the pieces standing up on it, in perspective or isometric ({@link Tilt}).
+ * Each player chooses his own view, and can change it at any time during a game (Waterloo 200 menu, View; or
+ * Preferences); Alt (Option) + mouse wheel raises or lowers the camera. The views change only the drawing, never the
+ * game: pieces keep their map positions, and a click or a drop on the tilted board is turned back into the map point
+ * under it (on a standing piece, the point of that piece).
+ */
+public class W200Map extends Map {
+  private final Tilt tilt = new Tilt();
+  private BufferedImage boardImage;
+  /** Room above the far edge and below the near edge (tilt units) for the pieces standing there. */
+  private static final double HEADROOM = 110, FOOTROOM = 50;
+
+  public W200Map() {
+    super();
+    getView().addMouseWheelListener(this::wheel);
+  }
+
+  /** The view now chosen: 0 Flat, 1 Standing, perspective, 2 Standing, isometric. */
+  public int mode() { return waterloo200.View.mode(); }
+  public boolean tilted() { return mode() != 0; }
+
+  /** Sets the camera for the board and the current view and camera height; the tilt is ready to use. */
+  private Tilt camera() {
+    final Dimension d = mapSize();
+    tilt.setup(d.width, d.height, HEADROOM, FOOTROOM, waterloo200.View.elevation(), mode() == 1);
+    return tilt;
+  }
+
+  /** The view or the camera height changed: resize the map, keeping the same place in the middle of the window. */
+  void viewChanged(Point centre) {
+    camera();
+    theMap.revalidate();
+    theMap.repaint();
+    if (centre != null) SwingUtilities.invokeLater(() -> centerAt(centre));
+  }
+
+  /** The map point in the middle of the window (for keeping it there when the view changes). */
+  Point centre() {
+    final Rectangle r = theMap.getVisibleRect();
+    return boardPoint(new Point(r.x + r.width / 2, r.y + r.height / 2));
+  }
+
+  /** Alt (Option) + wheel: the camera up or down (the UE modules' gesture); every other wheel event goes on to the window. */
+  private void wheel(MouseWheelEvent e) {
+    if (e.isAltDown() && tilted()) {
+      waterloo200.View.setElevation(waterloo200.View.elevation() - e.getWheelRotation() * 2);
+      e.consume();
+      return;
+    }
+    final Component up = theMap.getParent();
+    if (up != null) up.dispatchEvent(SwingUtilities.convertMouseEvent(theMap, e, up));
+  }
+
+  // ------------------------------------------------------------------ coordinates
+
+  /** How much bigger a piece standing at this map point is drawn than on the flat map (1 when flat). */
+  public double scaleAt(Point p) { return tilted() ? camera().scaleAt(p.x, p.y) : 1; }
+  public static double scaleAt(Map m, Point p) { return m instanceof W200Map ? ((W200Map) m).scaleAt(p) : 1; }
+
+  private Point toTilt(Point p, double z) {
+    final Point2D.Double t = camera().toTilt(p.x, p.y);
+    return new Point((int) Math.round(t.x * z), (int) Math.round(t.y * z));
+  }
+
+  private Point fromTilt(Point p, double z) {
+    final Point2D.Double m = camera().toMap(p.x / z, p.y / z);
+    return new Point((int) Math.round(m.x), (int) Math.round(m.y));
+  }
+
+  /** The box round the four corners of r, each carried by f (lines stay lines, so the corners are enough). */
+  private static Rectangle box(Rectangle r, java.util.function.Function<Point, Point> f) {
+    final Rectangle out = new Rectangle(f.apply(new Point(r.x, r.y)));
+    out.add(f.apply(new Point(r.x + r.width, r.y)));
+    out.add(f.apply(new Point(r.x, r.y + r.height)));
+    out.add(f.apply(new Point(r.x + r.width, r.y + r.height)));
+    return out;
+  }
+
+  @Override public Point mapToDrawing(Point p, double os) { return tilted() ? toTilt(p, getZoom() * os) : super.mapToDrawing(p, os); }
+  @Override public Rectangle mapToDrawing(Rectangle r, double os) { return tilted() ? box(r, p -> mapToDrawing(p, os)) : super.mapToDrawing(r, os); }
+  @Override public Point mapToComponent(Point p) { return tilted() ? toTilt(p, getZoom()) : super.mapToComponent(p); }
+  @Override public Rectangle mapToComponent(Rectangle r) { return tilted() ? box(r, this::mapToComponent) : super.mapToComponent(r); }
+  @Override public Point drawingToMap(Point p, double os) { return tilted() ? fromTilt(p, getZoom() * os) : super.drawingToMap(p, os); }
+  @Override public Rectangle drawingToMap(Rectangle r, double os) { return tilted() ? box(r, p -> drawingToMap(p, os)) : super.drawingToMap(r, os); }
+  @Override public Rectangle componentToMap(Rectangle r) { return tilted() ? box(r, this::boardPoint) : super.componentToMap(r); }
+
+  /** The map point of the board under this window point (ignoring the pieces standing on it). */
+  public Point boardPoint(Point c) { return tilted() ? fromTilt(c, getZoom()) : super.componentToMap(c); }
+
+  /**
+   * The map point under this window point. On the tilted board a standing piece covers the board behind it, so a point
+   * on a piece is that piece's own point (so that clicks, menus, the mouse-over viewer and drops find it), and anywhere
+   * else the board's point.
+   */
+  @Override
+  public Point componentToMap(Point c) {
+    if (!tilted()) return super.componentToMap(c);
+    final Tilt t = camera();
+    final double tx = c.x / getZoom(), ty = c.y / getZoom();
+    final List<GamePiece> order = depthOrder();
+    for (int i = order.size() - 1; i >= 0; i--) {
+      final GamePiece p = order.get(i);
+      final Point pos = p.getPosition();
+      final Point2D.Double u = t.toMapUpright(tx, ty, pos);
+      if (hit(p, u.x - pos.x, u.y - pos.y)) return new Point((int) Math.round(u.x), (int) Math.round(u.y));
+    }
+    return fromTilt(c, getZoom());
+  }
+
+  private boolean hit(GamePiece p, double dx, double dy) {
+    if (p instanceof Stack) {
+      final Stack s = (Stack) p;
+      final Point[] rel = new Point[s.getPieceCount()];
+      final Shape[] shapes = new Shape[s.getPieceCount()];
+      getStackMetrics().getContents(s, rel, shapes, null, 0, 0);
+      for (int i = 0; i < rel.length; i++) {
+        if (rel[i] != null && shapes[i] != null && visible(s.getPieceAt(i)) && shapes[i].contains(dx, dy)) return true;
+      }
+      return false;
+    }
+    return visible(p) && p.getShape().contains(dx, dy);
+  }
+
+  private static boolean visible(GamePiece p) { return !Boolean.TRUE.equals(p.getProperty(Properties.INVISIBLE_TO_ME)); }
+
+  /** The map's pieces, far to near (the board's far side first), keeping Vassal's layer order between equals. */
+  private List<GamePiece> depthOrder() {
+    final List<GamePiece> l = new ArrayList<>(Arrays.asList(pieces.getPieces()));
+    l.sort((a, b) -> Integer.compare(a.getPosition().y, b.getPosition().y));   // stable: layers kept
+    return l;
+  }
+
+  @Override
+  public Dimension getPreferredSize() {
+    if (!tilted()) return super.getPreferredSize();
+    final Tilt t = camera();
+    return new Dimension((int) Math.ceil(t.width() * getZoom()), (int) Math.ceil(t.height() * getZoom()));
+  }
+
+  @Override
+  public void repaint(Rectangle r) {
+    if (tilted()) theMap.repaint(); else super.repaint(r);
+  }
+
+  // ------------------------------------------------------------------ drawing
+
+  @Override
+  public void paintRegion(Graphics g, Rectangle visibleRect, Component c) {
+    if (!tilted()) { super.paintRegion(g, visibleRect, c); return; }
+    setAnyMouseoverDrawn(false);
+    final Graphics2D g2 = (Graphics2D) g;
+    final double os = g2.getDeviceConfiguration().getDefaultTransform().getScaleX();
+    final double dz = getZoom() * os;
+    camera().paintBoard(g2, board(), dz, new Rectangle2D.Double(visibleRect.x, visibleRect.y, visibleRect.width, visibleRect.height));
+    drawDrawable(g, false);
+    drawPiecesInRegion(g, visibleRect, c);
+    drawDrawable(g, true);
+  }
+
+  /** The board picture, flat, one pixel to a map unit (the board's own image). */
+  private BufferedImage board() {
+    if (boardImage == null && !boards.isEmpty()) {
+      try {
+        boardImage = Op.load(boards.get(0).getAttributeValueString(Board.IMAGE)).getImage();
+      }
+      catch (RuntimeException e) {
+        boardImage = null;
+      }
+    }
+    return boardImage;
+  }
+
+  @Override
+  public void drawPiecesInRegion(Graphics g, Rectangle visibleRect, Component c) {
+    if (!tilted()) { super.drawPiecesInRegion(g, visibleRect, c); return; }
+    final Graphics2D g2 = (Graphics2D) g;
+    final double os = g2.getDeviceConfiguration().getDefaultTransform().getScaleX();
+    final double dz = getZoom() * os;
+    final Tilt t = camera();
+    final Composite old = g2.getComposite();
+    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, pieceOpacity));
+    for (GamePiece p : depthOrder()) {
+      final Point pos = p.getPosition();
+      final Point2D.Double at = t.toTilt(pos.x, pos.y);
+      final double k = t.scaleAt(pos.x, pos.y), pz = dz * k;
+      if (p instanceof Stack) {
+        final Stack s = (Stack) p;
+        final Point[] rel = new Point[s.getPieceCount()];
+        getStackMetrics().getContents(s, rel, null, null, 0, 0);
+        for (int i = 0; i < rel.length; i++) {
+          final GamePiece q = s.getPieceAt(i);
+          if (rel[i] == null || !visible(q)) continue;
+          draw(g2, q, (at.x + rel[i].x * k) * dz, (at.y + rel[i].y * k) * dz, c, pz);
+        }
+      }
+      else if (visible(p)) {
+        draw(g2, p, at.x * dz, at.y * dz, c, pz);
+      }
+    }
+    g2.setComposite(old);
+  }
+
+  private void draw(Graphics2D g, GamePiece p, double x, double y, Component c, double z) {
+    final int ix = (int) Math.round(x), iy = (int) Math.round(y);
+    p.draw(g, ix, iy, c, z);
+    if (Boolean.TRUE.equals(p.getProperty(Properties.SELECTED))) highlighter.draw(p, g, ix, iy, c, z);
+  }
+
+  /** For the tests: how many times the board has been warped. */
+  public int warps() { return tilt.warps; }
+}
