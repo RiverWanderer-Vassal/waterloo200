@@ -14,7 +14,8 @@ Status on 2 December 2026:
   "Rules check (rule): ..." and never blocked (Mark, decision card).
 - 2026-12-02: setup follows the map's icons (rule 4.0: "1 unit per icon"). The rules say the French Reserve Pool
   holds "18 Infantry and 1 Guard Artillery"; the icons leave 11 infantry, 7 cavalry and 1 Guard artillery (19
-  either way). Reported to Mark; not ruled on.
+  either way). Mark confirmed the icons on 2026-12-02 ("icons sounds right"): 11 + 7 = 18, so the rules'
+  "18 Infantry" likely counts infantry and cavalry together.
 - 2026-12-02: after a Battle the defenders are concealed; the attackers stay revealed only if the Area is still
   contested (6.2.3.1.10), so when the Area is cleared they are concealed too (our reading).
 - 2026-12-02: OR 6.0 Languages: -1 per language beyond the first, at most -2; British Leaders and Artillery count
@@ -55,7 +56,6 @@ Status on 2 December 2026:
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
-- Mark: confirm the French reserve (icons against the rules' "18 Infantry").
 - Not automated, played by hand: optional rules 1.0, 3.0, 4.0, 5.0, 7.0; who chooses which Tactical Leaders to
   restore (the code restores the most reduced first); placing hits by player choice (the code places them by the
   strongest-first rule; correct by hand with Ctrl+R/Ctrl+T).
