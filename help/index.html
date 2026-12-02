@@ -1,14 +1,86 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>@NAME@: how to use this module</title>
-<style>body{font-family:sans-serif;max-width:46em;margin:1em auto;line-height:1.45;overflow-wrap:break-word}td{vertical-align:top}kbd{border:1px solid #888;border-radius:3px;padding:0 4px}</style>
+<style>body{font-family:sans-serif;max-width:46em;margin:1em auto;line-height:1.45;overflow-wrap:break-word}td{vertical-align:top;padding:2px 8px 2px 0}kbd{border:1px solid #888;border-radius:3px;padding:0 4px}</style>
 </head><body>
 <h1>@NAME@ <small>v@VERSION@</small></h1>
-<p>Replace this page with your module's own guide. It is shipped as <code>help/index.html</code> and opens from Help.</p>
-<h2>Commands</h2>
+<p>Waterloo 200 (Vento Nuovo Games), the battle of 18 June 1815, for two or three players or solitaire. This module
+follows the second-edition Rules Manual (2021). It knows the rules: it deploys the armies, runs the Impulses and
+turns, checks every move, works out every Battle, keeps Area control, brings on the Prussians and watches for
+victory. When something breaks a rule it says so in the chat log as a <b>Rules check</b> line, with the rule
+number, and lets it stand: players can agree an exception, and the log keeps the record.</p>
+
+<h2>Sides</h2>
+<p>Choose <b>French</b>, <b>Allies</b> (British and Prussians together), or, with three players, <b>British</b> and
+<b>Prussian</b>. <b>Solitaire</b> sees and moves everything. Blocks are concealed: you see your own (with a dark
+frame and corner while concealed) and only the backs of the enemy's. Only the owning side can move a block or use
+its commands.</p>
+
+<h2>Starting a game</h2>
+<ol>
+<li>Open the <b>Waterloo 200</b> menu on the toolbar and choose <b>Deploy the armies at random (rule 4.0)</b>.
+French and British blocks go onto the map's icons of their Corps colour and type, one per icon (the Brunswick
+cavalry and one of the two Brunswick infantry to Area 13); the rest go to the Reserve Pools. The Prussians wait on
+the <b>Pools</b> board and arrive by themselves at the start of turns 3, 4 and 5.</li>
+<li>For a free setup (optional rule 1.0), place the blocks by hand instead.</li>
+<li>Choose any <b>Optional rules</b> from the menu.</li>
+</ol>
+
+<h2>Playing an Impulse</h2>
+<p>From the menu, the side to play chooses <b>Tactical Action</b>, <b>Strategic Action: move units</b>,
+<b>Strategic Action: call Reinforcements</b> or <b>Pass</b>. The module knows whose Impulse it is.</p>
+<ul>
+<li><b>Tactical Action:</b> move each Tactical Leader you activate (up to 3 MP, British 4), then reveal it with
+<kbd>Ctrl+V</kbd>. Then move units of its Corps within its Tactical Range (with Movement Boosting). Reveal Artillery
+with <kbd>Ctrl+V</kbd> to activate it for firing into an adjacent Area.</li>
+<li><b>Moves</b> are checked for Movement Points (terrain, engaging and disengaging, Movement Boosting), Lines of
+Communication, Tactical Range, Black Areas, the number of units and of new engagements the Impulse allows, and
+moves after a Battle. Units take control of the empty Areas they pass through; a coloured cube by an Area's circle
+shows a change of control, and a yellow ring marks a contested Area.</li>
+<li><b>Resolve a Battle...</b> picks the Area and the Artillery committed from adjacent Areas, reveals every unit
+there (the Showdown), and writes the whole calculation to the log: Offensive Fire, Defensive Fire, the Final
+Result, the hits each side takes and how they fall (strongest unit first; white and red dots and the Heart absorb
+hits). Losses are applied, committed Artillery is reduced, and the defenders are concealed again.</li>
+<li>Before the Showdown of a French attack on a Chemin Creux Area, the British may use <b>Chemin Creux: add a
+British reserve unit</b>.</li>
+<li><b>End the Impulse</b> runs the Deactivation Phase: activated Tactical Leaders lose a step (not at Heart Level)
+and are concealed, activated Artillery is concealed, and a Strategic Action passes the Initiative Disc. It also
+checks stacking and that every new engagement was fought.</li>
+</ul>
+
+<h2>The end of a turn</h2>
+<p>After two consecutive passes comes the Reorganization Phase. Move a Strategic Leader to his General HQ Area if
+he must (Napoleon: Rossomme; Wellington: Mont St. Jean; Blücher: Bois de Paris), then choose <b>Reorganize a
+Faction</b>: he is activated, restores Tactical Leaders up to his Strategic Value (the most reduced first), and
+draws Reinforcements at random. Place each one on a matching icon in an Area you control; any left on the Pools
+board go back to the pool when the Impulse or turn ends. Then <b>End the Turn</b>. The module moves the Turn
+marker and brings on the Prussians.</p>
+
+<h2>Block commands</h2>
 <table>
-<tr><td><kbd>Ctrl+F</kbd></td><td>Flip a unit to its reduced side and back</td></tr>
-<tr><td><kbd>Ctrl+E</kbd></td><td>Eliminate a unit (to the next free Eliminated slot)</td></tr>
-<tr><td><kbd>Alt+D</kbd></td><td>Roll a d6</td></tr>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Reveal or conceal (activates a Leader or an Artillery in its Impulse)</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Lose a step: the block turns a quarter turn counter-clockwise; at its last step it is eliminated</td></tr>
+<tr><td><kbd>Ctrl+T</kbd></td><td>Regain a step</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Eliminate: face up onto its side's Morale track (Prussians to the Prussian Eliminated box)</td></tr>
+<tr><td><kbd>Ctrl+P</kbd></td><td>Return to the Reserve Pool</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Turn the Initiative Disc over</td></tr>
 </table>
-<p>Every command reports in the chat, so a saved log (.vlog) replays the whole game.</p>
+
+<h2>Victory</h2>
+<p>The module announces Sudden Death (Wellington or Napoleon killed, ten British or ten French units eliminated, or
+one side holding all seven Victory Areas) and, after turn 5, the Marginal Victory.</p>
+
+<h2>Reports</h2>
+<p><b>Situation report</b> shows the turn, the Impulse, the Initiative Disc, Morale and the Victory Areas;
+<b>Isolated units of my side</b> lists your units without a Line of Communication. Only you see these.
+<b>Set an Area's control</b> corrects control by hand. Every command reports in the chat, so a saved log (.vlog)
+replays the whole game.</p>
+
+<h2>Optional rules</h2>
+<p>Cavalry Charge (2.0), Languages (6.0), Combined Attack (8.0), Morale with Demoralization (9.0) and varying
+Prussian Arrivals (10.0) are worked out by the module when chosen. Free Setup, Scouting, Impetus, Grande Batterie
+and Retreat are played by hand.</p>
+
+<h2>The map</h2>
+<p>The map's Areas run from 1 to 117, with no Areas 98 and 99. Two Areas are printed "104": Plancenoit and the Bois
+de Chantelet; the module names them so.</p>
 </body></html>

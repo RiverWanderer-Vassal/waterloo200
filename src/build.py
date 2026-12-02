@@ -2,13 +2,16 @@
 """Generate the module: art, buildFile.xml, moduledata, help, custom code, and the .vmod.
 
 Usage: build.py <out dir>
-Reads module.json (name, version, sides...). Writes <out>/work/ (the unpacked module) and
-dist/<Name>_v<version>.vmod. Custom code compiled by build.sh into <out>/modcode/ is packed in and its
-components are added to the buildFile; without it the module is plain Vassal and still loads.
+Reads module.json, data/areas.json (the 115 Areas: borders, terrain, links, setup icons) and
+data/units.csv (the 116 blocks). Writes <out>/work/ (the unpacked module) and dist/<Name>_v<version>.vmod.
+The custom code (java/src/waterloo200, compiled by build.sh into <out>/modcode/) adds the rules: the
+Waterloo 200 toolbar, the movement checks, battles, LOC and control. Without it the module is plain
+Vassal and still plays by hand.
 
 This file is the module. Edit it (and layout.py), rebuild, never hand-edit buildFile.xml.
 """
 import json
+import math
 import os
 import shutil
 import sys
@@ -19,7 +22,8 @@ sys.path.insert(0, HERE)
 import art  # noqa: E402
 import layout as L  # noqa: E402
 import vmod as V  # noqa: E402
-from seq import add_piece, first_free, layer, marker, report, sendto  # noqa: E402
+from seq import add_piece, calc_prop, enc, first_free, layer, marker, report, sendto, trigger  # noqa: E402
+from traits import mask, restrict, rotate4  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'out')
 CFG = json.load(open(os.path.join(ROOT, 'module.json'), encoding='utf-8'))
@@ -28,15 +32,35 @@ WORK = os.path.join(OUT, 'work')
 IMG = os.path.join(WORK, 'images')
 shutil.rmtree(WORK, ignore_errors=True)
 os.makedirs(IMG)
+custom = os.path.isdir(os.path.join(OUT, 'modcode', PKG))
 
 MAP = 'Main Map'
-BOARD = 'Board'
-CTRL = 130                          # NamedKeyStroke modifier: Ctrl (Cmd on a Mac)
-KEY_FLIP = 70                       # F
-KEY_ELIM = 69                       # E
+BOARD = 'Waterloo'
+POOLS = 'Pools and Losses'
+POOLS_BOARD = 'Pools'
+CTRL = 130
+KEY_REDUCE, KEY_RESTORE, KEY_REVEAL, KEY_ELIM, KEY_POOL = 82, 84, 86, 69, 80     # R T V E P (with Ctrl)
+KEY_REVEAL_MASK = 72                                                            # H: the mask's own toggle
+KEY_FLIP_DISC = 73                                                              # I
+
+SIDES = CFG['sides']
+OWNERS = {'French': ['French', 'Solitaire'],
+          'British': ['Allies', 'British', 'Prussian', 'Solitaire'],
+          'Prussian': ['Allies', 'British', 'Prussian', 'Solitaire']}
+MASK_OWNER = {'French': 'French', 'British': 'Allies', 'Prussian': 'Allies'}
+TYPE_NAMES = {'INF': 'Infantry', 'CAV': 'Cavalry', 'FA': 'Foot Artillery', 'HA': 'Horse Artillery',
+              'TL': 'Tactical Leader', 'SL': 'Strategic Leader'}
+CORPS_NAMES = {
+    'French': {'orange': 'I Corps (orange)', 'green': 'II Corps (green)', 'yellow': 'VI Corps (yellow)',
+               'pink': 'III Cavalry Corps (pink)', 'brown': 'IV Cavalry Corps (brown)',
+               'blue': 'Imperial Guard (blue)', 'none': 'Army HQ'},
+    'British': {'orange': 'I Corps (orange)', 'green': 'II Corps (green)', 'lblue': 'Reserve Corps (light blue)',
+                'red': 'Cavalry Corps (red)', 'none': 'Army HQ'},
+    'Prussian': {'blue': 'I Corps (blue)', 'green': 'II Corps (green)', 'red': 'IV Corps (red)', 'none': 'Army HQ'},
+}
 
 # ------------------------------------------------------------------ art
-art.main(IMG, os.path.join(ROOT, 'assets'), NAME)
+art.main(IMG, os.path.join(ROOT, 'assets'))
 
 # ------------------------------------------------------------------ pieces
 _gpid = [0]
@@ -47,53 +71,248 @@ def gpid():
     return str(_gpid[0])
 
 
-ELIM = [n for n, _, _ in L.box_regions('eliminated')]
-STACKS = []   # (stack name, x, y, [(entry, piece text, w, h)])
-for side, units in L.UNITS.items():
-    for i, u in enumerate(units):
-        nm = f'{side} {u}'
-        traits = [
-            # every action reports in the chat log, so the .vlog is a full record of the game
-            report([KEY_FLIP], '$PlayerSide$ flips $oldPieceName$ (now $newPieceName$)', 'Report flip'),
-            report([KEY_ELIM], '$PlayerSide$ eliminates $oldPieceName$', 'Report elimination'),
-            sendto('Eliminate', KEY_ELIM, MAP, first_free(ELIM, MAP)),
-            layer('Strength', [L.counter_image(side, u), L.counter_image(side, u, True)], ['', '+ (reduced)'],
-                  flip_cmd='Flip', flip_key=KEY_FLIP),
-            marker({'Type': 'Unit', 'Side': side}),
-        ]
-        col = 1 + i * 2 if side == 'Blue' else 2 + i * 2
-        x, y = L.cell_centre(col, 1 if side == 'Blue' else L.ROWS - 2)
-        STACKS.append((nm, x, y, [(nm, add_piece(traits, nm, '', gpid()), L.COUNTER, L.COUNTER)]))
+AREAS = L.areas()
+UNITS = L.units()
+BRUNSWICK = {'British-001', 'British-043', 'British-044'}     # the black-and-blue Brunswick blocks (4.1)
+
+
+def pool_location(faction):
+    return {'French': 'French Reserve Pool', 'British': 'British Reserve Pool',
+            'Prussian': 'Prussian Reserve Pool'}[faction]
+
+
+def block(u):
+    fac = u['faction']
+    steps = u['steps'].split(',')
+    title = u['name']
+    elim = ({'French': [n for n, _ in L.FRENCH_MORALE[:10]], 'British': [n for n, _ in L.BRITISH_MORALE[:10]]}
+            .get(fac))
+    if elim:
+        elim_to = (MAP, first_free(elim, MAP))
+    else:
+        elim_to = (POOLS, first_free([n for n, _, _ in L.box_slots('prussian_dead', 5, 2)], POOLS))
+    is_sl = u['type'] == 'SL'
+    back = L.SL_BACKS[fac] if is_sl else L.BACKS[fac]
+    props = {'Unit': 'Block', 'Faction': fac, 'Side': 'French' if fac == 'French' else 'Allies',
+             'UnitType': u['type'], 'TypeName': TYPE_NAMES[u['type']], 'Corps': u['corps'],
+             'CorpsName': CORPS_NAMES[fac][u['corps']], 'MP': u['mp'], 'Lang': u['lang'] or '-',
+             'Steps': u['steps'], 'Designation': u['designation'] or '-', 'UnitName': title,
+             'Brunswick': 'true' if u['image'] in BRUNSWICK else 'false', 'BlockId': u['image']}
+    traits = ([('w200rules;', '')] if custom else []) + [
+        report([KEY_REDUCE], '$PlayerSide$: $LogName$ loses a step in $CurrentZone$ (now $Strength$)', 'Report reduce'),
+        report([KEY_RESTORE], '$PlayerSide$: $LogName$ regains a step in $CurrentZone$ (now $Strength$)',
+               'Report restore'),
+        report([KEY_REVEAL], '$PlayerSide$: $LogName$ is $Shown$ in $CurrentZone$', 'Report reveal'),
+        report([KEY_ELIM], '$PlayerSide$: $UnitName$ is eliminated ($CurrentZone$)', 'Report elimination'),
+        report([KEY_POOL], '$PlayerSide$: a $Faction$ block goes to the $Faction$ Reserve Pool', 'Report to pool'),
+        calc_prop('LogName', '{ObscuredToOthers ? "a " + Faction + " block" : UnitName}'),
+        calc_prop('Shown', '{ObscuredToOthers ? "concealed" : "revealed"}'),
+        calc_prop('Strength', '{Step_Facing == 1 ? "full strength" : (Step_Facing == 4 ? "one step lost" : '
+                              '(Step_Facing == 3 ? "two steps lost" : "three steps lost"))}'),
+        restrict(OWNERS[fac]),
+        trigger('Reveal or conceal', (KEY_REVEAL, CTRL), [(KEY_REVEAL_MASK, CTRL)], cmd='Reveal or conceal'),
+        sendto('Eliminate', KEY_ELIM, *elim_to),
+        sendto('Return to the Reserve Pool', KEY_POOL, POOLS, f'{{"{pool_location(fac)}"}}'),
+        rotate4('Step', (KEY_RESTORE, CTRL), (KEY_REDUCE, CTRL), 'Regain a step', 'Lose a step'),
+        mask((KEY_REVEAL_MASK, CTRL), back, L.MASKED, f'{fac} block', OWNERS[fac], cmd='',
+             owner=MASK_OWNER[fac]),
+        marker(props),
+    ]
+    return add_piece(traits, title, u['image'] + '.png', gpid())
+
+
+PIECES = {u['image']: block(u) for u in UNITS}
+
+
+def simple(name, image, props, extra=()):
+    return add_piece(list(extra) + [marker(props)], name, image, gpid())
+
+
+DISC = add_piece([
+    report([KEY_FLIP_DISC], '$PlayerSide$: the Initiative Disc now shows the $DiscSide$ side', 'Report disc'),
+    calc_prop('DiscSide', '{Disc_Level == 1 ? "French" : "Allied"}'),
+    layer('Disc', list(L.DISC_FACES), ['', ''], flip_cmd='Turn the disc over', flip_key=KEY_FLIP_DISC),
+    marker({'Unit': 'Disc'}),
+], 'Initiative Disc', '', gpid())
+TURN = simple('Turn Marker', L.TURN_MARKER, {'Unit': 'TurnMarker'})
+CUBES = {side: simple(f'{side} control cube', img, {'Unit': 'Cube', 'Faction': side})
+         for side, img in L.CUBES.items()}
+
+# ------------------------------------------------------------------ setup positions
+# The armies start in their "not yet deployed" boxes, one stack per Corps; the Prussians in theirs. The
+# Waterloo 200 toolbar deploys them at random onto the map's setup icons (rule 4.0); by hand, players do it.
+
+
+def corps_stacks(faction, key):
+    title, (x0, y0, x1, y1) = L.SIDE_BOXES[key]
+    groups = {}
+    for u in UNITS:
+        if u['faction'] != faction:
+            continue
+        g = 'Brunswick' if u['image'] in BRUNSWICK else u['corps']
+        groups.setdefault(g, []).append(u)
+    cols = 3
+    keys = sorted(groups, key=lambda g: (g == 'none', g))
+    out = []
+    for i, g in enumerate(keys):
+        cx = x0 + (x1 - x0) * ((i % cols) + 0.5) / cols
+        cy = y0 + 110 + (i // cols) * 190
+        out.append((f'{title}: {g}', int(cx), int(cy), groups[g]))
+    return out
+
+
+STACKS = []
+for fac, key in (('French', 'french_setup'), ('British', 'british_setup'), ('Prussian', 'prussian_setup')):
+    for nm, x, y, us in corps_stacks(fac, key):
+        STACKS.append((POOLS_BOARD, nm, x, y, [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
+dx0, dy0, dx1, dy1 = L.SIDE_BOXES['disc'][1]
+STACKS.append((POOLS_BOARD, 'Initiative Disc', (dx0 + dx1) // 2, (dy0 + dy1) // 2 + 20,
+               [('Initiative Disc', DISC, L.DISC, L.DISC)]))
+STACKS_MAIN = [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1], [('Turn Marker', TURN, 121, 107)])]
 
 # ------------------------------------------------------------------ buildFile
-custom = os.path.isdir(os.path.join(OUT, 'modcode', PKG))
 x = V.XML()
 x.open('VASSAL.launch.BasicModule', ModuleOther1='', ModuleOther2='', VassalVersion=CFG['vassalVersion'],
        description=CFG['description'], name=NAME, nextPieceSlotId=_gpid[0] + 1, version=VERSION)
-x.leaf('VASSAL.build.module.BasicCommandEncoder')
-V.documentation(x, about_image=L.ABOUT_IMAGE, title=f'About {NAME}')
-V.roster(x, CFG['sides'])
-V.global_options(x)
+x.leaf(f'{PKG}.W200CommandEncoder' if custom else 'VASSAL.build.module.BasicCommandEncoder')
+x.open(V.P + 'Documentation')
+x.leaf(V.P + 'documentation.AboutScreen', fileName=L.ABOUT_IMAGE, title=f'About {NAME}')
+x.leaf(V.P + 'documentation.BrowserHelpFile', contents='help', startingPage='index.html',
+       title='How to use this module')
+x.close()
+V.roster(x, SIDES)
+V.global_options(x, centerOnMove='Never')
 x.leaf('VASSAL.build.module.Chatter')
 x.leaf('VASSAL.build.module.KeyNamer')
-V.dice(x, 'Roll d6', hotkey='68,520', icon='icon_d6.png', tooltip='Roll one six-sided die (Alt+D)')
-V.turn_tracker(x, ['Blue', 'Red', 'End of turn'], icon='icon_turn.png')
-x.leaf('VASSAL.build.module.PrototypesContainer')
+x.open(V.P + 'ChartWindow', description='Player aids', hotkey='', icon='icon_aid.png', name='Player Aids',
+       text='', tooltip='Player aids: sequence of play, combat, terrain')
+x.open('VASSAL.build.widget.TabWidget', entryName='Player Aids')
+for i, a in enumerate(L.AIDS):
+    x.leaf('VASSAL.build.widget.Chart', chartName=f'Aid page {i + 1}', description='', fileName=a,
+           zoomStart='0.35', zoomLevels='0.25,0.35,0.5,0.7,1.0')
+x.close()
+x.close()
+x.leaf(V.P + 'PrototypesContainer')
+
+# the global state the rules code keeps (and players can read in the Properties of the module)
+V.global_properties(x, [
+    ('Turn', '1', 'Game turn, 1 to 5'),
+    ('Initiative', 'French', 'Side holding the Initiative Disc'),
+    ('ImpulseSide', '', 'Side playing the current Impulse'),
+    ('Impulse', 'None', 'Current Impulse: None, Tactical, Strategic, Reinforcements or Pass'),
+    ('Phase', 'Setup', 'Phase: Setup, Impulse, Combat, Reorganization, Over'),
+    ('Passes', '0', 'Consecutive passes'),
+    ('Control', '', 'Areas that changed hands: Area:faction pairs'),
+    ('ContestedStart', '', 'Areas contested at the start of the Impulse'),
+    ('Activated', '', 'Tactical Leaders activated this Impulse'),
+    ('ActivatedArt', '', 'Artillery activated this Impulse'),
+    ('Moved', '', 'Blocks moved this Impulse, with the Area each started from'),
+    ('Battles', '', 'Areas whose battle was resolved this Impulse'),
+    ('Options', '', 'Optional rules in use'),
+    ('Deployed', 'false', 'Armies deployed'),
+    ('Prussians', '', 'Prussian arrivals made'),
+    ('Reorganized', '', 'Factions that have reorganized this turn'),
+    ('Arriving', '', 'Reinforcements drawn and waiting to be placed'),
+    ('Result', '', 'How the game ended'),
+])
+
+# ---- main map
+
+
+def area_board(x, name, image, zones):
+    """Like vmod.board, but a zone with no regions is named by its own name ($name$): an Area is a place,
+    so moves report "Area 52 (Château de Goumont)", and a zone with regions by the region (a track box)."""
+    x.open(V.MAPP + 'BoardPicker', addColumnText='Add column', addRowText='Add row', boardPrompt='Select board',
+           slotHeight=125, slotScale=0.2, slotWidth=350, title='Choose Boards')
+    x.open(V.BP + 'Board', image=image, name=name, reversible='false', color='', width=0, height=0)
+    x.open(V.BP + 'board.ZonedGrid')
+    for zname, path, regions, _ in zones:
+        x.open(V.BP + 'board.mapgrid.Zone', highlightProperty='',
+               locationFormat='$gridLocation$' if regions else '$name$', name=zname, path=path,
+               useHighlight='false', useParentGrid='false')
+        if regions:
+            x.open(V.BP + 'board.RegionGrid', fontsize=9, snapto='true', visible='false')
+            for n, rx, ry in regions:
+                x.leaf(V.BP + 'board.Region', name=n, originx=rx, originy=ry)
+            x.close()
+        x.close()
+    x.close()
+    x.close()
+    x.close()
+
 
 V.open_map(x, MAP)
-zones = [('Battlefield', V.rect(L.GRID_X0, L.GRID_Y0, L.GRID_X0 + L.COLS * L.CELL, L.GRID_Y0 + L.ROWS * L.CELL),
-          [], ('square', L.CELL, L.CELL, L.GRID_X0 + L.CELL // 2, L.GRID_Y0 + L.CELL // 2))]
-for key, (title, box) in L.BOXES.items():
-    zones.append((title, V.rect(*box), L.box_regions(key), None))
-V.board(x, BOARD, L.BOARD_IMAGE, zones)
-V.map_furniture(x, detail_filter='{Type=="Unit"}')
-for name, px, py, slots in STACKS:
-    V.setup_stack(x, BOARD, name, px, py, slots)
+zones = []
+for a in AREAS:
+    path = ';'.join(f'{px},{py}' for px, py in a['poly'])
+    zones.append((L.area_title(a), path, [], None))
+track = [(n, L.TRACK_X, y) for n, y in L.BRITISH_MORALE + L.FRENCH_MORALE + L.TURN_TRACK]
+zones.append(('Tracks', V.rect(0, 0, 250, L.BOARD_H), track, None))
+area_board(x, BOARD, L.BOARD_IMAGE, zones)
+x.leaf(V.MAPP + 'StackMetrics', bottom=40, color='', disabled='false', downDistance=-6, exSepX=40, exSepY=40,
+       unexSepX=8, unexSepY=8, top=38)
+for cls in ('ForwardToKeyBuffer', 'Scroller', 'ForwardToChatter', 'MenuDisplayer', 'MapCenterer',
+            'StackExpander', 'KeyBufferer', 'SelectionHighlighters'):
+    x.leaf(V.MAPP + cls)
+x.leaf(f'{PKG}.RulesMover' if custom else V.MAPP + 'PieceMover')
+x.leaf(V.MAPP + 'HighlightLastMoved', color='255,200,0', enabled='true', thickness=3)
+x.leaf(V.MAPP + 'ImageSaver', buttonText='Save image', canHide='false', hotkey='', icon='',
+       tooltip='Save the map as an image')
+x.leaf(V.MAPP + 'Zoomer', inButtonText='+', inIconName='', inTooltip='Zoom in', outButtonText='-',
+       outIconName='', outTooltip='Zoom out', pickButtonText='Zoom', pickIconName='', pickTooltip='Select Zoom',
+       zoomInKey='61,130', zoomLevels='0.2,0.3,0.4,0.5,0.7,1.0,1.4', zoomStart=3, zoomOutKey='45,130',
+       zoomPickKey='61,195')
+x.leaf(V.MAPP + 'CounterDetailViewer', borderWidth=0, centerAll='false', centerText='false',
+       combineCounterSummary='false', counterReportFormat='', delay=400, description='Mouse-over zoom',
+       display='from top-most layer only', emptyHexReportForma='$LocationName$', enableHTML='true',
+       extraTextPadding=0, fgColor='0,0,0', fontSize=12, graphicsZoom=1.5, hotkey='', layerList='',
+       minDisplayPieces=1, propertyFilter='{Unit=="Block"}', showDeck='false', showMoveSelected='false',
+       showNoStack='false', showNonMovable='false', showOverlap='false', showgraph='true', showtext='true',
+       showtextsingle='true', stretchWidthSummary='false', summaryReportFormat='$LocationName$',
+       unrotatePieces='false', version=4, verticalOffset=0, verticalTopText=5, zoomlevel=1.0)
+if custom:
+    x.leaf(f'{PKG}.Overlay')         # Area control cubes and highlights drawn by the rules code
+for brd, name, px, py, slots in STACKS_MAIN:
+    V.setup_stack(x, brd, name, px, py, slots)
 x.close('VASSAL.build.module.Map')
+
+# ---- pools and holding boxes
+V.open_map(x, POOLS, button='Pools', launch='false')
+pz = []
+for key, (title, box) in L.SIDE_BOXES.items():
+    regions = []
+    if key.endswith('_pool'):
+        regions = [(title, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + 20)]
+    elif key == 'prussian_dead':
+        regions = L.box_slots(key, 5, 2)
+    pz.append((title, V.rect(*box), regions, None))
+area_board(x, POOLS_BOARD, L.SIDE_BOARD, pz)
+V.map_furniture(x, zoom_levels='0.4,0.6,0.8,1.0', zoom_start=3, detail_filter='{Unit=="Block"}')
+for key in ('french_pool', 'british_pool', 'prussian_pool'):
+    title, (bx0, by0, bx1, by1) = L.SIDE_BOXES[key]
+    x.leaf(V.MAPP + 'DrawPile', name=title, owningBoard=POOLS_BOARD, x=(bx0 + bx1) // 2, y=(by0 + by1) // 2 + 20,
+           width=L.BLOCK + 10, height=L.BLOCK + 10, allowMultiple='false', allowSelect='false', faceDown='Never',
+           drawFaceUp='false', shuffle='Always', reversible='false', draw='true', color='0,0,0',
+           reshufflable='false', reportFormat='', canSave='false', maxStack=10, expressionCounting='false',
+           countExpressions='', hotkeyOnEmpty='false', emptyHotkey='', restrictOption='false',
+           restrictExpression='', deckRestrictAccess='false', deckOwners='',
+           shuffleFormat='$playerSide$ shuffles $deckName$', shuffleCommand='Shuffle', shuffleHotkey='')
+for brd, name, px, py, slots in STACKS:
+    V.setup_stack(x, brd, name, px, py, slots)
+x.close('VASSAL.build.module.Map')
+
+# ---- markers window: control cubes, for play by hand
+x.open(V.P + 'PieceWindow', hidden='false', hotkey='', icon='', name='Markers', scale=1.0, text='Markers',
+       tooltip='Control cubes and markers')
+x.open('VASSAL.build.widget.ListWidget', divider=150, entryName='Markers', height=300, scale=1.0, width=220)
+for side, p in CUBES.items():
+    x.leaf('VASSAL.build.widget.PieceSlot', p, entryName=f'{side} control cube', gpid=0, height=L.CUBE, width=L.CUBE)
+x.close()
+x.close()
 
 V.notes(x, icon='icon_notes.png')
 if custom:
-    x.leaf(f'{PKG}.Welcome')         # custom component: see java/src/<package>/Welcome.java
+    x.leaf(f'{PKG}.Engine')          # the rules: the Waterloo 200 toolbar, state, checks and battles
 x.close('VASSAL.launch.BasicModule')
 
 with open(os.path.join(WORK, 'buildFile.xml'), 'w', encoding='utf-8') as f:
@@ -101,7 +320,58 @@ with open(os.path.join(WORK, 'buildFile.xml'), 'w', encoding='utf-8') as f:
 with open(os.path.join(WORK, 'moduledata'), 'w', encoding='utf-8') as f:
     f.write(V.moduledata(NAME, VERSION, CFG['description'], CFG['vassalVersion']))
 
-# ------------------------------------------------------------------ help, licence, custom code
+# ------------------------------------------------------------------ data for the rules code, help, licence
+
+
+def _inside(pt, poly):
+    x, y = pt
+    c = False
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % len(poly)]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def _edge_distance(p, poly):
+    best = 1e9
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % len(poly)]
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0, min(1, ((p[0] - x1) * dx + (p[1] - y1) * dy) / ((dx * dx + dy * dy) or 1)))
+        best = min(best, math.hypot(p[0] - x1 - t * dx, p[1] - y1 - t * dy))
+    return best
+
+
+def spots(a):
+    """Two places in an Area to put blocks, clear of its printed circle and of each other: the first for the
+    side that holds it, the second for the side that contests it."""
+    cands = []
+    for r in (95, 110, 125, 140, 160, 185):
+        for k in range(16):
+            t = k * math.pi / 8
+            p = (round(a['cx'] + r * math.cos(t)), round(a['cy'] + r * math.sin(t)))
+            if _inside(p, a['poly']):
+                cands.append((_edge_distance(p, a['poly']), p))
+    cands.sort(reverse=True)
+    first = cands[0][1]
+    second = next((p for d, p in cands if d >= 42 and math.dist(p, first) >= 90), None)
+    if second is None:
+        second = (first[0] + 45, first[1] + 45)
+    return first, second
+
+
+os.makedirs(os.path.join(WORK, 'w200'))
+with open(os.path.join(WORK, 'w200', 'areas.txt'), 'w', encoding='utf-8') as f:
+    # id|label|title|terrain|bonus|stack|victory|chemin|start|cx|cy|adj,adj|icons|x,y;x,y (block spots)
+    for a in AREAS:
+        (s1, s2) = spots(a)
+        f.write('|'.join([a['id'], a['label'], L.area_title(a), a['terrain'], str(a['bonus']), str(a['stack']),
+                          'Y' if a['victory'] else 'N', a['chemin'] or '-', a['start'], str(a['cx']), str(a['cy']),
+                          ','.join(a['adj']), ','.join(a['icons']) or '-',
+                          f'{s1[0]},{s1[1]};{s2[0]},{s2[1]}']) + '\n')
+shutil.copy(os.path.join(ROOT, 'data', 'units.csv'), os.path.join(WORK, 'w200', 'units.csv'))
+
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
@@ -116,6 +386,6 @@ if custom:
 vmod_name = f"{NAME.replace(' ', '')}_v{VERSION}.vmod"
 dist = os.path.join(ROOT, 'dist', vmod_name)
 V.pack(WORK, dist)
-with open(os.path.join(OUT, 'vmod.txt'), 'w') as f:   # for build.sh and the tests
+with open(os.path.join(OUT, 'vmod.txt'), 'w') as f:
     f.write(dist)
-print(f'wrote {dist}: {sum(len(s[3]) for s in STACKS)} pieces, custom code {"in" if custom else "none"}')
+print(f'wrote {dist}: {len(PIECES)} blocks, {len(AREAS)} Areas, custom code {"in" if custom else "none"}')

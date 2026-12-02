@@ -1,0 +1,308 @@
+package waterloo200;
+
+import VASSAL.command.Command;
+import VASSAL.command.NullCommand;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * One Battle (6.2.3): Offensive and Defensive Fire, the Final Result, Incurred Losses and their allocation, with
+ * the optional rules 2.0 (Cavalry Charge), 6.0 (Languages), 8.0 (Combined Attack) and 9.0 (Morale) when in use.
+ * {@link #compute} works it out without changing anything; {@link #apply} plays it.
+ */
+public final class Battle {
+  public final Data.Area area;
+  public final String attackerSide;          // French or Allies
+  public final char attFac, defFac;          // the factions fighting: F, B or P
+  public final List<Game.Block> attackers = new ArrayList<>();   // attacking units in the Area
+  public final List<Game.Block> defenders = new ArrayList<>();
+  public final List<Game.Block> isolated = new ArrayList<>();    // attacking units that may not attack (6.4.1)
+  public final List<Game.Block> leaders = new ArrayList<>();     // activated TLs in adjacent Areas (3.9.5.4)
+  public final List<Game.Block> guns = new ArrayList<>();        // committed Artillery in adjacent Areas (3.10.1)
+  public final List<String> notes = new ArrayList<>();           // rules notes for the log
+  public int of, df, fr, lossLoser, lossWinner;
+  public final List<String> ofParts = new ArrayList<>(), dfParts = new ArrayList<>();
+
+  private Battle(Data.Area a, String attackerSide, char attFac, char defFac) {
+    this.area = a; this.attackerSide = attackerSide; this.attFac = attFac; this.defFac = defFac;
+  }
+
+  /** Activated Artillery of the attacker that may fire into the Area (3.10.1, final notes on TLs and Artillery). */
+  public static List<Game.Block> eligibleGuns(Data.Area a, String attackerSide) {
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final char att = attackerFaction(a, attackerSide, where);
+    final List<Game.Block> out = new ArrayList<>();
+    final Set<String> act = Game.setProp("ActivatedArt");
+    for (String n : a.adj) {
+      final Data.Area b = Data.AREAS.get(n);
+      if (b == null || Game.enemyIn(b, att, where)) continue;
+      for (Game.Block g : where.getOrDefault(n, new ArrayList<>())) {
+        if (g.u.artillery() && g.faction() == att && act.contains(g.u.id) && g.value() > 0) out.add(g);
+      }
+    }
+    return out;
+  }
+
+  static char attackerFaction(Data.Area a, String attackerSide, java.util.Map<String, List<Game.Block>> where) {
+    final boolean french = "French".equals(attackerSide);
+    for (Game.Block b : where.getOrDefault(a.id, new ArrayList<>())) if ((b.faction() == 'F') == french) return b.faction();
+    return french ? 'F' : 'B';
+  }
+
+  /** Works out the battle in Area a, attacked by attackerSide, with these committed Artillery (block ids). */
+  public static Battle compute(Data.Area a, String attackerSide, List<String> committed) {
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    final boolean french = "French".equals(attackerSide);
+    final char att = attackerFaction(a, attackerSide, where);
+    char def = french ? 'B' : 'F';
+    for (Game.Block b : where.getOrDefault(a.id, new ArrayList<>())) if ((b.faction() == 'F') != french) def = b.faction();
+    final Battle bt = new Battle(a, attackerSide, att, def);
+    for (Game.Block b : where.getOrDefault(a.id, new ArrayList<>())) {
+      if ((b.faction() == 'F') == french) {
+        if (Game.inLoc(b, where, st)) bt.attackers.add(b); else bt.isolated.add(b);
+      }
+      else bt.defenders.add(b);
+    }
+    // activated Tactical Leaders of the attacking faction in adjacent Areas free of enemy units (3.9.5.4)
+    final Set<String> act = Game.setProp("Activated");
+    for (String n : a.adj) {
+      final Data.Area b = Data.AREAS.get(n);
+      if (b == null || Game.enemyIn(b, att, where)) continue;
+      for (Game.Block l : where.getOrDefault(n, new ArrayList<>())) {
+        if ("TL".equals(l.u.type) && l.faction() == att && act.contains(l.u.id) && l.value() > 0) bt.leaders.add(l);
+      }
+    }
+    final List<Game.Block> ok = eligibleGuns(a, attackerSide);
+    for (String id : committed) {
+      Game.Block g = null;
+      for (Game.Block c : ok) if (c.u.id.equals(id)) g = c;
+      if (g == null) {
+        final Game.Block x = Game.byId(id);
+        bt.notes.add((x == null ? id : x.u.name) + " may not fire into this Area (3.10.1): not counted");
+        continue;
+      }
+      if (att != 'F' && !bt.guns.isEmpty()) {
+        bt.notes.add("the Allies may commit only one Artillery to a Battle (3.10.3): " + g.u.name + " not counted");
+        continue;
+      }
+      bt.guns.add(g);
+    }
+
+    // Offensive Fire (6.2.3.1.4)
+    final boolean charge = Game.option("OR2") && a.terrain == 'G' && has(bt.attackers, "CAV") && !has(bt.defenders, "CAV");
+    int units = 0;
+    for (Game.Block b : bt.attackers) {
+      int s = b.strength();
+      if (charge && b.u.cavalry()) s *= 2;
+      units += s;
+    }
+    bt.of = units;
+    bt.ofParts.add("units " + units + " (" + list(bt.attackers, charge) + ")");
+    if (charge) bt.ofParts.add("Cavalry Charge doubles the cavalry (OR 2.0)");
+    if (!bt.leaders.isEmpty()) {
+      int t = 0; for (Game.Block l : bt.leaders) t += l.value();
+      bt.of += t;
+      bt.ofParts.add("Tactical Leaders " + t + " (" + values(bt.leaders) + ")");
+    }
+    if (!bt.guns.isEmpty()) {
+      int t = 0; for (Game.Block g : bt.guns) t += g.value();
+      bt.of += t;
+      bt.ofParts.add("committed Artillery " + t + " (" + values(bt.guns) + ")");
+    }
+    // Defensive Fire
+    int dunits = 0; for (Game.Block b : bt.defenders) dunits += b.strength();
+    bt.df = dunits + a.bonus;
+    bt.dfParts.add("units " + dunits + " (" + list(bt.defenders, false) + ")");
+    bt.dfParts.add("Terrain Bonus " + a.bonus);
+    // OR 6.0 Languages: the British side loses 1 per language beyond the first, at most 2
+    if (Game.option("OR6")) {
+      if (att == 'B') {
+        final int p = languages(bt.attackers, bt.leaders, bt.guns);
+        if (p > 0) { bt.of -= p; bt.ofParts.add("Languages -" + p + " (OR 6.0)"); }
+      }
+      if (def == 'B') {
+        final int p = languages(bt.defenders, new ArrayList<>(), new ArrayList<>());
+        if (p > 0) { bt.df -= p; bt.dfParts.add("Languages -" + p + " (OR 6.0)"); }
+      }
+    }
+    // OR 9.0 Morale
+    if (Game.option("OR9")) {
+      final int mo = Engine.morale(french ? "French" : "British"), md = Engine.morale(french ? "British" : "French");
+      bt.of += mo; bt.ofParts.add("Morale " + mo + " (OR 9.0)");
+      bt.df += md; bt.dfParts.add("Morale " + md + " (OR 9.0)");
+    }
+    bt.fr = bt.of - bt.df;
+
+    // Incurred Losses (6.2.3.1.6)
+    final int afr = Math.abs(bt.fr);
+    if (afr > 0) {
+      final List<Game.Block> loser = bt.fr > 0 ? bt.defenders : bt.attackers;
+      bt.lossLoser = Math.min(afr, absorb(loser));
+      final int il = bt.lossLoser;
+      bt.lossWinner = afr <= 5 ? (il + 1) / 2 : (afr <= 10 ? (il + 3) / 4 : 1);
+      // OR 8.0 Combined Attack: a Leader, an Artillery, an Infantry and a Cavalry take part: attacker loses 1 hit less
+      if (Game.option("OR8") && combined(bt)) {
+        if (bt.fr > 0) bt.lossWinner = Math.max(0, bt.lossWinner - 1); else bt.lossLoser = Math.max(0, bt.lossLoser - 1);
+        bt.notes.add("Combined Attack: the attacker takes 1 hit less (OR 8.0)");
+      }
+    }
+    for (Game.Block b : bt.isolated) bt.notes.add(b.u.name + " is isolated and may not attack (6.4.1): not counted");
+    return bt;
+  }
+
+  static boolean has(List<Game.Block> l, String type) { for (Game.Block b : l) if (type.equals(b.u.type)) return true; return false; }
+
+  static boolean combined(Battle bt) {
+    boolean leader = !bt.leaders.isEmpty(), art = !bt.guns.isEmpty(), inf = false, cav = false;
+    for (Game.Block b : bt.attackers) {
+      if (b.u.leader()) leader = true;
+      if (b.u.artillery()) art = true;
+      if ("INF".equals(b.u.type)) inf = true;
+      if (b.u.cavalry()) cav = true;
+    }
+    return leader && art && inf && cav;
+  }
+
+  static int languages(List<Game.Block> units, List<Game.Block> ls, List<Game.Block> gs) {
+    final Set<String> l = new LinkedHashSet<>();
+    for (Game.Block b : units) l.add(b.u.leader() || b.u.artillery() || b.u.lang.isEmpty() ? "E" : b.u.lang);
+    if (!ls.isEmpty() || !gs.isEmpty()) l.add("E");    // British Leaders and Artillery speak English
+    return Math.min(2, Math.max(0, l.size() - 1));
+  }
+
+  static String list(List<Game.Block> l, boolean charge) {
+    final StringBuilder sb = new StringBuilder();
+    for (Game.Block b : l) {
+      if (sb.length() > 0) sb.append(", ");
+      sb.append(b.u.name).append(' ').append(charge && b.u.cavalry() ? b.strength() * 2 : b.strength());
+    }
+    return sb.length() == 0 ? "none" : sb.toString();
+  }
+
+  static String values(List<Game.Block> l) {
+    final StringBuilder sb = new StringBuilder();
+    for (Game.Block b : l) { if (sb.length() > 0) sb.append(", "); sb.append(b.u.name).append(' ').append(b.value()); }
+    return sb.toString();
+  }
+
+  /** The hits these units can take before all are eliminated (6.2.3.1.6). */
+  static int absorb(List<Game.Block> l) {
+    int n = 0;
+    for (Game.Block b : l) for (int s = b.step(); s < b.u.steps(); s++) n += b.u.hits[s];
+    return n;
+  }
+
+  /** What happens to one unit: steps lost, eliminated, or hits absorbed. */
+  public static final class Hit {
+    public final Game.Block b; public int steps; public boolean dead; public int absorbed;
+    Hit(Game.Block b) { this.b = b; }
+  }
+
+  /**
+   * Allocates hits (6.2.3.1.7): the strongest unit first; a unit that needs 2 or 3 hits for a Damage (white or
+   * red dots, the Heart) shields others of the same strength; excess hits are ignored (6.2.3.1.8).
+   */
+  public static List<Hit> allocate(List<Game.Block> units, int hits) {
+    final java.util.Map<Game.Block, Hit> res = new HashMap<>();
+    final java.util.Map<Game.Block, Integer> step = new HashMap<>(), pending = new HashMap<>();
+    final List<Game.Block> alive = new ArrayList<>(units);
+    for (Game.Block b : units) { step.put(b, b.step()); pending.put(b, 0); }
+    while (hits > 0 && !alive.isEmpty()) {
+      alive.sort(Comparator.<Game.Block>comparingInt(b -> b.u.strength[step.get(b)]).reversed()
+                   .thenComparing(Comparator.<Game.Block>comparingInt(b -> b.u.hits[step.get(b)] - pending.get(b)).reversed()));
+      final Game.Block b = alive.get(0);
+      final Hit h = res.computeIfAbsent(b, Hit::new);
+      final int need = b.u.hits[step.get(b)] - pending.get(b);
+      if (hits >= need) {
+        hits -= need;
+        pending.put(b, 0);
+        if (step.get(b) >= b.u.steps() - 1) { h.dead = true; alive.remove(b); }
+        else { step.put(b, step.get(b) + 1); h.steps++; }
+      }
+      else {
+        pending.put(b, pending.get(b) + hits);
+        h.absorbed += hits;
+        hits = 0;
+      }
+    }
+    final List<Hit> out = new ArrayList<>();
+    for (Game.Block b : units) if (res.containsKey(b)) out.add(res.get(b));
+    return out;
+  }
+
+  /** One line per unit hit, for the log. */
+  static String describe(List<Hit> hs) {
+    final StringBuilder sb = new StringBuilder();
+    for (Hit h : hs) {
+      if (sb.length() > 0) sb.append("; ");
+      if (h.dead) sb.append(h.b.u.name).append(" is eliminated");
+      else if (h.steps > 0) sb.append(h.b.u.name).append(h.steps == 1 ? " loses a step" : " loses " + h.steps + " steps");
+      else sb.append(h.b.u.name).append(" absorbs ").append(h.absorbed).append(h.absorbed == 1 ? " hit" : " hits")
+               .append(" without loss");
+      if (h.steps > 0 && h.absorbed > 0) sb.append(" (and absorbs ").append(h.absorbed).append(" more)");
+    }
+    return sb.length() == 0 ? "no unit is hit" : sb.toString();
+  }
+
+  public String side(char f) { return f == 'F' ? "French" : (f == 'B' ? "British" : "Prussians"); }
+
+  /** Plays the battle: Showdown, losses, committed Artillery reduced, units concealed again; all logged. */
+  public Command apply() {
+    Command c = new NullCommand();
+    // Showdown (6.2.3.1.3): everyone in the Area is revealed
+    for (Game.Block b : attackers) c = c.append(Ops.reveal(b));
+    for (Game.Block b : isolated) c = c.append(Ops.reveal(b));
+    for (Game.Block b : defenders) c = c.append(Ops.reveal(b));
+    final String a = area.title;
+    c = c.append(Ops.log("Battle in " + a + ": the " + side(attFac) + " attack the " + side(defFac) + "."));
+    c = c.append(Ops.log("Offensive Fire " + of + ": " + String.join("; ", ofParts) + "."));
+    c = c.append(Ops.log("Defensive Fire " + df + ": " + String.join("; ", dfParts) + "."));
+    for (String n : notes) c = c.append(Ops.log("Note: " + n + "."));
+    final int afr = Math.abs(fr);
+    if (fr == 0) {
+      c = c.append(Ops.log("Final Result 0: a tie, no losses (6.2.3.1.5)."));
+    }
+    else {
+      final String kind = afr <= 5 ? "Marginal Victory" : (afr <= 10 ? "Decisive Victory" : "Brilliant Victory");
+      final boolean attWins = fr > 0;
+      c = c.append(Ops.log("Final Result " + (fr > 0 ? "+" : "") + fr + ": the " + side(attWins ? attFac : defFac)
+                           + " win (" + kind + ")."));
+      final List<Game.Block> loserUnits = new ArrayList<>(attWins ? defenders : attackers);
+      if (!attWins) loserUnits.addAll(isolated);
+      final List<Game.Block> winnerUnits = new ArrayList<>(attWins ? attackers : defenders);
+      if (attWins) winnerUnits.addAll(isolated);
+      final List<Hit> lh = allocate(loserUnits, lossLoser);
+      c = c.append(Ops.log("The " + side(attWins ? defFac : attFac) + " take " + lossLoser + (lossLoser == 1 ? " hit: " : " hits: ")
+                           + describe(lh) + "."));
+      final List<Hit> wh = allocate(winnerUnits, lossWinner);
+      c = c.append(Ops.log("The " + side(attWins ? attFac : defFac) + " take " + lossWinner + (lossWinner == 1 ? " hit: " : " hits: ")
+                           + describe(wh) + "."));
+      final List<Hit> all = new ArrayList<>(lh); all.addAll(wh);
+      for (Hit h : all) {
+        if (h.dead) c = c.append(Ops.eliminate(h.b));
+        else if (h.steps > 0) c = c.append(Ops.setStep(h.b, h.b.step() + h.steps));
+      }
+    }
+    // committed Artillery is reduced after firing (3.10.1); Leaders and Artillery in the Area are not
+    for (Game.Block g : guns) {
+      c = c.append(Ops.setStep(g, g.step() + 1));
+      c = c.append(Ops.log(g.u.name + " fired into the Area and loses a step (3.10.1)."));
+    }
+    // after the battle: defenders concealed; attackers stay visible while the Area is still contested (6.2.3.1.10)
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final boolean still = Game.contested(area, where);
+    for (Game.Block b : where.getOrDefault(area.id, new ArrayList<>())) {
+      final boolean isAtt = (b.faction() == 'F') == "French".equals(attackerSide);
+      if (!isAtt || !still) c = c.append(Ops.conceal(b));
+    }
+    c = c.append(Ops.log(still ? "The Area is still contested: the attacking units stay revealed."
+                              : "The Area is no longer contested."));
+    return c;
+  }
+}
