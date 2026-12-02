@@ -114,6 +114,33 @@ public class CheckRules extends VassalTest {
     expect("Somerset face up", id("British-004").getProperty("ObscuredToOthers"), false);
     expect("committed artillery reduced", id("France-003").getProperty("Step_Facing"), 4);
 
+    // the Area mouse-over panel (Overlay.describe): what it says of Area 57 after the battle, and of some specials
+    final String a57 = describe("57");
+    expect("mouse-over: title", a57.startsWith("Area 57"), true);
+    logged("mouse-over: terrain", a57, " MP to enter (1.2)");
+    logged("mouse-over: stacking", a57, "per side (1.3)");
+    logged("mouse-over: battle fought", a57, "A battle has been fought here this Impulse");
+    logged("mouse-over: units", a57, "Units: 2 French");
+    logged("mouse-over: neighbours", a57, "Next to Areas ");
+    logged("mouse-over: Black Area", describe("50"), "Black Area: Prussian deployment");
+    logged("mouse-over: Chemin Creux", describe("38"), "Chemin Creux: ");
+    logged("mouse-over: General HQ", describe("100"), "General HQ Area of Napoleon (6.4)");
+    logged("mouse-over: Brunswick", describe("13"), "Brunswick: ");
+    logged("mouse-over: Victory Area", describe("3"), "Victory Area (1.6)");
+
+    // the 3D view: on by default, a block's outline takes in its body; the flat 2D view is the face alone
+    final Class<?> view = engine.getClass().getClassLoader().loadClass("waterloo200.View");
+    final GamePiece som = id("British-004");
+    expect("3D view on by default", view.getMethod("threeD").invoke(null), true);
+    final java.awt.Rectangle b3 = som.boundingBox();
+    view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", false);
+    final java.awt.Rectangle b2 = som.boundingBox();
+    expect("3D outline larger than 2D", b3.width > b2.width && b3.height > b2.height, true);
+    view.getMethod("set", String.class, Object.class).invoke(null, "W200_ViewFrom", "From the north-west");
+    view.getMethod("set", String.class, Object.class).invoke(null, "W200_3D", true);
+    expect("standing blocks seen from the north-west: the body shows below and right", som.boundingBox().y > b3.y && som.boundingBox().x > b3.x, true);
+    view.getMethod("set", String.class, Object.class).invoke(null, "W200_ViewFrom", "From the south-east");
+
     // a step lost at minimum strength eliminates (3.6)
     final GamePiece bruno = id("France-004");
     key(bruno, KeyEvent.VK_R);
@@ -163,6 +190,16 @@ public class CheckRules extends VassalTest {
     log = key(Check.block("Napoleon"), KeyEvent.VK_E);
     logged("sudden death", log, "Sudden Death: Napoleon is killed. Decisive Victory for the Allies.");
     expect("game over", prop("Phase"), "Over");
+  }
+
+  /** The mouse-over panel's lines for an Area, joined by newlines. */
+  @SuppressWarnings("unchecked")
+  static String describe(String areaId) throws Exception {
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final Object areas = cl.loadClass("waterloo200.Data").getField("AREAS").get(null);
+    final Object a = ((java.util.Map<String, Object>) areas).get(areaId);
+    final Class<?> areaClass = cl.loadClass("waterloo200.Data$Area");
+    return String.join("\n", (java.util.List<String>) cl.loadClass("waterloo200.Overlay").getMethod("describe", areaClass).invoke(null, a));
   }
 
   static GamePiece turnMarker() {

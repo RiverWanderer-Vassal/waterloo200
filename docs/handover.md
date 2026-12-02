@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 2 December 2026 (evening):
-- **Version:** v0.1.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.2.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/W200` when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -22,6 +22,10 @@ Status on 2 December 2026 (evening):
   as English (our reading of "for each different language").
 - 2026-12-02: a block reduced at its last step is eliminated (3.6); Leaders and Artillery in a battle Area take
   hits like any unit; only committed Artillery outside the Area is reduced for firing (3.10.1).
+- 2026-12-02: Mark asked for a 3D isometric view with block depth in proportion, keeping 2D as an option, area
+  mouse-overs, and limited tilt and rotate. The board can't tilt (Vassal draws a flat image and dragging and
+  clicking depend on it), so tilt and rotate change only how the blocks are drawn. Mark: blocks stand on edge;
+  size 16 x 16 x 8 mm (the rules and the publisher's pages give none; Mark's figure).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
@@ -40,7 +44,9 @@ Status on 2 December 2026 (evening):
   properties: control, LOC, Tactical Range, cheapest legal path), `Ops` (reveal, conceal, set step, eliminate,
   pool, place), `Battle` (OF, DF, FR, IL, hit allocation, Showdown and after), `Engine` (toolbar menu, Impulses,
   checks, deployment, reinforcements, Prussian arrivals, reorganization, victory), `RulesMover` (checks after each
-  drag), `Rules` (the block trait), `Overlay` (control cubes and contested rings), `W200CommandEncoder`.
+  drag), `Rules` (the block trait; draws the 3D body under the face and widens the outline), `View` (the
+  per-player view Preferences: 3D, tilt, seen from, Area info; the block body drawing), `Overlay` (control cubes,
+  contested rings and the Area mouse-over panel, `Overlay.describe(area)`), `W200CommandEncoder`.
   State is in global properties (Turn, Initiative, ImpulseSide, Impulse, Phase, Passes, Control, ContestedStart,
   Activated, ActivatedArt, Moved, Battles, Options, Deployed, Prussians, Reorganized, Arriving, Result).
 - **Toolbar:** the "Waterloo 200" menu (see `help/index.html`), Player Aids, Pools, Notes.
@@ -52,7 +58,8 @@ Status on 2 December 2026 (evening):
   the Morale track in order, the Reserve Pool; then `CheckRules` (with the custom code): deployment counts and
   places, fog of war per side, a Tactical Action with activations, an over-long move flagged, a Battle with exact
   OF/DF/FR/losses, elimination at minimum, the mandatory-battle check, Deactivation, two passes, Reorganization
-  with Reinforcements, the turn marker, the turn 3 Prussian arrival and Sudden Death. The checks run on the Swing
+  with Reinforcements, the turn marker, the turn 3 Prussian arrival and Sudden Death; the mouse-over text of
+  several Areas; the 3D outline against 2D and the seen-from corner. The checks run on the Swing
   event thread (Vassal's piece index is updated there; off it, the tests were flaky).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
 

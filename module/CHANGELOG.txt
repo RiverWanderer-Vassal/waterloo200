@@ -1,3 +1,11 @@
+v0.2.0
+- 3D blocks: the blocks are drawn standing on edge, 16 x 16 mm and 8 mm thick, in their side's wood colour.
+  The flat 2D view stays as an option. Tilt (low, medium or high viewing angle) and rotate (seen from any of the
+  four corners) change how the blocks are drawn; the board stays face-on.
+- Area information on mouse-over: point at an Area to see its terrain and MP cost, Terrain Bonus, stacking,
+  Victory Area, Chemin Creux, General HQ, control and contest, the units in it by side, its map icons and its
+  neighbours. It can be turned off.
+- All of these are in the Waterloo 200 menu (View) and in Preferences (Waterloo 200 tab), for each player.
 v0.1.1
 - Fix: the module failed to load the Player Aids pages (an error dialog on opening); a test now checks they build.
 v0.1.0

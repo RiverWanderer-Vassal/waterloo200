@@ -68,8 +68,23 @@ public class Rules extends Decorator implements EditablePiece {
     return piece.keyEvent(stroke);
   }
 
-  @Override public void draw(Graphics g, int x, int y, Component obs, double zoom) { piece.draw(g, x, y, obs, zoom); }
-  @Override public Rectangle boundingBox() { return piece.boundingBox(); }
+  /** Face size of a block at zoom 1 (the sticker images are 82 pixels). */
+  static final double FACE = 82;
+
+  @Override
+  public void draw(Graphics g, int x, int y, Component obs, double zoom) {
+    if (View.threeD() && g instanceof java.awt.Graphics2D) {
+      final Object f = piece.getProperty("Faction");
+      View.drawBody((java.awt.Graphics2D) g, x, y, FACE * zoom, View.wood(f == null ? "" : f.toString()));
+    }
+    piece.draw(g, x, y, obs, zoom);
+  }
+
+  @Override
+  public Rectangle boundingBox() {
+    final Rectangle r = piece.boundingBox();
+    return View.threeD() ? View.bounds(r, FACE) : r;
+  }
   @Override public Shape getShape() { return piece.getShape(); }
   @Override public String getName() { return piece.getName(); }
   @Override public String getDescription() { return "Waterloo 200 rules"; }
