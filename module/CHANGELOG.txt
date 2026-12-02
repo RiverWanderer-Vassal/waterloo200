@@ -1,3 +1,5 @@
+v0.1.1
+- Fix: the module failed to load the Player Aids pages (an error dialog on opening); a test now checks they build.
 v0.1.0
 - First version: the 115 Areas and 116 blocks, fog of war, step loss by rotation, random deployment, Reserve
   Pools, Impulses and turns, rules checks on moves and reveals, the Battle calculator with Chemin Creux,

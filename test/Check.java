@@ -94,6 +94,8 @@ public class Check extends VassalTest {
 
   static void body(GameModule gm) throws Exception {
     side("Solitaire");
+    // the player aid pages: a Chart that fails to build is dropped with only an error dialog
+    expect("player aid pages built", gm.getAllDescendantComponentsOf(VASSAL.build.widget.Chart.class).size(), 2);
     final List<GamePiece> bs = blocks();
     expect("blocks", bs.size(), 116);
     int f = 0, b = 0, p = 0;

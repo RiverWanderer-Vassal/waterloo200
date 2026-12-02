@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
-Status on 2 December 2026:
-- **Version:** v0.1.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+Status on 2 December 2026 (evening):
+- **Version:** v0.1.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/W200` when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -46,6 +46,8 @@ Status on 2 December 2026:
 - **Toolbar:** the "Waterloo 200" menu (see `help/index.html`), Player Aids, Pools, Notes.
 
 ## Tests
+- Charts are built at load and a failure only shows a dialog: `Check` counts the built Chart components
+  (the v0.1.0 bug: `zoomStart` is a 1-based index, not a zoom factor).
 - `Check`: 116 blocks by faction, start places, concealment, reduce and restore with their logs, elimination to
   the Morale track in order, the Reserve Pool; then `CheckRules` (with the custom code): deployment counts and
   places, fog of war per side, a Tactical Action with activations, an over-long move flagged, a Battle with exact

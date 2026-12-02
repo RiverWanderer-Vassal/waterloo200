@@ -189,7 +189,7 @@ x.open(V.P + 'ChartWindow', description='Player aids', hotkey='', icon='icon_aid
 x.open('VASSAL.build.widget.TabWidget', entryName='Player Aids')
 for i, a in enumerate(L.AIDS):
     x.leaf('VASSAL.build.widget.Chart', chartName=f'Aid page {i + 1}', description='', fileName=a,
-           zoomStart='0.35', zoomLevels='0.25,0.35,0.5,0.7,1.0')
+           zoomLevels='0.25,0.35,0.5,0.7,1.0', zoomStart=4)    # zoomStart: 1-based from the largest; 4 = 0.35
 x.close()
 x.close()
 x.leaf(V.P + 'PrototypesContainer')
