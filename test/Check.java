@@ -1,35 +1,149 @@
 import VASSAL.build.GameModule;
+import VASSAL.build.module.Map;
 import VASSAL.counters.GamePiece;
+import VASSAL.counters.Stack;
 
+import java.awt.Point;
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * The game's own headless checks (game file: edit freely). The shared helpers (find, key, loc, expect,
- * logged...) are in VassalTest.java, a core file. Add a check here for every command you add to build.py,
+ * Waterloo 200's own headless checks (game file: edit freely). The shared helpers (key, expect, logged...) are in
+ * VassalTest.java, a core file. Every command in build.py and every action of the rules code has a check here,
  * with logged(...) for its chat line.
  */
 public class Check extends VassalTest {
 
   public static void main(String[] a) { VassalTest.main(a, Check::run); }
 
-  static void run(GameModule gm) {
-    expect("units on the map", all().size(), 6);
+  static Map mapNamed(String name) {
+    for (Map m : Map.getMapList()) if (name.equals(m.getMapName())) return m;
+    throw new RuntimeException("no map " + name);
+  }
 
-    final GamePiece inf = find("Blue 1st Inf");
-    expect("Blue 1st Inf starts in", loc(inf), "B2");
-    logged("flip", key(inf, KeyEvent.VK_F), "flips Blue 1st Inf");
-    expect("flipped", inf.getName(), "Blue 1st Inf (reduced)");
-    key(inf, KeyEvent.VK_F);
-    expect("flipped back", inf.getName(), "Blue 1st Inf");
+  /** Every piece on every map. */
+  static List<GamePiece> pieces() {
+    final List<GamePiece> l = new ArrayList<>();
+    for (Map m : Map.getMapList()) {
+      for (GamePiece p : m.getPieces()) {
+        if (p instanceof Stack) l.addAll(((Stack) p).asList()); else l.add(p);
+      }
+    }
+    return l;
+  }
 
-    key(inf, KeyEvent.VK_E);
-    expect("1st eliminated unit", loc(inf), "Eliminated 1");
-    final GamePiece cav = find("Red 1st Cav");
-    logged("elimination", key(cav, KeyEvent.VK_E), "eliminates Red 1st Cav");
-    expect("2nd eliminated unit fills the next slot", loc(cav), "Eliminated 2");
+  static List<GamePiece> blocks() {
+    final List<GamePiece> l = new ArrayList<>();
+    for (GamePiece p : pieces()) if ("Block".equals(p.getProperty("Unit"))) l.add(p);
+    return l;
+  }
+
+  static GamePiece block(String name) {
+    for (GamePiece p : blocks()) if (name.equals(p.getProperty("UnitName"))) return p;
+    throw new RuntimeException("no block " + name);
+  }
+
+  static String where(GamePiece p) {
+    return p.getMap() == null ? "nowhere" : p.getMap().getMapName() + ": " + p.getMap().locationName(p.getPosition());
+  }
+
+  static Point centre(String areaLabel) {
+    final Map m = mapNamed("Main Map");
+    for (VASSAL.build.module.map.boardPicker.board.mapgrid.Zone z :
+           m.getAllDescendantComponentsOf(VASSAL.build.module.map.boardPicker.board.mapgrid.Zone.class)) {
+      if (z.getName().equals(areaLabel)) {
+        final java.awt.Rectangle r = z.getBounds();
+        // the zone's own polygon bounds are board coordinates; the board sits at the map's edge (0,0)
+        for (int dy = 0; dy < r.height; dy += 4) {
+          final Point p = new Point(r.x + r.width / 2, r.y + r.height / 2 + (dy % 2 == 0 ? dy / 2 : -dy / 2));
+          if (z.contains(p)) return p;
+        }
+      }
+    }
+    throw new RuntimeException("no area " + areaLabel);
+  }
+
+  static void home(GamePiece p, String box) {
+    final Map m = mapNamed("Pools and Losses");
+    final java.awt.Rectangle r = m.findZone(box).getBounds();
+    m.placeOrMerge(p, new Point(r.x + r.width / 2, r.y + r.height / 2));
+    expect(p.getProperty("UnitName") + " back in its box", where(p), "Pools and Losses: " + box);
+  }
+
+  /** Plays as this side from now on (the tests have no side-picking dialog). */
+  @SuppressWarnings("unchecked")
+  public static void side(String side) throws Exception {
+    final VASSAL.build.module.PlayerRoster r =
+      GameModule.getGameModule().getComponentsOf(VASSAL.build.module.PlayerRoster.class).get(0);
+    final java.lang.reflect.Field f = VASSAL.build.module.PlayerRoster.class.getDeclaredField("players");
+    f.setAccessible(true);
+    final List<VASSAL.build.module.PlayerRoster.PlayerInfo> ps = (List<VASSAL.build.module.PlayerRoster.PlayerInfo>) f.get(r);
+    ps.clear();
+    ps.add(new VASSAL.build.module.PlayerRoster.PlayerInfo(GameModule.getActiveUserId(), "Tester", side));
+  }
+
+  /** The checks run on Swing's event thread, as Vassal's own actions do (Vassal updates its piece index there). */
+  static void run(GameModule gm) throws Exception {
+    final Exception[] err = new Exception[1];
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try { body(gm); } catch (Exception e) { err[0] = e; }
+    });
+    if (err[0] != null) throw err[0];
+  }
+
+  static void body(GameModule gm) throws Exception {
+    side("Solitaire");
+    final List<GamePiece> bs = blocks();
+    expect("blocks", bs.size(), 116);
+    int f = 0, b = 0, p = 0;
+    for (GamePiece g : bs) {
+      final Object fac = g.getProperty("Faction");
+      if ("French".equals(fac)) f++; else if ("British".equals(fac)) b++; else if ("Prussian".equals(fac)) p++;
+    }
+    expect("French blocks", f, 54);
+    expect("British blocks", b, 42);
+    expect("Prussian blocks", p, 20);
+
+    final GamePiece well = block("Wellington");
+    expect("Wellington starts", where(well), "Pools and Losses: British Army, not yet deployed");
+    expect("Wellington starts concealed", well.getProperty("ObscuredToOthers"), true);
+    expect("concealed name in logs", well.getProperty("LogName"), "a British block");
+    expect("Wellington full strength", well.getProperty("Strength"), "full strength");
+
+    // put a block on the map, in an Area, then reduce, restore, eliminate it
+    final Map main = mapNamed("Main Map");
+    final GamePiece som = block("Somerset");
+    main.placeOrMerge(som, centre("Area 52 (Château de Goumont)"));
+    expect("Somerset placed", where(som), "Main Map: Area 52 (Château de Goumont)");
+    String log = key(som, KeyEvent.VK_R);
+    logged("reduce", log, "a British block loses a step in Area 52 (Château de Goumont) (now one step lost)");
+    expect("reduced: rotated a quarter turn", som.getProperty("Step_Facing"), 4);
+    log = key(som, KeyEvent.VK_T);
+    logged("restore", log, "regains a step in Area 52 (Château de Goumont) (now full strength)");
+    expect("restored", som.getProperty("Step_Facing"), 1);
+    log = key(som, KeyEvent.VK_E);
+    logged("elimination", log, "Somerset is eliminated");
+    expect("eliminated British block goes to the morale track", where(som), "Main Map: British Morale 10");
+    final GamePiece pon = block("Ponsonby");
+    key(pon, KeyEvent.VK_E);
+    expect("the next goes to the next box", where(pon), "Main Map: British Morale 9");
+
+    final GamePiece pr = block("Blücher");
+    expect("Blücher starts", where(pr), "Pools and Losses: Prussian Army, arriving from turn 3");
+
+    final GamePiece fr = block("Napoleon");
+    log = key(fr, KeyEvent.VK_P);
+    logged("to the pool", log, "a French block goes to the French Reserve Pool");
+    expect("in the pool", where(fr).startsWith("Pools and Losses: French Reserve Pool"), true);
+
+    // back where they started, for the rules checks' game
+    for (String n : new String[] {"Somerset", "Ponsonby"}) home(block(n), "British Army, not yet deployed");
+    home(fr, "French Army, not yet deployed");
 
     final boolean custom = gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
-      .anyMatch(c -> c.getClass().getName().endsWith(".Welcome"));
+      .anyMatch(c -> c.getClass().getName().endsWith(".Engine"));
     expect("custom code loaded from the module", custom, !"false".equals(System.getProperty("expect.custom")));
+    if (custom) CheckRules.run(gm);
   }
 }

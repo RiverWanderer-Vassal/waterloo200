@@ -1,2 +1,5 @@
 v0.1.0
-- First build from the template.
+- First version: the 115 Areas and 116 blocks, fog of war, step loss by rotation, random deployment, Reserve
+  Pools, Impulses and turns, rules checks on moves and reveals, the Battle calculator with Chemin Creux,
+  Deactivation, Reorganization and Reinforcements, Prussian arrivals, Area control, Morale and victory, and
+  optional rules 2.0, 6.0, 8.0, 9.0 and 10.0.

@@ -1,0 +1,117 @@
+image,faction,name,type,corps,mp,lang,steps,designation
+British-001,British,Oeynhausen,CAV,lblue,4,G,"2W,1B",Cav
+British-002,British,Uxbridge,TL,red,5,E,"4S,3S,2S,H",U
+British-003,British,Cavalry Corps Artillery,HA,red,4,E,"2C,1C,P",C
+British-004,British,Somerset,CAV,red,5,E,"4R,3W,2W,1W",1
+British-005,British,Ponsonby,CAV,red,5,E,"4R,3W,2W,1W",2
+British-006,British,Dornberg,CAV,red,4,G,"4W,3W,2B,1B",3
+British-007,British,Vandeleur,CAV,red,5,E,"4W,3W,2B,1B",4
+British-008,British,Grant,CAV,red,5,E,"3W,2W,1W",5
+British-009,British,Vivian,CAV,red,5,E,"4W,3W,2W,1B",6
+British-010,British,Arenschildt,CAV,red,5,E,"2W,1W,1B",7
+British-011,British,Tripp,CAV,red,4,D,"3R,2W,1W,1B",H
+British-012,British,Ghigny,CAV,red,4,D,"3W,2W,1B",1L
+British-013,British,Prince of Orange,TL,orange,5,E,"4S,3S,2S,H",O
+British-014,British,I Corps Artillery,FA,orange,1,E,"3C,2C,1C,P",I
+British-015,British,Maitland,INF,orange,2,E,"3R,2R,2W,1W",1G
+British-016,British,Byng,INF,orange,2,E,"4R,3R,2W,1W",2G
+British-017,British,Ompteda,INF,orange,2,G,"4W,3W,2B,1B",2KGL
+British-018,British,C. Halkett,INF,orange,2,E,"4W,3W,2W,1W",5
+British-019,British,Kielmannsegge,INF,orange,2,G,"5W,3W,2W,1W",1H
+British-020,British,Bijlandt,INF,orange,2,D,"5B,3B,2B,1B",1/2D
+British-021,British,Saxe-Weimar,INF,orange,2,G,"5W,3B,2B,1B",2/2D
+British-022,British,Detmers,INF,orange,2,D,"5B,3B,2B,1B",1/3D
+British-023,British,d'Aubreme,INF,orange,2,D,"5B,3B,2B,1B",2/3D
+British-024,British,Hill,TL,green,5,E,"4S,3S,2S,H",H
+British-025,British,II Corps Artillery,FA,green,1,E,"2C,1C,P",II
+British-026,British,du Plat,INF,green,2,G,"4W,3W,2W,1B",1KGL
+British-027,British,Adam,INF,green,2,E,"5R,3W,2W,1W",3
+British-028,British,H. Halkett,INF,green,2,G,"4W,3B,2B,1B",3H
+British-029,British,Mitchell,INF,green,2,E,"4W,3W,2W,1W",4
+British-030,British,Hake,CAV,red,4,G,1W,Han
+British-031,British,van Merlen,CAV,red,4,D,"2W,1W,1B",2L
+British-032,British,Wellington,SL,none,5,E,"4S,3S,2S,H",
+British-035,British,Picton,TL,lblue,5,E,"4S,3S,2S,H",P
+British-036,British,Reserve Corps Artillery,FA,lblue,1,E,"3C,2C,1C,P",R
+British-037,British,Kempt,INF,lblue,2,E,"4W,3W,2W,1B",8
+British-038,British,Pack,INF,lblue,2,E,"3W,2W,1B",9
+British-039,British,Vincke,INF,lblue,2,G,"4W,3B,2B,1B",5H
+British-040,British,Lambert,INF,lblue,2,E,"4W,3W,2W,1B",10
+British-041,British,Best,INF,lblue,2,G,"4W,3B,2B,1B",4H
+British-042,British,Kruse,INF,lblue,2,G,"4W,3B,2B,1B",Nsu
+British-043,British,Buttlar,INF,lblue,2,G,"4W,3B,2B,1B",Light
+British-044,British,Specht,INF,lblue,2,G,"3W,2W,1B",Line
+France-001,French,Guye,INF,blue,2,,"3R,3W,2W,1B",CJG
+France-002,French,d'Erlon,TL,orange,4,,"4S,3S,2S,H",D
+France-003,French,I Corps Artillery,FA,orange,1,,"3C,2C,1C,P",I
+France-004,French,Bruno,CAV,orange,4,,"1W,1B",1/1
+France-005,French,Gobrecht,CAV,orange,4,,"1W,1B",2/1
+France-006,French,Charlet,INF,orange,2,,"4W,3B,2B,1B",1/1
+France-007,French,Bourgeois,INF,orange,2,,"4W,3B,2B,1B",2/1
+France-008,French,Schmitz,INF,orange,2,,"5W,3W,2B,1B",1/2
+France-009,French,Aulard,INF,orange,2,,"4W,3B,2B,1B",2/2
+France-010,French,Nogues,INF,orange,2,,"4W,3B,2B,1B",1/3
+France-011,French,Grenier,INF,orange,2,,"4W,3B,2B,1B",2/3
+France-012,French,Pegot,INF,orange,2,,"4W,3B,2B,1B",1/4
+France-013,French,Reille,TL,green,4,,"4S,3S,2S,H",R
+France-014,French,II Corps Artillery,FA,green,1,,"3C,2C,1C,P",II
+France-015,French,Huber,CAV,green,4,,"2W,1W",1/2
+France-016,French,Wathiez,CAV,green,4,,"2W,1B",2/2
+France-017,French,Husson,INF,green,2,,"4W,3B,2B,1B",1/5
+France-018,French,Campi,INF,green,2,,"4W,3B,2B,1B",2/5
+France-019,French,Bauduin,INF,green,2,,"5W,3W,2W,1W",1/6
+France-020,French,Soye,INF,green,2,,"5W,3W,2W,1B",2/6
+France-021,French,Tissot,INF,green,2,,"4W,3W,2B,1B",1/9
+France-022,French,Jamin,INF,green,2,,"4W,3W,2B,1B",2/9
+France-023,French,Brue,INF,orange,2,,"4W,3B,2B,1B",2/4
+France-024,French,Kellermann,TL,pink,4,,"4S,3S,2S,H",K
+France-027,French,Napoleon,SL,none,4,,"4S,3S,2S,H",N
+France-028,French,Lobau,TL,yellow,4,,"3S,2S,H",L
+France-029,French,VI Corps Artillery,FA,yellow,1,,"2C,1C,P",VI
+France-030,French,Bellair,INF,yellow,2,,"4W,3B,2B,1B",1/19
+France-031,French,Thevenet,INF,yellow,2,,"3W,2B,1B",2/19
+France-032,French,Bony,INF,yellow,2,,"3B,2B,1B",1/20
+France-033,French,Tromelin,INF,yellow,2,,"2B,1B",2/20
+France-034,French,Domon,CAV,yellow,4,,"2W,1W",3
+France-035,French,Subervie,CAV,yellow,4,,"2W,1W",5
+France-036,French,III Cavalry Corps Artillery,HA,pink,4,,"2C,1C,P",III
+France-037,French,Picquet,CAV,pink,4,,"2W,1W",1/11
+France-038,French,Guiton,CAV,pink,4,,"3W,2W,1B",2/11
+France-039,French,Blancard,CAV,pink,4,,"2W,1W",1/12
+France-040,French,Donop,CAV,pink,4,,"3W,2W,1B",2/12
+France-041,French,Milhaud,TL,brown,4,,"4S,3S,2S,H",M
+France-042,French,IV Cavalry Corps Artillery,HA,brown,4,,"2C,1C,P",IV
+France-043,French,Dubois,CAV,brown,4,,"3W,2W,1B",1/13
+France-044,French,Travers,CAV,brown,4,,"2W,1W",2/13
+France-045,French,Farine,CAV,brown,4,,"3R,2W,1W",1/14
+France-046,French,Vial,CAV,brown,4,,"3R,2W,1W",2/14
+France-047,French,Drouot,TL,blue,4,,"4S,3S,2S,H",D
+France-048,French,Guard Foot Artillery,FA,blue,1,,"4C,3C,2C,P",G
+France-049,French,Guard Horse Artillery,HA,blue,4,,"3C,2C,1C,P",G
+France-050,French,Lefebvre-Desnouettes,CAV,blue,4,,"3R,2W,2W,1B",L
+France-051,French,Guyot,CAV,blue,4,,"5R,3W,2W,1W",H
+France-052,French,Petit,INF,blue,2,,"5R,3R,2W,1W",GG
+France-053,French,Cambronne,INF,blue,2,,"4R,3R,2W,1W",CG
+France-054,French,Morvan,INF,blue,2,,"3R,2R,2W,1B",GMG
+France-055,French,Malet,INF,blue,2,,"4R,3W,2W,1W",CMG
+France-056,French,Chartrand,INF,blue,2,,"4R,3R,2W,1B",GJG
+Prussia-005,Prussian,Blücher,SL,none,4,,"4S,3S,2S,H",
+Prussia-002,Prussian,Sydow,CAV,red,4,,"4W,3W,2B,1B",3
+Prussia-003,Prussian,Watzdorff,CAV,red,4,,1W,2
+Prussia-004,Prussian,Sohr,CAV,green,4,,"3B,2B,1B",2
+Prussia-006,Prussian,Bülow,TL,red,4,,"4S,3S,2S,H",B
+Prussia-007,Prussian,IV Corps Artillery,FA,red,1,,"4C,3C,2C,P",IV
+Prussia-008,Prussian,Hake,INF,red,2,,"5R,3W,2B,1B",13
+Prussia-009,Prussian,Ryssel,INF,red,2,,"4W,3B,2B,1B",14
+Prussia-010,Prussian,Losthin,INF,red,2,,"5W,3W,2B,1B",15
+Prussia-011,Prussian,Hiller,INF,red,2,,"4B,3B,2B,1B",16
+Prussia-012,Prussian,Schwerin,CAV,red,4,,"3W,2W,1B",1
+Prussia-013,Prussian,Zieten,TL,blue,4,,"4S,3S,2S,H",Z
+Prussia-014,Prussian,Krafft,INF,green,2,,"4W,3B,2B,1B",6
+Prussia-015,Prussian,I Corps Artillery,FA,blue,1,,"2C,1C,P",I
+Prussia-016,Prussian,Steinmetz,INF,blue,2,,"3W,2B,1B",1
+Prussia-017,Prussian,Treskow II,CAV,blue,4,,"3W,2B,1B",1
+Prussia-018,Prussian,Pirch,TL,green,4,,"4S,3S,2S,H",P
+Prussia-019,Prussian,II Corps Artillery,FA,green,1,,"2C,1C,P",II
+Prussia-020,Prussian,Brause,INF,green,2,,"3B,1B",7
+Prussia-021,Prussian,Tippelskirch,INF,green,2,,"5W,3B,2B,1B",5

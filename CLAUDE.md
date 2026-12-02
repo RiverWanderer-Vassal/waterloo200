@@ -13,4 +13,12 @@ which core commit they match. Don't edit them here: change them in core (the cor
 `tools/sync-core.sh --check` says whether this repo is behind core; run it at the start of a thread.
 
 ## This game
-- <rules, rulings and conventions that apply only to this game: with dates and sources>
+- Rules source: Waterloo 200 Rules Manual, second edition (Vento Nuovo, 2021), and the two player aid pages. No
+  publisher FAQ or errata found (web search, 2026-12-02). Cite the rule number in every "Rules check" line and code comment.
+- Enforcement: check, warn and log, never block (Mark, 2026-12-02).
+- Build with the publisher art: `ART_DIR=art-private ./build.sh` (art-private is gitignored; originals in the
+  project's files at waterloo200/art-original/images). Without it the build uses placeholders.
+- Areas are named for players as "Area N (Place)"; the internal id of the Bois de Chantelet is `104B`.
+- The tests drive the rules code through `Engine.act(action, args...)` and `Engine.moveTo(piece, areaId)` by
+  reflection; keep those two entry points.
+- Rulings and readings so far: see `docs/handover.md`.

@@ -1,5 +1,6 @@
-Game design: <designer>
-Publisher: <publisher>
-Module: <author>
-Art: <sources and licences, one line each>
-Sounds: <sources and licences, one line each>
+Game design: Emanuele Santandrea (Waterloo 200, 2015; Rules Manual second edition 2021)
+Publisher: Vento Nuovo Games
+Module: made for Mark (RiverWanderer-Vassal), generated from source with Claude
+Art: mapboard, block stickers and player aids from the Waterloo v1.0.0 Vassal module (VentoNuovo Games, 2015), used unchanged
+Art: block backs, control cubes, the Pools board and toolbar icons drawn for this module
+Sounds: none

@@ -2,11 +2,12 @@
 
 A [Vassal](https://vassalengine.org) module for **Waterloo 200**, generated from source: the art, the
 layout and the module itself are built by scripts, so a change is an edit and a rebuild, and every build is
-tested headlessly against real VASSAL.
+tested headlessly against real Vassal.
 
-> Made from the Vassal module template. Set up the Claude project once from `project-kit/` (in the
-> template folder), start each game with `./new-module.sh "Game Name" SHORT package`, then work through
-> "First steps" below.
+Waterloo 200 (Vento Nuovo Games, 2015; second-edition rules 2021), with the rules built in: random deployment,
+Impulses and turns, movement and Line of Communication checks, a Battle calculator, Reorganization,
+Reinforcements, the Prussian arrivals, Area control and victory. Build with the publisher art in `ART_DIR`
+(default `art-private/`, not in git); without it the build draws placeholders. See `docs/handover.md`.
 
 ## Build
     ./build.sh               # compile custom code against Vassal 3.8.0, write dist/<Name>_v<version>.vmod,
@@ -32,8 +33,9 @@ downloads the Linux build of 3.8.4 (the current release) into `~/vassal`. On Lin
 | `src/art.py` | placeholder art; real art from `assets/` or `$ART_DIR` replaces it file by file |
 | `assets/` | art you may commit (see `assets/README.md`) |
 | `help/index.html` | the in-module "How to use this module" page |
-| `java/src/<package>/` | optional custom code (sample: `Welcome`), compiled for Java 11 and packed into the .vmod |
-| `test/Check.java` | the game's headless checks: drives pieces by their key commands, checks each one is logged in the chat |
+| `java/src/waterloo200/` | the rules code (`Engine`, `Battle`, `Game`, `Ops`, `Data`, `RulesMover`, `Rules`, `Overlay`), compiled for Java 11 and packed into the .vmod |
+| `data/` | `areas.json` (the 115 Areas) and `units.csv` (the 116 blocks) |
+| `test/Check.java`, `test/CheckRules.java` | the game's headless checks: pieces by their key commands, then a game played through the rules code; each action's log line is checked |
 | `test/VassalTest.java` | (core) loads the .vmod as Vassal does, starts a game; helpers for `Check` |
 | `tools/` | `vassal-lib.sh`, `jdk-check.sh` (no JDK internals), `deprecation-check.sh` (no deprecated Vassal API), `deliver.sh` (delivery with a version stub) |
 | `module/` | `LICENSE.txt`, `CREDITS.txt`, `CHANGELOG.txt` (all shipped in the .vmod), `DESCRIPTION.md` |

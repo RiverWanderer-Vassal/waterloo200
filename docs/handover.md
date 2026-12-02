@@ -1,19 +1,62 @@
 # Waterloo 200: handover
 
-Status on <date>:
-- **Version:** v0.1.0 (`module.json`). Latest .vmod: `dist/` after `./build.sh`; delivered copy: `<deliverDir>/<Name>.vmod` with its stub; release copy for players: <where, e.g. Dropbox or the Vassal Module Library>.
-- **Source art:** <where the scans or originals live>; build inputs in `assets/` or `ART_DIR=<path>` (and the copy in the delivery folder).
+Status on 2 December 2026:
+- **Version:** v0.1.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+  copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
+  `iCloud Drive/Claude Vassal Development/W200` when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
+  No release copy.
+- **Source art:** the publisher's art (from the Waterloo v1.0.0 module Mark uploaded) is in `art-private/`
+  (gitignored) and in the project's files at `waterloo200/art-original/images/`. Without it the build draws
+  placeholders (as on GitHub). See `docs/copyright.md`.
 
 ## Decisions and rulings
-- <date>: <ruling> (who decided, and the source)
+- 2026-12-02: rules enforcement is "check, warn and log, allow": breaches are written to the chat log as
+  "Rules check (rule): ..." and never blocked (Mark, decision card).
+- 2026-12-02: setup follows the map's icons (rule 4.0: "1 unit per icon"). The rules say the French Reserve Pool
+  holds "18 Infantry and 1 Guard Artillery"; the icons leave 11 infantry, 7 cavalry and 1 Guard artillery (19
+  either way). Reported to Mark; not ruled on.
+- 2026-12-02: after a Battle the defenders are concealed; the attackers stay revealed only if the Area is still
+  contested (6.2.3.1.10), so when the Area is cleared they are concealed too (our reading).
+- 2026-12-02: OR 6.0 Languages: -1 per language beyond the first, at most -2; British Leaders and Artillery count
+  as English (our reading of "for each different language").
+- 2026-12-02: a block reduced at its last step is eliminated (3.6); Leaders and Artillery in a battle Area take
+  hits like any unit; only committed Artillery outside the Area is reduced for firing (3.10.1).
 
 ## Module
-- Maps, boards and zones: <summary>
-- Pieces and their key commands: <table or list>
-- Toolbar: <buttons>
+- **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
+  stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
+  type, Corps, MP, language, strength and hit colour per edge, top-right-bottom-left). The build writes them into
+  the module as `w200/areas.txt` and `w200/units.csv` for the rules code, with two block spots per Area.
+- **Maps:** Main Map (the mapboard; one Zone per Area named "Area 52 (Château de Goumont)"; a Tracks zone with
+  the Morale and Turn boxes) and "Pools and Losses" (the three Reserve Pools as decks, the not-yet-deployed boxes,
+  Prussian Eliminated, the Initiative Disc). Map quirks: no Areas 98 and 99, Area 117 exists, "104" printed twice
+  (the Bois de Chantelet is `104B`).
+- **Blocks:** traits outermost first: the rules trait (custom), Report Actions (reduce, restore, reveal, eliminate,
+  to pool), Calculated Properties (LogName, Shown, Strength), Restricted (owning sides), Trigger (Ctrl+V to the
+  mask's Ctrl+H), Send To (Eliminate: first free Morale box or Prussian Eliminated slot; Reserve Pool), Can Rotate
+  (4 facings, Ctrl+R counter-clockwise, Ctrl+T back), Mask (owner French or Allies), Marker properties.
+- **Rules code** (`java/src/waterloo200`): `Data` (areas and units), `Game` (state from pieces and global
+  properties: control, LOC, Tactical Range, cheapest legal path), `Ops` (reveal, conceal, set step, eliminate,
+  pool, place), `Battle` (OF, DF, FR, IL, hit allocation, Showdown and after), `Engine` (toolbar menu, Impulses,
+  checks, deployment, reinforcements, Prussian arrivals, reorganization, victory), `RulesMover` (checks after each
+  drag), `Rules` (the block trait), `Overlay` (control cubes and contested rings), `W200CommandEncoder`.
+  State is in global properties (Turn, Initiative, ImpulseSide, Impulse, Phase, Passes, Control, ContestedStart,
+  Activated, ActivatedArt, Moved, Battles, Options, Deployed, Prussians, Reorganized, Arriving, Result).
+- **Toolbar:** the "Waterloo 200" menu (see `help/index.html`), Player Aids, Pools, Notes.
 
 ## Tests
-- `Check`: <what it covers>
+- `Check`: 116 blocks by faction, start places, concealment, reduce and restore with their logs, elimination to
+  the Morale track in order, the Reserve Pool; then `CheckRules` (with the custom code): deployment counts and
+  places, fog of war per side, a Tactical Action with activations, an over-long move flagged, a Battle with exact
+  OF/DF/FR/losses, elimination at minimum, the mandatory-battle check, Deactivation, two passes, Reorganization
+  with Reinforcements, the turn marker, the turn 3 Prussian arrival and Sudden Death. The checks run on the Swing
+  event thread (Vassal's piece index is updated there; off it, the tests were flaky).
+- Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
 
 ## Open items
-- <next steps, owner>
+- Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
+- Mark: confirm the French reserve (icons against the rules' "18 Infantry").
+- Not automated, played by hand: optional rules 1.0, 3.0, 4.0, 5.0, 7.0; who chooses which Tactical Leaders to
+  restore (the code restores the most reduced first); placing hits by player choice (the code places them by the
+  strongest-first rule; correct by hand with Ctrl+R/Ctrl+T).
+- Permission from Vento Nuovo before any public release.
