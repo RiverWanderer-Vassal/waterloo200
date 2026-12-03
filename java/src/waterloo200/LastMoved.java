@@ -14,7 +14,7 @@ import java.awt.Point;
 public class LastMoved extends HighlightLastMoved {
   @Override
   public void draw(Graphics g, Map map) {
-    if (!(map instanceof W200Map) || !((W200Map) map).tilted() || lastMoved == null || !enabled) {
+    if (!(map instanceof W200Map) || !((W200Map) map).custom() || lastMoved == null || !enabled) {
       super.draw(g, map);
       return;
     }

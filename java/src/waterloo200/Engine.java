@@ -133,6 +133,16 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       vg.add(rv);
       v.add(rv);
     }
+    v.addSeparator();
+    final javax.swing.ButtonGroup sg = new javax.swing.ButtonGroup();
+    for (int i = 0; i < View.SIDES.length; i++) {
+      final String name = View.SIDES[i];
+      final javax.swing.JRadioButtonMenuItem rs = new javax.swing.JRadioButtonMenuItem(name, i == View.seenFrom());
+      rs.addActionListener(e -> View.set(View.PSIDE, name));
+      sg.add(rs);
+      v.add(rs);
+    }
+    v.addSeparator();
     final JMenuItem cu = new JMenuItem("Raise the camera (or Alt / Option + mouse wheel)");
     cu.addActionListener(e -> View.setElevation(View.elevation() + 5));
     cu.setEnabled(View.mode() != 0);

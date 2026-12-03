@@ -1,3 +1,7 @@
+v0.6.0
+- The board can be seen from the Allied side: Waterloo 200 > View > "From the Allied side (north)" turns it half
+  round, in Flat and both Standing views. By default the board is seen from the side you play, so a player who
+  takes the Allies, British or Prussian side sees it from the north. Also in Preferences, tab Waterloo 200.
 v0.5.1
 - The map now shows below the guide bar in every view (Flat and both Standing views), so the bar never covers the
   board: the top (north) edge can always be scrolled into sight.

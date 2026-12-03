@@ -24,19 +24,23 @@ public final class View {
 
   public static final String TAB = "Waterloo 200";
   public static final String PVIEW = "W200_View", PELEV = "W200_Elevation", PINFO = "W200_AreaInfo", PHINTS = "W200_Hints",
-                             PCOACH = "W200_Coach";
+                             PCOACH = "W200_Coach", PSIDE = "W200_SeenFrom";
   public static final String[] VIEWS = {"Flat", "Standing, perspective", "Standing, isometric"};
+  /** Which side of the table the board is seen from (Mark, v0.5.1: "Can I have Allies view if I am playing allies?"). */
+  public static final String[] SIDES = {"From the side I play", "From the French side (south)", "From the Allied side (north)"};
 
   static void install() {
     final Prefs prefs = GameModule.getGameModule().getPrefs();
     if (prefs.getOption(PVIEW) != null) return;
     add(prefs, new StringEnumConfigurer(PVIEW, "Map view (Flat; or the board tilted with the pieces standing up)", VIEWS));
+    add(prefs, new StringEnumConfigurer(PSIDE, "Map seen from (the board turned half round for the Allied side)", SIDES));
     add(prefs, new DoubleConfigurer(PELEV, "Camera height of the standing views, in degrees (22 to 80; Alt or Option + mouse wheel)",
                                     Tilt.DEFAULT_ELEVATION));
     add(prefs, new BooleanConfigurer(PINFO, "Show Area information on mouse-over", Boolean.TRUE));
     add(prefs, new BooleanConfigurer(PHINTS, "After each Waterloo 200 menu action, say what comes next", Boolean.TRUE));
     add(prefs, new BooleanConfigurer(PCOACH, "Beginner help in the bar: what each step means, what to do and why", Boolean.TRUE));
     if (prefs.getValue(PVIEW) == null || "".equals(prefs.getValue(PVIEW))) prefs.setValue(PVIEW, VIEWS[0]);
+    if (prefs.getValue(PSIDE) == null || "".equals(prefs.getValue(PSIDE))) prefs.setValue(PSIDE, SIDES[0]);
   }
 
   private static void add(Prefs prefs, Configurer c) {
@@ -72,6 +76,24 @@ public final class View {
     final Object o = pref(PVIEW);
     for (int i = 1; i < VIEWS.length; i++) if (VIEWS[i].equals(o)) return i;
     return 0;
+  }
+
+  /** 0 the side I play, 1 the French side, 2 the Allied side. */
+  public static int seenFrom() {
+    final Object o = pref(PSIDE);
+    for (int i = 1; i < SIDES.length; i++) if (SIDES[i].equals(o)) return i;
+    return 0;
+  }
+
+  /**
+   * The board seen from the Allied (north) side: chosen so, or, by default, when the player plays the Allies, the
+   * British or the Prussians (a solitaire player, an observer and the French see it from the French side).
+   */
+  public static boolean turned() {
+    final int s = seenFrom();
+    if (s != 0) return s == 2;
+    final String side = VASSAL.build.module.PlayerRoster.getMySide();
+    return "Allies".equals(side) || "British".equals(side) || "Prussian".equals(side);
   }
 
   public static double elevation() {
