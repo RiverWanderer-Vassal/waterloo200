@@ -50,6 +50,10 @@ rules with their reasons.
   the same file name every time, with one stub `<Name>-v<version>.txt` beside it (version, checksum, a
   `Previous:` line); the old stub goes when the new one arrives (one in, one out).
 - **Never overwrite an open .vmod.** `deliver.sh` refuses if the file is open; ask Mark to close it in Vassal.
+- **Game logs folder:** a module that saves game logs automatically writes them to
+  `Documents/Vassal Module Logs/<game>/`, one folder per game holding its `.vlog` and `<name> chat.txt`
+  (Mark, 2026-12-03; C&C modules keep their own folder). The tests point it under `out/`, never Mark's
+  real Documents folder.
 - **Dropbox is only for files shared externally** (the release copy players download). Development builds,
   source bundles and work files never go there; a release copy goes to Dropbox only when Mark asks.
 - Delete work files you made on Mark's machine once they are no longer needed.
