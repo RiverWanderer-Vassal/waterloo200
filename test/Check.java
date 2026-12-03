@@ -15,7 +15,10 @@ import java.util.List;
  */
 public class Check extends VassalTest {
 
-  public static void main(String[] a) { VassalTest.main(a, Check::run); }
+  public static void main(String[] a) {
+    System.setProperty("VASSAL.discord", "false");  // a test run never changes the Discord status of whoever runs it
+    VassalTest.main(a, Check::run);
+  }
 
   static Map mapNamed(String name) {
     for (Map m : Map.getMapList()) if (name.equals(m.getMapName())) return m;
@@ -161,6 +164,6 @@ public class Check extends VassalTest {
     final boolean custom = gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
       .anyMatch(c -> c.getClass().getName().endsWith(".Engine"));
     expect("custom code loaded from the module", custom, !"false".equals(System.getProperty("expect.custom")));
-    if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); }
+    if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); CheckDiscord.run(gm); }
   }
 }
