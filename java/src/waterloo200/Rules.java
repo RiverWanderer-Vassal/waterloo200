@@ -98,7 +98,23 @@ public class Rules extends Decorator implements EditablePiece {
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     final AffineTransform t = AffineTransform.getTranslateInstance(x, y);
     t.scale(zoom, zoom);
-    View.drawOutline(g2, new Shape[] {t.createTransformedShape(piece.getShape())}, zoom);
+    final Shape sh = t.createTransformedShape(piece.getShape());
+    if (View.colourBlind() && "British".equals(getProperty("Faction"))
+        && ("Cube".equals(getProperty("Unit")) || Boolean.TRUE.equals(getProperty(VASSAL.counters.Properties.OBSCURED_TO_ME)))) {
+      // colour blindness: the British red shown as orange with white diagonal stripes (the back of a block, a cube)
+      final Shape clip = g2.getClip();
+      g2.clip(sh);
+      g2.setColor(new Color(232, 128, 16, 190));
+      g2.fill(sh);
+      g2.setColor(new Color(255, 255, 255, 150));
+      g2.setStroke(new java.awt.BasicStroke((float) Math.max(1, 3 * zoom)));
+      final Rectangle bb = sh.getBounds();
+      for (int d = -bb.height; d < bb.width; d += Math.max(4, (int) Math.round(12 * zoom))) {
+        g2.drawLine(bb.x + d, bb.y + bb.height, bb.x + d + bb.height, bb.y);
+      }
+      g2.setClip(clip);
+    }
+    View.drawOutline(g2, new Shape[] {sh}, zoom);
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
     g2.setStroke(st);
     g2.setColor(col);

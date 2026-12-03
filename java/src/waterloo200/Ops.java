@@ -72,6 +72,7 @@ public final class Ops {
 
   /** Eliminated: face up onto the Morale track (French, British) or into the Prussian Eliminated box (3.6). */
   public static Command eliminate(Game.Block b) {
+    Sounds.play(Sounds.REMOVE);
     final Command c = reveal(b);
     return c.append(innerKey(b, KEY_ELIM));
   }

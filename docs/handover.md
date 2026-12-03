@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.9.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.11.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -180,6 +180,35 @@ Status on 3 December 2026:
   "Prussian Eliminated" (one stack), drawn as `lostIcon`. Checks: `CheckRules.hands`, `Check` (Pirch eliminated and
   back); with -Dw200.pictures, `hand-flat.png`, `hand-standing.png`, `hand-drawn.png` (`Hand.seen` for a window not
   on a screen).
+
+- 2026-12-03: Mark: "if the destimate is not allowed, show a no entry sign ... show the allowed places - which work
+  for click as well. if no battle from the allowed space or no activiation allow (used all MP) show a symbol for those
+  things too" (v0.11.0). `Engine.judge(block, area)` tries a move as the move would be checked (`movementChecks`,
+  `arrivalChecks`, new `setupChecks` 4.0) with nothing logged (`dry`), and gives a `Verdict`: allowed, the reasons,
+  and the signs (stop: enemy there, 3.8; noBattle: no Battle this Impulse from there, 6.2.3 limit, support only for
+  an activated TL above Heart or Artillery that can reveal, beside enemy, 3.9.5.4, 3.10.1, isolated 6.4.1;
+  noActivation: Artillery with < 1 MP left to reveal, 3.10.1, or a TL in Activation where enemy are, 3.9.1).
+  `Moves` (W200Map) lights the allowed Areas (zone polygons) under the pieces and draws the signs (cc-ue-core
+  MoveSigns' shapes: Stop, No Battle; ours: No Activation, a horseshoe struck through; No Entry at the pointer while
+  dragging, from `W200Map.dragOver`); a plain click on a lit Area off any piece moves the picked block
+  (`Engine.moveTo`). Only the viewer's own blocks (`Moves.mine`). Found on the way: since the Pools board went onto
+  the main map, a block placed from beside the board skipped every check (`Move.off` now marks it): Reinforcements
+  were not checked and "Arriving" never emptied; hand placements at setup had no check at all.
+- 2026-12-03: Mark, the same day: mouse-over only on blocks, cubes and Area badges, with six refinements he agreed
+  (delay 0.5 s, quiet while acting, hidden blocks stay hidden, Shift for any Area, panel clear of the pointer, the
+  bars and the buttons, the hover reveals of the strip kept). `Overlay.badgeAt` (circle 52 px, the control cube);
+  `CounterDetailViewer` filter Block, Cube, TurnMarker, delay 500. Initiative: `Overlay.initiative` greys the
+  portrait (Wellington at 123,103 r 50; Napoleon 125,3449 r 54) of the side without the Disc. Disc, Turn cube and
+  control cubes are refused in `RulesMover` while rules are enforced (Mark: "consistency"); free in free play.
+  Map buttons (`Buttons`): CCN's set where it fits: zoom in/out (`W200Map.zoomStep`), whole board (`zoomFit`),
+  picture (Vassal's ImageSaver), comment (a #comment chat line), welcome; no LOS, battlefield window or film.
+  Welcome window: `Intro` (first game start per computer, pref `W200_IntroSeen`; tests set -Dw200.test=true).
+  Scarlet British (212,33,26: `View.SCARLET`, block backs, cubes, wood); Accessibility menu: `W200_ColourBlind`
+  (British orange 232,128,16 and striped, drawn by `Rules.draw`; lit places yellow with a keyline) and
+  `W200_Sounds`. Sounds: `src/sounds.py` makes `sounds/pick|place|remove.wav` (synthesised, no recordings; in the
+  repo and the vmod), played by `Sounds` on this computer only. Checks: `CheckRules.moves` (lit = judged allowed,
+  refusals have reasons, a click moves, buttons, badge), setup lit places, the disc; pictures moves-*.png and
+  welcome.png with -Dw200.pictures.
 
 - 2026-12-03: Mark: "add discord integration and help me establish an icon on discord for that". Done as cc-ue-core's
   standard ("Discord status", core v0.50.0): `DiscordStatus` (the glue) and `waterloo200.discord` (cc-ue-core's

@@ -222,7 +222,7 @@ def main(out, assets, art_dir=None):
     cube(os.path.join(out, L.TURN_MARKER), (230, 200, 40), L.TURN_CUBE)
 
     for side, img in L.BACKS.items():
-        block_back(os.path.join(out, img), {'French': (40, 75, 170), 'British': (175, 30, 30),
+        block_back(os.path.join(out, img), {'French': (40, 75, 170), 'British': (212, 33, 26),
                                             'Prussian': (35, 35, 35)}[side])
     masked_overlay(os.path.join(out, L.MASKED))
     for side, img in L.CUBES.items():
