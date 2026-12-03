@@ -53,7 +53,8 @@ BACKS = {'French': 'back_french.png', 'British': 'back_british.png', 'Prussian':
 MASKED = 'masked.png'                        # what the owner sees on a concealed block
 SL_BACKS = {'French': 'France-025.png', 'British': 'British-033.png', 'Prussian': 'Prussia-001.png'}
 DISC_FACES = ('France-026.png', 'British-034.png')   # the Initiative Disc: French face, Allied face
-TURN_MARKER = 'Marker.png'
+TURN_MARKER = 'turn_cube.png'          # a yellow cube on the Turn Track (Mark, 3 Dec 2026)
+TURN_CUBE = 42
 CUBES = {'French': 'cube_french.png', 'British': 'cube_british.png', 'Prussian': 'cube_prussian.png'}
 SIDE_COLOURS = {'French': (38, 70, 160), 'British': (190, 30, 30), 'Prussian': (30, 30, 30)}
 

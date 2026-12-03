@@ -1,3 +1,7 @@
+v0.4.2
+- The Turn Track marker is a yellow cube (solid in the standing views, like the control cubes).
+- Eliminated blocks lie flat, face up, on the Morale tracks: in the standing views they lie on the tilted board,
+  foreshortened like it, showing their thickness, instead of standing up. A click on one finds it where it lies.
 v0.4.1
 - Beginner help in the bar: at every step, what it means, what to do now on this map (the leaders you can
   activate and where they are, the units that can move, the battles due) and why, with the rule numbers. For

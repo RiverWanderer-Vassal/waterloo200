@@ -78,6 +78,12 @@ Status on 2 December 2026 (evening):
   leaders, Areas and movers; shown under the bar's prompt, pref `W200_Coach`, "Less help"/"More help" button.
 - 2026-12-03: synced core 352bf15 (Help zip packed by `V.pack`, tests with their own prefs home); the local Help
   zip in build.py is gone.
+- 2026-12-03: Mark: "a yellow cube marks the turn on the turn track; dead blocks lie flat (and in perspective in
+  the perspective view)". The Turn Marker is `turn_cube.png` (always made by art.py, 42 px; the publisher's
+  Marker.png is not the turn marker), drawn with `Solid.cube` in the standing views. `W200Map.lying(p)`: a block
+  on the main map outside every Area (the Morale tracks) is drawn by `W200Map.flat` through the local affine of
+  the tilt, raised by its 8 mm thickness with the near edge showing; `componentToMap` finds lying pieces at the
+  board point.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
