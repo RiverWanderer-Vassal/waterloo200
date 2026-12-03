@@ -1,3 +1,16 @@
+v0.5.0
+- Solitaire bots: the computer plays the French, the Allies, or both (a game to watch). Turn it on in the bar
+  before deploying ("Bot plays the French" / "Bot plays the Allies") or from Waterloo 200 > Bot at any time.
+- The French bot attacks: Tactical Actions on the Victory Areas, massing units, batteries revealed next to the
+  target and Leaders' stars; the Initiative Disc for Reinforcements; it always reorganizes at Rossomme.
+- The Allied bot defends: it strengthens the threatened Areas, pulls units out of fights they cannot hold and
+  strikes with cavalry; the Prussians attack on arrival. Once the Prussians are on the map and 4 French units are
+  lost, the British go over to the attack (and counter-attack whenever the French hold more Victory Areas).
+- The bot sees only what its side may see, chooses with a little randomness, and plays one logged step about every
+  second ("Bot (French): ..."); Pause, one step and Resume in the bar.
+- A side may choose not to reorganize. The Chemin Creux reserve is called in automatically when a bot plays.
+- Fixed: in Rules enforced, the Allies' Strategic Action for Reinforcements was refused while Blücher was not yet on
+  the map.
 v0.4.2
 - The Turn Track marker is a yellow cube (solid in the standing views, like the control cubes).
 - Eliminated blocks lie flat, face up, on the Morale tracks: in the standing views they lie on the tilted board,

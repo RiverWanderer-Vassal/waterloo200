@@ -102,7 +102,8 @@ Status on 3 December 2026:
   Reinforcements by the Allies before Blücher arrives was refused in the enforced mode (the Prussian draw fired a
   check): each Faction whose Strategic Leader is at his HQ now draws, the others are skipped.
   Bot-against-bot, 60 games (`W200_BOT_GAMES=30 ./build.sh`): no step refused; Allies won 37, French 23; games end
-  from turn 1 to turn 5, most by a Morale collapse.
+  from turn 1 to turn 5, most by a Morale collapse. Mark merged PR #12; v0.5.0 delivered to iCloud, then rebuilt
+  with its CHANGELOG entry (module/CHANGELOG.txt, missed in #12).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
