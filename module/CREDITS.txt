@@ -1,5 +1,8 @@
 Game design: Emanuele Santandrea (Waterloo 200, 2015; Rules Manual second edition 2021)
 Publisher: Vento Nuovo Games
+Original Vassal module: Waterloo v1.0.0 (2015) by Filip Labarque, with Vento Nuovo Games' permission
+Credits from the Rules Manual: game development Filip Labarque; historical research and English Jim O'Neill; alpha testing Omar Rotili; beta testing Mirko Valmori
+Publisher's website: https://ventonuovo.net/
 Module: made for Mark (RiverWanderer-Vassal), generated from source with Claude
 Art: mapboard, block stickers and player aids from the Waterloo v1.0.0 Vassal module (VentoNuovo Games, 2015), used unchanged
 Art: block backs, control cubes, the Pools board and toolbar icons drawn for this module

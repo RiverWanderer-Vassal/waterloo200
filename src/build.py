@@ -193,7 +193,7 @@ x.open('VASSAL.launch.BasicModule', ModuleOther1='', ModuleOther2='', VassalVers
        description=CFG['description'], name=NAME, nextPieceSlotId=_gpid[0] + 1, version=VERSION)
 x.leaf(f'{PKG}.W200CommandEncoder' if custom else 'VASSAL.build.module.BasicCommandEncoder')
 x.open(V.P + 'Documentation')
-x.leaf(V.P + 'documentation.AboutScreen', fileName=L.ABOUT_IMAGE, title=f'About {NAME}')
+# Help > About is the module's own page (java About.java), in the player's language
 x.leaf(V.P + 'documentation.BrowserHelpFile', contents='help', startingPage='index.html',
        title='How to use this module')
 x.close()

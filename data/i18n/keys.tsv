@@ -3,7 +3,6 @@ ChartWindow.Player Aids..TabWidget.Player Aids..Chart.Aid page 1.chartName	Aid p
 ChartWindow.Player Aids..TabWidget.Player Aids..Chart.Aid page 2.chartName	Aid page 2
 ChartWindow.Player Aids..TabWidget.Player Aids.entryName	Player Aids
 ChartWindow.Player Aids.tooltip	Player aids: sequence of play, combat, terrain
-Documentation..AboutScreen.About Waterloo 200.title	About Waterloo 200
 NotesWindow.buttonText	Notes
 NotesWindow.tooltip	Notes
 Piece.$PlayerSide$: $LogName$ is $Shown$ in $CurrentZone$	$PlayerSide$: $LogName$ is $Shown$ in $CurrentZone$
