@@ -119,6 +119,15 @@ Status on 3 December 2026:
   eliminated ... the game ends"); the module follows the rules text, for both sides, bot or not. Mark: "I get it now
   ... no need to change the track laying or the chat" (no change).
 
+- 2026-12-03: Mark: "Can I have Allies view if I am playing allies?" Stock Vassal has only a board "reversible" at
+  setup, for everyone, with the pieces left in place; so it is done in the map code (v0.6.0). `View.SIDES` (pref
+  `W200_SeenFrom`, View menu): the side I play (default; Allies, British or Prussian roster sides see it turned), the
+  French side, the Allied side. `Tilt.setup(..., flat, turned)` turns the board half round before the camera; the
+  Flat view seen from the north is drawn by the same camera as a flat "tilt", so `W200Map.custom()` (tilted or
+  turned) picks the custom drawing and coordinates, `tilted()` only the standing look. Pieces stay upright for the
+  viewer; depth order reverses; blocks lying on the tracks turn with the board. The map is redrawn when the side
+  played changes. Check: `CheckRules.views`, each view from the Allied side.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:

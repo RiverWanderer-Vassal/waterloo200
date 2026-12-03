@@ -37,12 +37,26 @@ final class Tilt {
    * there), footroom below the near edge.
    */
   void setup(double bw, double bh, double headroom, double footroom, double elevation, boolean perspective) {
-    final Object k = Arrays.asList(bw, bh, headroom, footroom, elevation, perspective);
+    setup(bw, bh, headroom, footroom, elevation, perspective, false, false);
+  }
+
+  /**
+   * As above; flat: the board seen from straight above (the Flat view drawn by this camera, for the Allied side);
+   * turned: the board seen from its north side, from the Allied chair (Mark, v0.5.1: "Can I have Allies view if I am
+   * playing allies?"), that is, turned half round before the camera looks at it.
+   */
+  void setup(double bw, double bh, double headroom, double footroom, double elevation, boolean perspective,
+             boolean flat, boolean turned) {
+    final Object k = Arrays.asList(bw, bh, headroom, footroom, elevation, perspective, flat, turned);
     if (k.equals(key)) return;
     key = k; this.bw = bw; this.bh = bh;
     final double el = Math.toRadians(Math.max(MIN_ELEVATION, Math.min(MAX_ELEVATION, elevation)));
-    final double[] P;
-    if (perspective) {
+    double[] P;
+    if (flat) {
+      P = new double[] {1, 0, 0, 0, 1, headroom, 0, 0, 1};
+      th = bh + headroom + footroom;
+    }
+    else if (perspective) {
       final double D = DISTANCE * Math.max(bw, bh);
       final double tx = bw / 2, ty = bh / 2 + bh * 0.02;
       final double cx = tx, cy = ty + D * Math.cos(el), cz = D * Math.sin(el);
@@ -71,6 +85,7 @@ final class Tilt {
       P = new double[] {1, 0, 0, 0, s, headroom, 0, 0, 1};
       th = bh * s + headroom + footroom;
     }
+    if (turned) P = mul(P, new double[] {-1, 0, bw, 0, -1, bh, 0, 0, 1});
     System.arraycopy(P, 0, H, 0, 9);
     System.arraycopy(inv(P), 0, Hinv, 0, 9);
     tw = bw;

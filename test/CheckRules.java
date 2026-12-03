@@ -341,6 +341,35 @@ public class CheckRules extends VassalTest {
       final java.awt.image.BufferedImage img = picture(m, i);
       if (i > 0) expect(names[i] + ": the board is drawn", img.getRGB(img.getWidth() / 2, img.getHeight() / 2) != 0xffffffff, true);
     }
+    // seen from the Allied (north) side: the board turned half round in every view (Mark, v0.5.1)
+    final String[] sides = (String[]) view.getField("SIDES").get(null);
+    expect("the French side by default for a solitaire player", view.getMethod("turned").invoke(null), false);
+    set.invoke(null, "W200_SeenFrom", sides[2]);
+    for (int i = 0; i < names.length; i++) {
+      act("view", names[i]);
+      final String n = names[i] + " from the Allied side";
+      expect(n + ": turned", view.getMethod("turned").invoke(null), true);
+      for (java.awt.Point p : new java.awt.Point[] {near, far, new java.awt.Point(300, 200), new java.awt.Point(4800, 3400)}) {
+        final java.awt.Point back = (java.awt.Point) boardPoint.invoke(m, m.mapToComponent(p));
+        expect(n + ": map point back from the window", Math.abs(back.x - p.x) <= 3 && Math.abs(back.y - p.y) <= 3, true);
+      }
+      expect(n + ": the north edge nearest the player", m.mapToComponent(far).y > m.mapToComponent(near).y, true);
+      expect(n + ": west on the right", m.mapToComponent(new java.awt.Point(300, 1800)).x > m.mapToComponent(new java.awt.Point(4800, 1800)).x, true);
+      final java.awt.Point pos = som.getPosition();
+      final java.awt.Point c = m.mapToComponent(pos);
+      final double k = (Double) scaleAt.invoke(m, pos) * m.getZoom();
+      final java.awt.Point up = new java.awt.Point(c.x, c.y - (int) Math.round(face.height / 3.0 * k));
+      final GamePiece hit = m.findPiece(m.componentToMap(up), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+      expect(n + ": a click on the upper part of a block finds it", hit != null && "France-002".equals(hit.getProperty("BlockId")), true);
+      final GamePiece dead = id("British-004");
+      final GamePiece hd = m.findPiece(m.componentToMap(m.mapToComponent(dead.getPosition())), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+      expect(n + ": a click on a block lying on a track finds it", hd != null && "British-004".equals(hd.getProperty("BlockId")), true);
+      if (i == 0) expect(n + ": the ordinary map size", m.getPreferredSize(), flat);
+      final java.awt.image.BufferedImage img = picture(m, i + 3);
+      expect(n + ": the board is drawn", img.getRGB(img.getWidth() / 2, img.getHeight() / 2) != 0xffffffff, true);
+    }
+    set.invoke(null, "W200_SeenFrom", sides[0]);
+    expect("back to the French side", view.getMethod("turned").invoke(null), false);
     // the camera: higher shows more of the board, from 22 to 80 degrees
     act("view", names[1]);
     final int h45 = m.getPreferredSize().height;
