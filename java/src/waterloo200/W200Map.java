@@ -41,7 +41,7 @@ public class W200Map extends Map {
 
   public W200Map() {
     super();
-    getView().addMouseWheelListener(this::wheel);
+    getView().addMouseWheelListener(wheelListener);
     // Swing's quick scrolling copies the pixels already drawn; the Area panel and the bar stay put in the window, so
     // copying them left a row of cut-off copies (Mark, v0.3.0): the whole view is redrawn at each scroll instead
     scroll.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
@@ -76,9 +76,16 @@ public class W200Map extends Map {
    */
   void topInset(int h) {
     final javax.swing.border.Border now = scroll.getViewportBorder();
-    if (now != null && now.getBorderInsets(scroll).top == h) return;
+    final int was = now == null ? 0 : now.getBorderInsets(scroll).top;
+    if (was == h) return;
+    // the board stays where it was on the screen: the view scrolls by as much as the window's top edge moved
+    // (Mark, v0.6.0: "jerking the map between turns or actions is very annoying")
+    final javax.swing.JViewport vp = scroll.getViewport();
+    final Point at = vp.getViewPosition();
     scroll.setViewportBorder(h > 0 ? javax.swing.BorderFactory.createEmptyBorder(h, 0, 0, 0) : null);
-    scroll.revalidate();
+    scroll.validate();
+    final int maxY = Math.max(0, theMap.getHeight() - vp.getExtentSize().height);
+    vp.setViewPosition(new Point(at.x, Math.max(0, Math.min(maxY, at.y + (h - was)))));
     scroll.repaint();
   }
 
@@ -100,6 +107,7 @@ public class W200Map extends Map {
 
   /** Alt (Option) + wheel: the camera up or down (the UE modules' gesture); every other wheel event goes on to the window. */
   private void wheel(MouseWheelEvent e) {
+    if (e.isControlDown() || e.isMetaDown()) { zoomAt(e); return; }
     if (e.isAltDown() && tilted()) {
       waterloo200.View.setElevation(waterloo200.View.elevation() - e.getWheelRotation() * 2);
       e.consume();
@@ -108,6 +116,45 @@ public class W200Map extends Map {
     final Component up = theMap.getParent();
     if (up != null) up.dispatchEvent(SwingUtilities.convertMouseEvent(theMap, e, up));
   }
+
+  /** The zoom range of the wheel (the Zoomer's own levels run 0.2 to 1.4). */
+  static final double MIN_ZOOM = 0.2, MAX_ZOOM = 1.4;
+
+  /**
+   * Ctrl or Cmd + wheel, or + two-finger scroll on a trackpad (Mark, v0.6.0: "trackpad / mouse zoom controls should
+   * work"): zooms smoothly about the pointer, the board point under it staying under it, in every view, as in the UE
+   * modules (CCN UE BoardCanvas). Vassal's own wheel zoom (Cmd only on a Mac, in steps, about the window's centre, and
+   * scrolling the map as well) is taken off the map.
+   */
+  private void zoomAt(MouseWheelEvent e) {
+    e.consume();
+    final double rot = e.getPreciseWheelRotation();
+    if (rot == 0) return;
+    final java.util.List<VASSAL.build.module.map.Zoomer> zs = getComponentsOf(VASSAL.build.module.map.Zoomer.class);
+    if (zs.isEmpty()) return;
+    final double z0 = getZoom(), z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z0 * Math.pow(1.12, -rot)));
+    if (Math.abs(z - z0) < 1e-6) return;
+    final Point mouse = e.getPoint();
+    final Point at = boardPoint(mouse);
+    final Point onScreen = SwingUtilities.convertPoint(theMap, mouse, scroll.getViewport());
+    zs.get(0).setZoomFactor(z);
+    theMap.revalidate();
+    scroll.validate();
+    final Point now = mapToComponent(at);
+    final javax.swing.JViewport vp = scroll.getViewport();
+    final int maxX = Math.max(0, theMap.getWidth() - vp.getExtentSize().width);
+    final int maxY = Math.max(0, theMap.getHeight() - vp.getExtentSize().height);
+    vp.setViewPosition(new Point(Math.max(0, Math.min(maxX, now.x - onScreen.x)), Math.max(0, Math.min(maxY, now.y - onScreen.y))));
+  }
+
+  /** Only this map's wheel handling: Vassal's Zoomer adds its own, which would zoom in steps and scroll as well. */
+  void ownWheel() {
+    for (java.awt.event.MouseWheelListener l : theMap.getMouseWheelListeners()) {
+      if (l != wheelListener) theMap.removeMouseWheelListener(l);
+    }
+  }
+
+  private final java.awt.event.MouseWheelListener wheelListener = this::wheel;
 
   // ------------------------------------------------------------------ coordinates
 

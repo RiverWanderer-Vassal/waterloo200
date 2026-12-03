@@ -56,6 +56,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     instance = this;
     Data.load();
     View.install();
+    PointerLink.install();
     GameModule.getGameModule().getGameState().addGameComponent(this);
     button = new JButton("Waterloo 200");
     button.setToolTipText("Waterloo 200 rules: Impulses, battles, reorganization, reports");
@@ -73,6 +74,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   @Override
   public void setup(boolean gameStarting) {
     Bar.install(Game.main());
+    if (Game.main() instanceof W200Map) ((W200Map) Game.main()).ownWheel();
     Bar.show(gameStarting);
     Bot.install();
     if (gameStarting) {

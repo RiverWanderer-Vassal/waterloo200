@@ -201,6 +201,8 @@ public class CheckRules extends VassalTest {
     logged("mouse-over: Victory Area", describe("3"), "Victory Area (1.6)");
 
     views();
+    pointer();
+    zoom();
 
     // a step lost at minimum strength eliminates (3.6)
     final GamePiece bruno = id("France-004");
@@ -382,6 +384,106 @@ public class CheckRules extends VassalTest {
     expect("back to Flat", m.getPreferredSize(), flat);
     // the outline: a little outside the piece
     expect("outline round the block", som.boundingBox().width >= face.width + 4, true);
+  }
+
+  /**
+   * The pointer (cc-ue-core standards.md, "The pointer"): a place on the board survives the trip to the other player's
+   * screen in every view and from either side; the hand comes from the pointing player's own edge of the board as this
+   * screen shows it; the place command is sent and read back the same.
+   */
+  static void pointer() throws Exception {
+    final Map m = Check.mapNamed("Main Map");
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final Class<?> view = cl.loadClass("waterloo200.View"), link = cl.loadClass("waterloo200.PointerLink");
+    final Class<?> ptr = cl.loadClass("waterloo200.Pointer");
+    final Method set = view.getMethod("set", String.class, Object.class);
+    final String[] names = (String[]) view.getField("VIEWS").get(null), sides = (String[]) view.getField("SIDES").get(null);
+    final Object board = ptr.getField("board").get(null);
+    expect("pointer: the board is the main map", board != null, true);
+    final Method toF = board.getClass().getMethod("toFraction", java.awt.Point.class), fromF = board.getClass().getMethod("fromFraction", double.class, double.class);
+    for (Method mm : new Method[] {toF, fromF}) mm.setAccessible(true);
+    final java.lang.reflect.Field sf = link.getDeclaredField("SIDES");
+    sf.setAccessible(true);
+    @SuppressWarnings("unchecked") final java.util.Map<String, String> who = (java.util.Map<String, String>) sf.get(null);
+    who.put("Anna", "French");
+    who.put("Bob", "British");
+    final Method top = link.getDeclaredMethod("fromTop", String.class);
+    top.setAccessible(true);
+    for (int s = 1; s <= 2; s++) {
+      set.invoke(null, "W200_SeenFrom", sides[s]);
+      for (int i = 0; i < names.length; i++) {
+        act("view", names[i]);
+        final String n = "pointer, " + names[i] + ", " + sides[s];
+        final java.awt.Point hq = new java.awt.Point(2500, 600);   // a place on the board
+        final double[] f = (double[]) toF.invoke(board, m.mapToComponent(hq));
+        expect(n + ": the same place on the other screen", Math.abs(m.mapToComponent(hq).x - ((java.awt.Point) fromF.invoke(board, f[0], f[1])).x) <= 2, true);
+      }
+      expect("pointer, " + sides[s] + ": the French hand from the top", top.invoke(null, "Anna"), s == 2);
+      expect("pointer, " + sides[s] + ": the British hand from the top", top.invoke(null, "Bob"), s == 1);
+    }
+    set.invoke(null, "W200_SeenFrom", sides[0]);
+    act("view", names[0]);
+    // the command, sent and read back
+    final java.lang.reflect.Field inf = link.getDeclaredField("instance");
+    inf.setAccessible(true);
+    final Object enc = inf.get(null);
+    final Method decode = link.getMethod("decode", String.class), encode = link.getMethod("encode", VASSAL.command.Command.class);
+    final String wire = "W200PTR\tAnna\tFrench\tB\t0.25\t0.5\ttrue\ttrue\ttrue\tfalse";
+    final Object c = decode.invoke(enc, wire);
+    expect("pointer: the place read", c != null, true);
+    expect("pointer: the place written back the same", encode.invoke(enc, c), wire);
+    who.clear();
+  }
+
+  /**
+   * Ctrl or Cmd + wheel (or two-finger scroll) zooms about the pointer in every view: the board point under the pointer
+   * stays under it, and Vassal's own wheel zoom is off the map (Mark, v0.6.0: "trackpad / mouse zoom controls should work").
+   */
+  static void zoom() throws Exception {
+    final Map m = Check.mapNamed("Main Map");
+    final javax.swing.JComponent v = (javax.swing.JComponent) m.getView();
+    expect("zoom: only the module's wheel handling on the map", v.getMouseWheelListeners().length, 1);
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final String[] names = (String[]) cl.loadClass("waterloo200.View").getField("VIEWS").get(null);
+    final Method boardPoint = m.getClass().getMethod("boardPoint", java.awt.Point.class);
+    final double z0 = m.getZoom();
+    for (int i = 0; i < names.length; i++) {
+      act("view", names[i]);
+      for (int mask : new int[] {java.awt.event.InputEvent.META_DOWN_MASK, java.awt.event.InputEvent.CTRL_DOWN_MASK}) {
+        m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0).setZoomFactor(0.5);
+        final java.awt.Rectangle vis = v.getVisibleRect();
+        final java.awt.Point at = new java.awt.Point(vis.x + vis.width / 3, vis.y + vis.height / 3);
+        final java.awt.Point under = (java.awt.Point) boardPoint.invoke(m, at);
+        final double before = m.getZoom();
+        final java.awt.event.MouseWheelEvent e = new java.awt.event.MouseWheelEvent(v, java.awt.event.MouseEvent.MOUSE_WHEEL,
+            System.currentTimeMillis(), mask, at.x, at.y, 0, false, java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, -2);
+        for (java.awt.event.MouseWheelListener l : v.getMouseWheelListeners()) l.mouseWheelMoved(e);
+        final String n = "zoom, " + names[i] + (mask == java.awt.event.InputEvent.CTRL_DOWN_MASK ? ", Ctrl" : ", Cmd");
+        expect(n + ": zoomed in", m.getZoom() > before, true);
+        final java.awt.Rectangle vis2 = v.getVisibleRect();
+        final java.awt.Point at2 = new java.awt.Point(at.x - vis.x + vis2.x, at.y - vis.y + vis2.y);
+        final java.awt.Point still = (java.awt.Point) boardPoint.invoke(m, at2);
+        System.out.println(n + ": " + under + " -> " + still + " at zoom " + m.getZoom());
+        expect(n + ": the board point under the pointer stays", Math.abs(still.x - under.x) <= 6 && Math.abs(still.y - under.y) <= 6, true);
+      }
+    }
+    // the map stays put on the screen when the bar above it grows or shrinks (Mark, v0.6.0: "jerking the map")
+    m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0).setZoomFactor(0.7);
+    act("view", names[0]);
+    final javax.swing.JViewport vp = (javax.swing.JViewport) javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JViewport.class, v);
+    vp.setViewPosition(new java.awt.Point(200, 600));
+    final java.awt.Point screen = new java.awt.Point(300, 300);   // a point in the window, below the bar
+    final java.awt.Point onBoard = m.componentToMap(javax.swing.SwingUtilities.convertPoint(m.getLayeredPane(), screen, v));
+    final Method inset = m.getClass().getDeclaredMethod("topInset", int.class);
+    inset.setAccessible(true);
+    final int barNow = ((javax.swing.JScrollPane) vp.getParent()).getViewportBorder().getBorderInsets(vp.getParent()).top;
+    inset.invoke(m, barNow + 60);
+    final java.awt.Point after = m.componentToMap(javax.swing.SwingUtilities.convertPoint(m.getLayeredPane(), screen, v));
+    expect("the map stays put when the bar grows", Math.abs(after.x - onBoard.x) <= 2 && Math.abs(after.y - onBoard.y) <= 2, true);
+    inset.invoke(m, barNow);
+    final java.awt.Point back = m.componentToMap(javax.swing.SwingUtilities.convertPoint(m.getLayeredPane(), screen, v));
+    expect("the map stays put when the bar shrinks", Math.abs(back.x - onBoard.x) <= 2 && Math.abs(back.y - onBoard.y) <= 2, true);
+    m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0).setZoomFactor(z0);
   }
 
   static Object bar(String field) throws Exception {

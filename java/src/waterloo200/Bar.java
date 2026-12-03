@@ -128,6 +128,9 @@ final class Bar {
     refresh(true);
   }
 
+  private static int tallest;
+  private static Object tallestKey;
+
   private static void layout() {
     if (panel == null || !panel.isVisible()) return;
     final JLayeredPane lp = map.getLayeredPane();
@@ -147,6 +150,12 @@ final class Bar {
             + (refused.isEmpty() ? 0 : refusal.getPreferredSize().height)
             + (help.isEmpty() ? 0 : coach.getPreferredSize().height + 4)
             + (buttons.isVisible() ? buttons.getPreferredSize().height : 0);
+    // the bar keeps its tallest height (for this width and help setting), so that it, and the map below it, stay put
+    // from one step to the next (Mark, v0.6.0: "jerking the map between turns or actions is very annoying")
+    final Object key = java.util.Arrays.asList(w, help.isEmpty());
+    if (!key.equals(tallestKey)) { tallestKey = key; tallest = 0; }
+    tallest = Math.max(tallest, h);
+    h = tallest;
     final java.awt.Dimension d = new java.awt.Dimension(w, h);
     panel.setPreferredSize(d);
     panel.setMaximumSize(d);
