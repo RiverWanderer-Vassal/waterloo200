@@ -86,18 +86,18 @@ final class Bot {
   }
 
   static String label(String side) {
-    return (plays(side) ? "Bot plays the " + side + ": on" : "Bot plays the " + side + ": off");
+    return Tr.t(plays(side) ? "bot.on" : "bot.off", Tr.side(side));
   }
 
   /** The Bot submenu of the Waterloo 200 menu. */
   static JMenu menu() {
-    final JMenu m = new JMenu("Bot (solitaire opponent)");
+    final JMenu m = new JMenu(Tr.t("bot.menu"));
     for (String s : new String[] {"French", "Allies"}) {
-      final JCheckBoxMenuItem i = new JCheckBoxMenuItem("The bot plays the " + s, plays(s));
+      final JCheckBoxMenuItem i = new JCheckBoxMenuItem(Tr.t("bot.plays", Tr.side(s)), plays(s));
       i.addActionListener(e -> send(toggle(s)));
       m.add(i);
     }
-    final JMenuItem p = new JMenuItem(paused ? "Resume the bot" : "Pause the bot");
+    final JMenuItem p = new JMenuItem(Tr.t(paused ? "bot.resume" : "bot.pause"));
     p.addActionListener(e -> { paused = !paused; Bar.refresh(true); });
     p.setEnabled(!sides().isEmpty());
     m.add(p);
@@ -118,13 +118,12 @@ final class Bot {
   // ------------------------------------------------------------------ the bar
 
   static String prompt(String side) {
-    return "The " + side + " bot is playing" + (paused ? " (paused)." : ": watch the map and the chat log.")
-           + " Each step it takes is logged with its reason.";
+    return Tr.t(paused ? "bot.promptPaused" : "bot.prompt", Tr.side(side));
   }
 
   static void choices(List<Bar.Choice> out) {
-    out.add(new Bar.Choice(paused ? "Resume the bot" : "Pause the bot", () -> { paused = !paused; return new NullCommand(); }));
-    if (paused) out.add(new Bar.Choice("Bot: one step", () -> {
+    out.add(new Bar.Choice(Tr.t(paused ? "bot.resume" : "bot.pause"), () -> { paused = !paused; return new NullCommand(); }));
+    if (paused) out.add(new Bar.Choice(Tr.t("bot.oneStep"), () -> {
       final Command c = step();
       return c;
     }));

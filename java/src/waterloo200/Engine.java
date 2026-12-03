@@ -310,7 +310,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Command undo = c.getUndoCommand();
     if (undo != null) undo.execute();
     final String msg = String.join("; ", why) + ".";
-    Ops.tell("Not allowed (rules enforced): " + msg);
+    Ops.tell(Tr.t("tell.notAllowed", msg));
     Bot.refused(msg);
     Bar.refused(msg);
     if (Game.main() != null) Game.main().repaint();
@@ -389,7 +389,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   Command deploy() {
     if ("true".equals(Game.prop("Deployed"))) {
-      Ops.tell("The armies are already deployed.");
+      Ops.tell(Tr.t("tell.deployed"));
       return new NullCommand();
     }
     Command c = Ops.log("Setup (rule 4.0): the French and British armies are deployed at random onto the map's icons.");
@@ -1022,7 +1022,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     Command c = new NullCommand();
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     if (!Game.contested(a, where)) {
-      Ops.tell(a.title + " is not contested: there is no battle to fight.");
+      Ops.tell(Tr.t("tell.notContested", a.title));
       return c;
     }
     final String impulse = Game.prop("Impulse");
@@ -1046,7 +1046,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   /** Le Chemin Creux (1.7, 6.2.3.1.2): the British add a random unit of the right colour from their Reserve Pool. */
   Command chemin(Data.Area a) {
     if (a == null || a.chemin.isEmpty()) {
-      Ops.tell("Choose one of the five Chemin Creux Areas (38, 39, 27, 28, 17).");
+      Ops.tell(Tr.t("tell.cheminChoose"));
       return new NullCommand();
     }
     Command c = new NullCommand();
@@ -1366,14 +1366,16 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     int fr = 0, al = 0;
     for (Data.Area a : Data.AREAS.values()) if (a.victory) { if (Game.control(a, where, st) == 'F') fr++; else al++; }
     final String imp = Game.prop("Impulse");
-    return "Turn " + Game.prop("Turn") + ". Initiative Disc: " + Game.prop("Initiative") + ". "
-           + ("None".equals(imp) || imp.isEmpty() ? "No Impulse in progress; next: the " + nextSide() + "."
-                                                  : "Impulse: " + Game.prop("ImpulseSide") + ", " + imp + ".")
-           + " Consecutive passes: " + Game.prop("Passes") + ". Phase: " + Game.prop("Phase") + "."
-           + " Morale: French " + morale("French") + ", British " + morale("British") + "."
-           + " Victory Areas: French " + fr + ", Allies " + al + "."
-           + ("Over".equals(Game.prop("Phase")) ? " " + Game.prop("Result") : "");
+    final String result = "Over".equals(Game.prop("Phase")) ? " " + Game.prop("Result") : "";
+    final String now = "None".equals(imp) || imp.isEmpty() ? Tr.t("report.noImpulse", Tr.side(nextSide()))
+                                                           : Tr.t("report.impulse", Tr.side(Game.prop("ImpulseSide")), impulseName(imp));
+    return Tr.t("report.situation", Game.prop("Turn"), Tr.side(Game.prop("Initiative")), now, Game.prop("Passes"),
+                phaseName(Game.prop("Phase")), morale("French"), morale("British"), fr, al) + result;
   }
+
+  /** An Impulse or Phase as the player reads it (keys impulse.* and phase.*), the game's own word if none. */
+  static String impulseName(String imp) { final String k = "impulse." + imp, t = Tr.t(k); return t.equals(k) ? imp : t; }
+  static String phaseName(String ph) { final String k = "phase." + ph, t = Tr.t(k); return t.equals(k) ? ph : t; }
 
   String isolatedReport(String playerSide) {
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
@@ -1382,9 +1384,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final List<String> out = new ArrayList<>();
     for (Game.Block b : Game.blocks()) {
       if (!b.onMap() || b.area() == null || !b.side().equals(side)) continue;
-      if (!Game.inLoc(b, where, st)) out.add(b.u.name + " in " + b.area().title);
+      if (!Game.inLoc(b, where, st)) out.add(Tr.t("report.unitIn", b.u.name, b.area().title));
     }
-    return out.isEmpty() ? "No " + side + " unit is isolated." : "Isolated " + side + " units (6.4.1): " + String.join("; ", out) + ".";
+    return out.isEmpty() ? Tr.t("report.noIsolated", Tr.side(side)) : Tr.t("report.isolated", Tr.side(side), String.join("; ", out));
   }
 
   Command setControl(Data.Area a, char faction) {
@@ -1424,19 +1426,18 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final List<String> titles = new ArrayList<>();
     for (String id : battleAreas()) titles.add(Data.AREAS.get(id).title);
     if (titles.isEmpty()) {
-      Ops.tell(Game.contestedNow().isEmpty() ? "No Area is contested: there is no battle to fight."
-               : "Every contested Area has fought its one round this Impulse (6.2.3.1.10).");
+      final String why = Game.contestedNow().isEmpty() ? "tell.noContested" : "tell.allFought";
+      Ops.tell(Tr.t(why));
       return;
     }
     final JComboBox<String> area = new JComboBox<>(titles.toArray(new String[0]));
     final JPanel p = new JPanel();
     p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-    p.add(new JLabel("Battle in:"));
+    p.add(new JLabel(Tr.t("dlg.battle.in")));
     p.add(area);
     final JPanel guns = new JPanel();
     guns.setLayout(new BoxLayout(guns, BoxLayout.Y_AXIS));
-    p.add(new JLabel("<html><body style='width:320px'>Committed Artillery from adjacent Areas (activated this Impulse;"
-                     + " the Allies may commit one):</body></html>"));
+    p.add(new JLabel("<html><body style='width:320px'>" + Tr.t("dlg.battle.guns") + "</body></html>"));
     p.add(guns);
     final List<JCheckBox> boxes = new ArrayList<>();
     final Runnable fill = () -> {
@@ -1444,16 +1445,16 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       final Data.Area a = Data.byTitle((String) area.getSelectedItem());
       final String side = Game.prop("ImpulseSide").isEmpty() ? sideOf(mySide()) : Game.prop("ImpulseSide");
       for (Game.Block g : Battle.eligibleGuns(a, side)) {
-        final JCheckBox cb = new JCheckBox(g.u.name + " (" + g.value() + ") in " + g.area().title);
+        final JCheckBox cb = new JCheckBox(Tr.t("dlg.battle.gun", g.u.name, g.value(), g.area().title));
         cb.putClientProperty("id", g.u.id);
         boxes.add(cb); guns.add(cb);
       }
-      if (boxes.isEmpty()) guns.add(new JLabel("none"));
+      if (boxes.isEmpty()) guns.add(new JLabel(Tr.t("dlg.none")));
       guns.revalidate(); guns.repaint();
     };
     area.addActionListener(e -> { fill.run(); javax.swing.SwingUtilities.getWindowAncestor(p).pack(); });
     fill.run();
-    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, "Resolve a Battle",
+    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.battle.title"),
                                       JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
     final List<String> ids = new ArrayList<>();
     for (JCheckBox cb : boxes) if (cb.isSelected()) ids.add((String) cb.getClientProperty("id"));
@@ -1466,32 +1467,47 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final List<String> titles = new ArrayList<>();
     for (Data.Area a : Data.AREAS.values()) if (!a.chemin.isEmpty()) titles.add(a.title);
     final Object pick = JOptionPane.showInputDialog(GameModule.getGameModule().getPlayerWindow(),
-      "The French have declared a Battle in which Chemin Creux Area?", "Chemin Creux", JOptionPane.QUESTION_MESSAGE, null,
+      Tr.t("dlg.chemin.ask"), Tr.t("dlg.chemin.title"), JOptionPane.QUESTION_MESSAGE, null,
       titles.toArray(), titles.get(0));
     if (pick != null) GameModule.getGameModule().sendAndLog(chemin(Data.byTitle((String) pick)));
   }
 
   private void reorganizeDialog() {
     final String[] fs = {"French", "British", "Prussian"};
+    final String[] shown = sideNames(fs);
     final Object pick = JOptionPane.showInputDialog(GameModule.getGameModule().getPlayerWindow(),
-      "<html><body style='width:320px'>Which Faction activates its Strategic Leader in his General HQ Area to restore"
-      + " Tactical Leaders and call Reinforcements? (Move him there first: up to 3 MP, Wellington 4.)</body></html>",
-      "Reorganization", JOptionPane.QUESTION_MESSAGE, null, fs, "French".equals(sideOf(mySide())) ? fs[0] : fs[1]);
-    if (pick != null) { GameModule.getGameModule().sendAndLog(reorganize((String) pick)); Guide.hint(); }
+      "<html><body style='width:320px'>" + Tr.t("dlg.reorg.ask") + "</body></html>",
+      Tr.t("dlg.reorg.title"), JOptionPane.QUESTION_MESSAGE, null, shown, "French".equals(sideOf(mySide())) ? shown[0] : shown[1]);
+    final int i = Arrays.asList(shown).indexOf(pick);
+    if (i >= 0) { GameModule.getGameModule().sendAndLog(reorganize(fs[i])); Guide.hint(); }
   }
 
   private void controlDialog() {
     final List<String> titles = new ArrayList<>();
     for (Data.Area a : Data.AREAS.values()) titles.add(a.title);
     final JComboBox<String> area = new JComboBox<>(titles.toArray(new String[0]));
-    final JComboBox<String> who = new JComboBox<>(new String[] {"French", "British", "Prussian"});
+    final String[] fs = {"French", "British", "Prussian"};
+    final JComboBox<String> who = new JComboBox<>(sideNames(fs));
     final JPanel p = new JPanel();
     p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-    p.add(new JLabel("Area:")); p.add(area); p.add(new JLabel("Controlled by:")); p.add(who);
-    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, "Set an Area's control",
+    p.add(new JLabel(Tr.t("dlg.control.area"))); p.add(area); p.add(new JLabel(Tr.t("dlg.control.by"))); p.add(who);
+    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.control.title"),
                                       JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
     GameModule.getGameModule().sendAndLog(setControl(Data.byTitle((String) area.getSelectedItem()),
-                                                     ((String) who.getSelectedItem()).charAt(0)));
+                                                     fs[who.getSelectedIndex()].charAt(0)));
+  }
+
+  /** Side or Faction names as the player reads them (the dialogs' lists; the choice is matched by position). */
+  static String[] sideNames(String[] fs) {
+    final String[] out = new String[fs.length];
+    for (int i = 0; i < fs.length; i++) out[i] = Tr.side(fs[i]);
+    return out;
+  }
+
+  /** An optional rule's name in the player's language (keys opt.OR2 ...), English if none. */
+  static String optionName(String[] o) {
+    final String k = "opt." + o[0], t = Tr.t(k);
+    return t.equals(k) ? o[1] : t;
   }
 
   private void optionsDialog() {
@@ -1500,13 +1516,12 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
     final List<JCheckBox> boxes = new ArrayList<>();
     for (String[] o : OPTIONS) {
-      final JCheckBox cb = new JCheckBox(o[1], on.contains(o[0]));
+      final JCheckBox cb = new JCheckBox(optionName(o), on.contains(o[0]));
       cb.putClientProperty("id", o[0]);
       boxes.add(cb); p.add(cb);
     }
-    p.add(new JLabel("<html><body style='width:320px'>The other optional rules (Free Setup, Scouting, Impetus, Grande"
-                     + " Batterie, Retreat) are played by hand.</body></html>"));
-    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, "Optional rules",
+    p.add(new JLabel("<html><body style='width:320px'>" + Tr.t("dlg.options.byHand") + "</body></html>"));
+    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.options.title"),
                                       JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
     final Set<String> set = new LinkedHashSet<>();
     for (JCheckBox cb : boxes) if (cb.isSelected()) set.add((String) cb.getClientProperty("id"));
