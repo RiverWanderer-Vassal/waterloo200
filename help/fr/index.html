@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>@NAME@ : comment utiliser ce module</title>
+<style>body{font-family:sans-serif;max-width:46em;margin:1em auto;line-height:1.45;overflow-wrap:break-word}td{vertical-align:top;padding:2px 8px 2px 0}kbd{border:1px solid #888;border-radius:3px;padding:0 4px}</style>
+</head><body>
+<h1>@NAME@ <small>v@VERSION@</small></h1>
+<p><small>Traduction de la page anglaise, qui est l'original : <a href="../index.html">English</a>. Là où elles
+diffèrent, la page anglaise fait foi.</small></p>
+<p>Waterloo 200 (Vento Nuovo Games), la bataille du 18 juin 1815, pour deux ou trois joueurs ou en solitaire. Ce module
+suit le livret de règles de la deuxième édition (2021). Il connaît les règles : il déploie les armées, mène les
+impulsions et les tours, vérifie chaque mouvement, calcule chaque bataille, tient le contrôle des zones, fait arriver
+les Prussiens et surveille la victoire. Quand quelque chose enfreint une règle, il le dit dans le journal du chat par
+une ligne <b>Rules check</b>, avec le numéro de la règle, et le laisse tel quel : les joueurs peuvent convenir d'une
+exception, et le journal en garde la trace.</p>
+
+<h2>Le livret de règles et l'aide de jeu</h2>
+<p><b>Aide &gt; Règles</b> ouvre le livret de règles de l'éditeur (deuxième édition, 2021) et l'aide de jeu dans le
+lecteur PDF de votre ordinateur, où vous pouvez chercher, zoomer et imprimer. Chaque livret fourni par le module est
+listé avec sa langue, ceux dans votre langue de Vassal en premier ; l'original est toujours là aussi. Le bouton Player
+Aids de la barre d'outils montre les deux pages de l'aide dans Vassal.</p>
+
+<h2>Les camps</h2>
+<p>Choisissez <b>Français</b>, <b>Alliés</b> (Britanniques et Prussiens ensemble) ou, à trois joueurs,
+<b>Britanniques</b> et <b>Prussiens</b>. <b>Solitaire</b> voit et déplace tout. Les blocs sont cachés : vous voyez
+les vôtres (avec un cadre et un coin sombres tant qu'ils sont cachés) et seulement le dos de ceux de l'ennemi. Seul le
+camp propriétaire peut déplacer un bloc ou utiliser ses commandes.</p>
+
+<h2>Nouveau venu ? Et maintenant ? et le Tutoriel</h2>
+<p><b>Waterloo 200 &gt; Tutoriel</b> joue avec vous un premier tour, étape par étape, depuis une nouvelle partie
+(prenez le camp Solitaire) : le déploiement, une action tactique française avec d'Erlon et une bataille pour
+Papelotte, la désactivation, deux passes, la réorganisation avec un renfort placé, et la fin du tour. Chaque étape
+explique ce qui se passe, selon quelle règle, et comment le faire vous-même ; appuyez sur <b>Faire cette étape</b> et
+regardez la carte et le journal du chat.</p>
+<p><b>Waterloo 200 &gt; Et maintenant ?</b> vous dit à tout moment ce que font ensuite les joueurs : à qui est
+l'impulsion et ses choix, dans quelle phase d'une action vous êtes et ce qu'elle permet (avec la valeur stratégique
+et les limites de batailles calculées), les batailles encore dues, et qui se réorganise ensuite. Après chaque action
+du menu Waterloo 200, une ligne « Ensuite : » dans le chat dit la même chose ; vous seul la voyez, et elle se coupe
+dans Vue ou dans les Préférences.</p>
+
+<h2>Règles appliquées ou jeu libre</h2>
+<p>Une barre en haut de la carte dit toujours à qui c'est le tour et quoi faire maintenant, avec un bouton pour chaque
+choix que les règles permettent à ce moment, et aucun autre. Au début d'une partie, choisissez <b>Règles
+appliquées</b> ou <b>Jeu libre</b> :</p>
+<ul>
+<li><b>Règles appliquées</b> : seules les actions légales sont permises. Une action qui enfreint une règle, depuis un
+bouton, le menu Waterloo 200, une commande du bloc ou un bloc glissé à la main, est reprise aussitôt et n'est pas
+envoyée ; la barre dit pourquoi, avec le numéro de la règle. Vous pouvez toujours glisser les blocs à la main : un
+mouvement légal reste, un mouvement illégal revient.</li>
+<li><b>Jeu libre</b> : chaque action reste ; toute règle enfreinte est écrite dans le journal du chat comme ligne
+« Rules check ».</li>
+</ul>
+<p><b>Aide aux débutants</b> : sous l'invite, la barre explique l'étape où vous êtes, en trois parties : ce que cela
+signifie, quoi faire maintenant sur cette carte (les chefs que vous pouvez activer et où ils sont, les unités qui
+peuvent bouger, les batailles dues) et pourquoi c'est important, avec les numéros des règles. <b>Moins d'aide</b>
+sur la barre la cache, <b>Plus d'aide</b> la ramène (aussi dans les Préférences, onglet Waterloo 200).</p>
+<p>Le camp qui ne joue pas voit ce qu'il attend, et n'a pas de boutons. En <b>Solitaire</b>, vous jouez les deux camps
+et la barre suit le camp qui doit jouer. <b>Passer en jeu libre...</b> dans la barre quitte les règles appliquées à
+tout moment (c'est consigné), par exemple pour corriger une erreur à la main.</p>
+
+<h2>Jouer seul contre le bot</h2>
+<p>L'ordinateur peut jouer l'un ou l'autre camp, ou les deux (une partie à regarder). Avant le déploiement, appuyez sur
+<b>Le bot joue (Français)</b> ou <b>Le bot joue (Alliés)</b> dans la barre (ou utilisez <b>Waterloo 200 &gt; Bot</b>
+à tout moment). Prenez vous-même l'autre camp (ou Solitaire) en rejoignant la partie.</p>
+<p>Quand c'est au bot, la barre le dit et le bot joue son impulsion une étape à la fois, environ une étape par
+seconde, pour que vous puissiez la suivre sur la carte. Chaque étape est dans le journal du chat, commençant par « Bot
+(French) » ou « Bot (Allies) », avec sa raison : l'impulsion choisie, quels chefs il active et ce que chacun doit
+faire, chaque bataille et le résultat qu'il en attend. <b>Mettre le bot en pause</b> dans la barre l'arrête ;
+<b>Bot : une étape</b> le fait alors avancer d'une étape à la fois, et <b>Reprendre le bot</b> le laisse continuer.
+Le bot joue avec les mêmes règles que vous, à travers les mêmes vérifications.</p>
+<ul>
+<li><b>Le bot français attaque.</b> Il joue une action tactique chaque fois qu'une attaque ou une avance vaut le pas
+d'un chef, en visant d'abord les zones de victoire (La Haie Sainte, Château de Goumont, Papelotte, Mont St. Jean). Il
+masse des unités sur chaque objectif, amène ses batteries à côté et les révèle pour tirer, et active ses chefs à côté
+de la bataille pour que leurs étoiles comptent. Il joue le disque d'initiative pour des renforts tant qu'il a trois
+unités ou plus dans sa réserve, et se réorganise toujours à Rossomme.</li>
+<li><b>Le bot allié défend.</b> Il renforce les zones que les Français menacent le plus (d'abord les zones de
+victoire, le Chemin Creux et Mont St. Jean), retire les unités des combats qu'elles ne peuvent pas tenir, et lance sa
+cavalerie sur les unités françaises de son côté de la ligne, ou prises à découvert après une bataille, quand il peut
+nettement les battre. Sinon il passe. Les Prussiens attaquent dès leur arrivée, en visant Plancenoit. Une fois les
+Prussiens sur la carte et les Français vacillants (4 unités françaises éliminées), les Britanniques passent à
+l'attaque ; ils contre-attaquent aussi chaque fois que les Français tiennent plus de zones de victoire que les
+Alliés.</li>
+<li><b>Brouillard de guerre.</b> Le bot ne sait que ce que son camp peut voir : un bloc ennemi caché compte comme un
+bloc moyen (force 3) jusqu'à ce qu'il soit révélé.</li>
+<li><b>Hasard.</b> Chaque mouvement candidat reçoit une note avec une variation aléatoire d'environ un cinquième ; le
+bot choisit parmi ses trois meilleurs, pondérés par la note. À chaque impulsion, il tire aussi une attitude (audacieuse,
+ferme ou prudente) qui change à quel point un combat peut être serré pour qu'il l'accepte. Les Français attaquent à
++1 attendu ou mieux, les Prussiens à +1, les Britanniques à +2 ; audacieux un de moins, prudent un de plus.</li>
+<li><b>Le Chemin Creux.</b> Quand un bot joue et que les Français attaquent l'une des cinq zones du Chemin Creux,
+l'unité britannique de réserve est appelée automatiquement avant la confrontation (6.2.3.1.2) : pour le bot allié, et
+pour vous quand vous jouez les Britanniques contre le bot français (le bot livre ses batailles aussitôt, sans pause
+pour demander).</li>
+<li>Pendant la phase de réorganisation, si le bot se réorganise après vous, la barre propose <b>Ne pas réorganiser…</b>
+au lieu de <b>Fin du tour</b> ; le bot se réorganise alors et termine le tour.</li>
+</ul>
+
+<h2>Commencer une partie</h2>
+<ol>
+<li>Appuyez sur <b>Règles appliquées : déployer les armées</b> ou <b>Jeu libre : déployer les armées</b> dans la barre
+(ou ouvrez le menu <b>Waterloo 200</b> de la barre d'outils et choisissez <b>Déployer les armées au hasard (règle
+4.0)</b>). Les blocs français et britanniques vont sur les icônes de la carte de leur couleur de corps et de leur type,
+un par icône (la cavalerie de Brunswick et l'une des deux infanteries de Brunswick dans la zone 13) ; le reste va dans
+les réserves. Les Prussiens attendent dans la bande à côté du plateau, une pile par corps sous le tour où il arrive
+(IVe corps et Blücher au tour 3, IIe corps au 4, Ier corps au 5), et arrivent d'eux-mêmes au début de ces tours.</li>
+<li>Pour un déploiement libre (règle optionnelle 1.0), placez plutôt les blocs à la main : votre armée est votre
+<b>main</b>, le long du bas de la fenêtre de la carte. Glissez chaque bloc de là vers le plateau.</li>
+<li>Choisissez les éventuelles <b>Règles optionnelles</b> dans le menu.</li>
+</ol>
+
+<h2>Déplacer un bloc : lieux éclairés et panneaux</h2>
+<p>Cliquez sur un de vos blocs et les zones qu'il peut atteindre maintenant s'éclairent. Cliquez sur l'une d'elles
+pour y déplacer le bloc, ou glissez-le. Pendant le glissement, un panneau d'interdiction suit le pointeur au-dessus
+d'un lieu où il ne peut pas aller (avec les règles appliquées, un tel dépôt est annulé, avec la raison). Panneaux sur
+une zone éclairée :</p>
+<ul>
+<li><b>Stop</b> (octogone rouge, main blanche) : il y entre au contact d'unités ennemies et doit s'arrêter (3.8).</li>
+<li><b>Pas de bataille</b> (disque bleu barré) : de là, il ne pourrait prendre part à aucune bataille pendant cette
+impulsion.</li>
+<li><b>Pas d'activation</b> (disque ambre, un fer à cheval barré) : il ne pourrait pas y être activé : une artillerie
+sans point de mouvement restant pour se révéler (3.10.1), ou un chef là où se trouvent des unités ennemies
+(3.9.1).</li>
+</ul>
+<p>Le déploiement depuis votre main fonctionne de la même façon : les lieux éclairés sont les icônes libres de la
+couleur et du type du bloc.</p>
+
+<h2>Le survol, les boutons de la carte et l'accessibilité</h2>
+<p>Posez le pointeur sur un bloc ou un cube pour le voir en plus grand, ou sur le badge numéroté d'une zone (ou son cube
+de contrôle) pour le panneau de la zone ; maintenez Maj pour voir le panneau de n'importe quelle zone. Rien ne
+s'ouvre pendant que vous déplacez un bloc. Les boutons le long du bord droit de la carte zooment, montrent tout le
+plateau, enregistrent une image, ajoutent une ligne #comment au journal et ouvrent la fenêtre d'accueil. Menu
+Waterloo 200, <b>Accessibilité</b> : couleurs adaptées aux daltoniens et bruits des pièces en bois. Le portrait du
+commandant au bout du bord gauche du plateau est grisé pour le camp sans le disque d'initiative.</p>
+
+<h2>Jouer une impulsion</h2>
+<p>Dans le menu, le camp qui joue choisit <b>Action tactique</b>, <b>Action stratégique : déplacer des unités</b>,
+<b>Action stratégique : appeler des renforts</b> ou <b>Passer</b>. Le module sait à qui est l'impulsion.</p>
+<ul>
+<li><b>Action tactique :</b> déplacez chaque chef tactique que vous activez (jusqu'à 3 PM, Britanniques 4), puis
+révélez-le avec <kbd>Ctrl+V</kbd>. Déplacez ensuite les unités de son corps dans sa portée tactique (avec le bonus de
+mouvement). Révélez l'artillerie avec <kbd>Ctrl+V</kbd> pour l'activer et tirer dans une zone adjacente.</li>
+<li><b>Les mouvements</b> sont vérifiés pour les points de mouvement (terrain, engagement et désengagement, bonus de
+mouvement), les lignes de communication, la portée tactique, les zones noires, le nombre d'unités et de nouveaux
+engagements que l'impulsion permet, et les mouvements après une bataille. Les unités prennent le contrôle des zones
+vides qu'elles traversent ; un cube coloré près du cercle d'une zone montre un changement de contrôle, et un anneau
+jaune marque une zone contestée.</li>
+<li><b>Résoudre une bataille...</b> choisit la zone et l'artillerie engagée depuis les zones adjacentes, révèle chaque
+unité présente (la confrontation) et écrit tout le calcul dans le journal : feu offensif, feu défensif, résultat
+final, les pertes de chaque camp et leur répartition (l'unité la plus forte d'abord ; les points blancs et rouges et
+le cœur absorbent des pertes). Les pertes sont appliquées, l'artillerie engagée est réduite, et les défenseurs sont de
+nouveau cachés.</li>
+<li>Avant la confrontation d'une attaque française sur une zone du Chemin Creux, les Britanniques peuvent utiliser
+<b>Chemin Creux : ajouter une unité britannique de réserve</b>.</li>
+<li><b>Fin de l'impulsion</b> mène la phase de désactivation : les chefs tactiques activés perdent un pas (pas au
+niveau du cœur) et sont cachés, l'artillerie activée est cachée, et une action stratégique passe le disque
+d'initiative. Elle vérifie aussi l'empilement et que chaque nouvel engagement a été combattu.</li>
+</ul>
+
+<h2>La fin d'un tour</h2>
+<p>Après deux passes consécutives vient la phase de réorganisation. Amenez un chef stratégique dans la zone de son
+quartier général si nécessaire (Napoléon : Rossomme ; Wellington : Mont St. Jean ; Blücher : Bois de Paris), puis
+choisissez <b>Réorganiser une faction</b> : il est activé, rétablit des chefs tactiques jusqu'à sa valeur stratégique
+(les plus réduits d'abord) et tire des renforts au hasard. Placez chacun sur une icône correspondante dans une zone
+que vous contrôlez ; ceux qui restent dans la case « pas encore déployés » retournent à la réserve à la fin de
+l'impulsion ou du tour. Puis <b>Fin du tour</b>. Le module avance le marqueur de tour et fait arriver les
+Prussiens.</p>
+
+<h2>Commandes des blocs</h2>
+<table>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Révéler ou cacher (active un chef ou une artillerie pendant son impulsion)</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Perdre un pas : le bloc tourne d'un quart de tour dans le sens antihoraire ; à son dernier pas il est éliminé</td></tr>
+<tr><td><kbd>Ctrl+T</kbd></td><td>Regagner un pas</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Éliminer : face visible sur la piste de moral de son camp (les Prussiens dans la case des Prussiens éliminés)</td></tr>
+<tr><td><kbd>Ctrl+P</kbd></td><td>Remettre dans la réserve</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Retourner le disque d'initiative</td></tr>
+</table>
+
+<h2>Victoire</h2>
+<p>Le module annonce la mort subite (Wellington ou Napoléon tué, dix unités britanniques ou dix françaises éliminées,
+ou un camp tenant les sept zones de victoire) et, après le tour 5, la victoire marginale.</p>
+
+<h2>Rapports</h2>
+<p><b>Rapport de situation</b> montre le tour, l'impulsion, le disque d'initiative, le moral et les zones de victoire ;
+<b>Unités isolées de mon camp</b> liste vos unités sans ligne de communication. Vous seul les voyez. <b>Fixer le
+contrôle d'une zone</b> corrige le contrôle à la main. Chaque commande s'inscrit dans le chat, de sorte qu'un journal
+enregistré (.vlog) rejoue toute la partie.</p>
+
+<h2>Les journaux de partie et le chat</h2>
+<p>Chaque partie est enregistrée sans le demander : chacune a son dossier dans <b>Documents/Vassal Module
+Logs/Waterloo 200</b>, nommé d'après les joueurs et le jour (W200-MarkVsNick-26120301), avec le journal Vassal dedans
+(ouvrez-le avec <b>Fichier &gt; Charger une partie</b> pour parcourir la partie pas à pas) et le chat à côté. Le
+journal s'enregistre au fil de la partie. <b>Préférences &gt; Waterloo 200</b> le désactive ou choisit un autre
+dossier.</p>
+<p>Chaque ligne de chat que vous tapez porte la position de la partie à sa fin, en petit et en gris : <b>[t2.1.57]</b>
+est le tour 2, la phase d'impulsion (0 déploiement, 1 impulsion, 2 combat, 3 réorganisation, 4 la fin) et l'étape 57
+du journal.</p>
+<p>Le chat se place où vous voulez. Les deux petits boutons de son en-tête choisissent l'endroit (&#8644;) ou le
+mettent dans sa propre fenêtre (&#10697; ; &#8690; le ramène) : sous la carte, dans une colonne à droite ou à gauche,
+dans sa propre fenêtre, ou seulement la ligne de saisie, avec les nouvelles lignes comptées sur l'en-tête. Aussi dans
+Préférences &gt; Waterloo 200. Gardé sur cet ordinateur.</p>
+
+<h2>Faire une vidéo d'une partie</h2>
+<p><b>Waterloo 200 &gt; Faire une vidéo d'une partie...</b> fait une vidéo à partir du journal d'une partie : celle-ci
+(enregistrée d'abord) ou toute autre de votre choix. Choisissez sa taille (1440p, la meilleure pour YouTube, ou
+1080p) et son rythme : chaque ligne tenue assez longtemps pour être lue, vif (aucune étape tenue plus d'une seconde et
+demie) ou rapide (la partie d'un coup d'œil). La vidéo s'ouvre sur le titre de la bataille, qui a joué et quand ; puis
+tout le plateau après chaque étape, les lignes de l'étape dans une bande en dessous, les deux armées visibles ; puis
+le résultat et le générique. Les lignes de la partie sont aussi dans la vidéo en sous-titres. Elle se fait en
+arrière-plan, vous pouvez donc continuer à jouer ; une petite fenêtre montre où elle en est et peut l'arrêter. La
+vidéo est enregistrée à côté du journal, sous « &lt;nom du journal&gt; film.mp4 ».</p>
+<p>Les vidéos sont faites avec <b>ffmpeg</b>, un programme gratuit. S'il n'est pas sur votre ordinateur, le module dit
+comment l'obtenir (sur Mac : installez Homebrew depuis brew.sh, puis tapez <code>brew install ffmpeg</code> dans le
+Terminal) et vous laisse lui montrer où se trouve ffmpeg.</p>
+
+<h2>Règles optionnelles</h2>
+<p>La charge de cavalerie (2.0), les langues (6.0), l'attaque combinée (8.0), le moral avec démoralisation (9.0) et les
+arrivées prussiennes variables (10.0) sont calculés par le module quand ils sont choisis. Le déploiement libre, la
+reconnaissance, l'impétuosité, la grande batterie et la retraite se jouent à la main.</p>
+
+<h2>Vues</h2>
+<p>Dans <b>Waterloo 200 &gt; Vue</b> (et dans les Préférences, onglet Waterloo 200), chaque joueur choisit comment il
+voit la carte principale, et peut en changer à tout moment pendant une partie :</p>
+<ul>
+<li><b>À plat</b> : la carte Vassal ordinaire, vue d'en haut.</li>
+<li><b>Debout, perspective</b> : le plateau incliné en s'éloignant de vous, comme vu d'une chaise au bord sud de la
+table, avec les blocs debout dessus comme de vrais blocs de 16 x 16 x 8 mm, autocollant vers vous, et les cubes de
+contrôle en cubes ; le côté éloigné du plateau et ses blocs sont plus petits.</li>
+<li><b>Debout, isométrique</b> : le plateau incliné de la même façon, sans perspective : chaque bloc a la même taille
+où qu'il soit.</li>
+<li><b>Depuis le camp que je joue / Depuis le côté français / Depuis le côté allié</b> : de quel côté de la table vous
+êtes assis. Depuis le côté allié, le plateau est tourné d'un demi-tour, bord nord vers vous, dans chaque vue. Au
+départ, le plateau est vu depuis le camp que vous jouez (un joueur en solitaire le voit du côté français). Les noms
+imprimés sur le plateau se lisent alors à l'envers, comme à une vraie table ; les blocs et les marqueurs restent à
+l'endroit.</li>
+<li><b>Monter / Baisser la caméra</b> : dans une vue debout, de quelle hauteur au-dessus de la table vous regardez (22
+à 80 degrés ; 45 au départ). <b>Alt + molette</b> (Option + molette sur Mac) fait de même au-dessus de la carte.</li>
+<li><b>Informations sur la zone au survol de la souris</b> : pointez une zone pour voir, dans un panneau dans le coin haut de la
+carte opposé au pointeur, son terrain et son coût en PM, son bonus de terrain, sa limite d'empilement, si c'est une
+zone de victoire, du Chemin Creux ou de quartier général, qui la contrôle et si elle est contestée, combien d'unités
+de chaque camp s'y trouvent, ce que signifient ses icônes de carte et quelles zones elle touche.</li>
+</ul>
+<p>Les blocs se tiennent côte à côte dans leur zone, jamais empilés : le module met chacun à une place libre de la zone
+(les blocs du détenteur ensemble, ceux de l'attaquant ensemble), et un bloc que vous déposez va à la place libre la
+plus proche de l'endroit du dépôt.</p>
+<p>Les blocs éliminés sont couchés, face visible, sur les pistes de moral ; dans les vues debout ils reposent sur le
+plateau incliné. Le cube jaune sur la piste des tours marque le tour.</p>
+<p>Les vues ne changent que le dessin, jamais la partie : dans une vue debout, vous cliquez, glissez et déposez les blocs
+comme d'habitude (un clic sur un bloc debout trouve ce bloc). Chaque pièce a un contour sombre le long de ses
+bords.</p>
+<p><b>Zoom</b> : Ctrl + molette (Cmd ou Ctrl + molette sur Mac), ou la même touche avec un défilement à deux doigts sur
+un pavé tactile, zoome en douceur autour du pointeur, dans chaque vue ; la molette ou le défilement seuls déplacent la
+carte. Les boutons + et - zooment par paliers. La carte reste à sa place à l'écran quand la barre au-dessus change
+d'une étape à l'autre ; vous seul la déplacez.</p>
+
+<h2>Le pointeur</h2>
+<p>Pour montrer quelque chose aux autres joueurs, <b>Alt + clic</b> (Option + clic sur Mac) n'importe où sur la carte ou
+la fenêtre principale : votre pointeur est allumé. Les autres voient une main avec votre nom suivre votre souris, au
+même endroit du plateau quels que soient leur zoom, leur vue ou leur côté de la table ; vous la voyez aussi.
+Maintenez <b>Alt</b> (Option) pour la faire clignoter. Un nouvel Alt + clic, ou n'importe quel clic simple, l'éteint.
+La main part de votre propre bord du plateau tel que chaque écran le montre (les Français du sud, les Alliés du nord),
+soulignée à la couleur de votre camp. Le pointeur en direct n'est jamais consigné ; chaque clignotement l'est, et en
+parcourant un journal on voit les clignotements d'une partie par e-mail (aucun autre joueur connecté) et on cache ceux
+d'une partie en direct (Préférences, onglet Waterloo 200, pour tous les montrer ou les cacher).</p>
+
+<h2>Votre main, les réserves et la bande à côté du plateau</h2>
+<p>Tout est sur la carte principale. Les blocs que votre camp doit encore placer, votre armée avant le déploiement et
+les renforts que vous tirez, forment votre <b>main</b> : une bande le long du bas de la fenêtre de la carte, les blocs
+face visible et corps par corps. Glissez un bloc de là vers le plateau. Chaque joueur ne voit que la main de son camp
+(le joueur français la française, le joueur allié ou britannique la britannique) ; en solitaire, on voit la main du
+camp qui doit agir.</p>
+<p>Une bande étroite sur le bord droit du plateau contient les trois réserves (sacs de tirage), les Prussiens qui
+arrivent (une pile par corps, montrée par son bloc du dessus avec le nombre dedans) et les pertes prussiennes,
+gardées sous une icône de croix de fer avec le nombre perdu : survolez-la pour les voir. Les pertes prussiennes ne
+comptent pas pour le moral ; le moral compte les blocs britanniques et français sur leurs pistes de moral.</p>
+<p>Le disque d'initiative se trouve dans l'emplacement au bout de la piste des tours du côté de son détenteur : près de
+la piste de moral britannique pour les Alliés, près de la française pour les Français ; le module le déplace quand il
+change de mains. Dans les vues debout, il est dessiné comme un disque en bois.</p>
+<p>Un bloc dans une réserve est caché à tous, son propriétaire compris, de sorte qu'en tirer un à l'aveugle ne montre
+rien tant qu'il n'a pas été déposé ; un tirage annulé ne révèle rien. Hors de la réserve, le bloc est caché à
+l'ennemi et vu par son propriétaire comme d'habitude.</p>
+
+<h2>La carte</h2>
+<p>Les zones de la carte vont de 1 à 117, sans zones 98 et 99. Deux zones portent le numéro « 104 » : Plancenoit et le
+Bois de Chantelet ; le module les nomme ainsi.</p>
+</body></html>

@@ -61,6 +61,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     DiscordStatus.start();
     RuleBooks.install();
     About.install();
+    HelpPage.install();
     // every game logged, its chat indexed and saved beside it (C&C UE standard; Mark, 3 Dec 2026)
     vmcore.GameLogs.install(new vmcore.GameLogs.Setup("Waterloo 200", "W200", View.TAB, Engine::position, Engine::players));
     vmcore.FilmMaker.install("W200", Engine::filmWords);

@@ -1,3 +1,7 @@
+v0.21.0
+- Help > How to use this module opens in your Vassal language (Danish, Dutch, French, German, Italian, Japanese,
+  Korean, Polish, Spanish, Chinese). Each translation links to the English page, the original, and the English page
+  lists the translations.
 v0.20.0
 - The dialogs (Resolve a Battle, Chemin Creux, Reorganization, Set an Area's control, Optional rules), the messages
   only you see (the situation report, isolated units, "Not allowed" and the like) and the Bot menu and its prompt
