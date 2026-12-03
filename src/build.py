@@ -522,9 +522,40 @@ print(f'rule books: {len(books)} carried' + ('' if books else ' (none: build wit
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 # the wooden-piece sounds (made by src/sounds.py, kept in assets/sounds so deliver.sh saves them in the delivery folder too)
 shutil.copytree(os.path.join(ROOT, 'assets', 'sounds'), os.path.join(WORK, 'sounds'))
-idx = os.path.join(WORK, 'help', 'index.html')
-html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
-open(idx, 'w', encoding='utf-8').write(html)
+# the Help page, in English (help/index.html) and translated (help/<lang>/index.html; help/README.md). A translation
+# with a different number of sections than the English has fallen behind it: said here, not failed (the English page
+# is linked from every translation)
+_sections = lambda h: len(re.findall(r'<h2[ >]', h))
+for _root, _, _files in os.walk(os.path.join(WORK, 'help')):
+    for _f in _files:
+        if not _f.endswith('.html'):
+            continue
+        _p = os.path.join(_root, _f)
+        html = open(_p, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
+        open(_p, 'w', encoding='utf-8').write(html)
+_en = _sections(open(os.path.join(WORK, 'help', 'index.html'), encoding='utf-8').read())
+_behind = []
+for _l in sorted(os.listdir(os.path.join(WORK, 'help'))):
+    _p = os.path.join(WORK, 'help', _l, 'index.html')
+    if os.path.exists(_p) and _sections(open(_p, encoding='utf-8').read()) != _en:
+        _behind.append(_l)
+print('help pages: English' + ''.join(', ' + l for l in sorted(os.listdir(os.path.join(WORK, 'help')))
+                                       if os.path.isdir(os.path.join(WORK, 'help', l)))
+      + (f'; behind the English (sections differ): {", ".join(_behind)}' if _behind else ''))
+# The Help zip is made here, not by core's V.pack(): the pages are in folders (one per language), and Vassal 3.8.0
+# unpacks a file in a folder only when the zip has the folder's own entry first (3.8.4 makes the folder itself)
+import zipfile  # noqa: E402
+if os.path.exists(os.path.join(WORK, 'help', 'README.md')):
+    os.remove(os.path.join(WORK, 'help', 'README.md'))   # notes for the module's makers, not a page
+_hz = os.path.join(WORK, *V.help_archive_name('How to use this module').split('/'))
+_pages = sorted(os.walk(os.path.join(WORK, 'help')))
+with zipfile.ZipFile(_hz, 'w', zipfile.ZIP_DEFLATED) as _z:
+    for _root, _dirs, _files in _pages:
+        _rel = os.path.relpath(_root, os.path.join(WORK, 'help')).replace(os.sep, '/')
+        if _rel != '.':
+            _z.writestr(_rel + '/', '')
+        for _f in sorted(_files):
+            _z.write(os.path.join(_root, _f), _f if _rel == '.' else _rel + '/' + _f)
 # the Help pages: core's V.pack() zips them where Vassal's Browser Help File reads them (core 352bf15)
 for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
     p = os.path.join(ROOT, 'module', f)

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><title>@NAME@: sådan bruger du dette modul</title>
+<style>body{font-family:sans-serif;max-width:46em;margin:1em auto;line-height:1.45;overflow-wrap:break-word}td{vertical-align:top;padding:2px 8px 2px 0}kbd{border:1px solid #888;border-radius:3px;padding:0 4px}</style>
+</head><body>
+<h1>@NAME@ <small>v@VERSION@</small></h1>
+<p><small>Oversættelse af den engelske side, som er originalen: <a href="../index.html">English</a>. Hvor de er
+forskellige, gælder den engelske.</small></p>
+<p>Waterloo 200 (Vento Nuovo Games), slaget den 18. juni 1815, for to eller tre spillere eller solo. Dette modul følger
+regelhæftet fra anden udgave (2021). Det kender reglerne: det opstiller hærene, kører impulser og ture, kontrollerer
+hvert træk, regner hvert slag ud, holder styr på kontrollen over områderne, bringer preusserne ind og holder øje med
+sejren. Når noget bryder en regel, siger det det i chatloggen med en linje <b>Rules check</b> med regelnummeret og
+lader det stå: spillerne kan aftale en undtagelse, og loggen gemmer det.</p>
+
+<h2>Regelhæftet og spilhjælpen</h2>
+<p><b>Hjælp &gt; Regler</b> åbner forlagets regelhæfte (anden udgave, 2021) og spilhjælpen i din computers
+PDF-læser, hvor du kan søge, zoome og udskrive. Hvert hæfte, modulet har med, står på listen med sit sprog, dem på dit
+Vassal-sprog først; originalen er der altid også. Knappen Player Aids på værktøjslinjen viser spilhjælpens to sider
+inde i Vassal.</p>
+
+<h2>Sider</h2>
+<p>Vælg <b>Franskmændene</b>, <b>De allierede</b> (briter og preussere sammen) eller, med tre spillere,
+<b>Briterne</b> og <b>Preusserne</b>. <b>Solitaire</b> ser og flytter alt. Blokkene er skjulte: du ser dine egne (med
+en mørk ramme og et mørkt hjørne, mens de er skjulte) og kun bagsiden af fjendens. Kun den side, der ejer en blok, kan
+flytte den eller bruge dens kommandoer.</p>
+
+<h2>Ny i spillet? Hvad nu? og vejledningen</h2>
+<p><b>Waterloo 200 &gt; Vejledning</b> spiller en første tur med dig, trin for trin, fra et nyt spil (tag siden
+Solitaire): opstillingen, en fransk taktisk handling med d'Erlon og et slag om Papelotte, deaktiveringen, to pas,
+reorganiseringen med en placeret forstærkning og turens slutning. Hvert trin forklarer, hvad der sker, efter hvilken
+regel, og hvordan du selv gør det; tryk på <b>Udfør dette trin</b>, og hold øje med kortet og chatloggen.</p>
+<p><b>Waterloo 200 &gt; Hvad nu?</b> fortæller dig når som helst, hvad spillerne gør nu: hvis impuls det er og hvilke
+valg der er, hvilken fase af en handling du er i og hvad den tillader (med den strategiske værdi og grænserne for slag
+regnet ud), slag der stadig mangler, og hvem der reorganiserer næste gang. Efter hver handling fra menuen Waterloo 200
+siger en linje "Næste:" i chatten det samme; kun du ser den, og den kan slås fra under Visning eller i
+indstillingerne.</p>
+
+<h2>Regler håndhævet eller frit spil</h2>
+<p>En bjælke øverst på kortet siger altid, hvis tur det er, og hvad der skal gøres nu, med en knap for hvert valg,
+reglerne tillader i det øjeblik, og ingen andre. Når et spil starter, vælger du <b>Regler håndhævet</b> eller <b>Frit
+spil</b>:</p>
+<ul>
+<li><b>Regler håndhævet</b>: kun lovlige handlinger er tilladt. En handling, der bryder en regel, fra en knap, menuen
+Waterloo 200, en bloks egen kommando eller en blok trukket med hånden, tages straks tilbage og sendes ikke; bjælken
+siger hvorfor, med regelnummeret. Du kan stadig trække blokke med hånden: et lovligt træk bliver stående, et ulovligt
+går tilbage.</li>
+<li><b>Frit spil</b>: hver handling bliver stående; enhver brudt regel skrives i chatloggen som en linje "Rules
+check".</li>
+</ul>
+<p><b>Hjælp til begyndere</b>: under prompten forklarer bjælken det trin, du er ved, i tre dele: hvad det betyder, hvad
+du skal gøre nu på dette kort (de ledere, du kan aktivere, og hvor de står, de enheder, der kan flytte, de slag, der
+mangler), og hvorfor det betyder noget, med regelnumrene. <b>Mindre hjælp</b> på bjælken skjuler den, <b>Mere
+hjælp</b> henter den tilbage (også i indstillingerne, fanen Waterloo 200).</p>
+<p>Den side, der ikke trækker, ser hvad den venter på og får ingen knapper. I <b>Solitaire</b> spiller du begge sider,
+og bjælken følger den side, der skal trække. <b>Skift til frit spil...</b> i bjælken forlader de håndhævede regler når
+som helst (det logges), for eksempel for at rette en fejl med hånden.</p>
+
+<h2>Spil alene mod botten</h2>
+<p>Computeren kan spille den ene eller den anden side, eller begge (et spil at se på). Før opstillingen trykker du på
+<b>Botten spiller (Franskmændene)</b> eller <b>Botten spiller (De allierede)</b> i bjælken (eller brug <b>Waterloo 200
+&gt; Bot</b> når som helst). Tag selv den anden side (eller Solitaire), når du går ind i spillet.</p>
+<p>Når det er bottens tur, siger bjælken det, og botten spiller sin impuls et trin ad gangen, omkring et trin i
+sekundet, så du kan følge den på kortet. Hvert trin står i chatloggen og begynder med "Bot (French)" eller "Bot
+(Allies)", med sin begrundelse: den valgte impuls, hvilke ledere den aktiverer og hvad hver skal gøre, hvert slag og det
+resultat, den venter. <b>Sæt botten på pause</b> i bjælken standser den; <b>Bot: ét skridt</b> flytter den så et
+skridt ad gangen, og <b>Genoptag botten</b> lader den spille videre. Botten spiller efter de samme regler som dig,
+gennem de samme kontroller.</p>
+<ul>
+<li><b>Den franske bot angriber.</b> Den spiller en taktisk handling, når et angreb eller en fremrykning er en leders
+trin værd, og sigter først mod sejrsområderne (La Haie Sainte, Château de Goumont, Papelotte, Mont St. Jean). Den
+samler enheder på hvert mål, flytter sine batterier ved siden af og afslører dem for at skyde, og aktiverer sine ledere
+ved siden af slaget, så deres stjerner tæller. Den spiller initiativskiven for forstærkninger, så længe den har tre
+eller flere enheder i sin reserve, og reorganiserer altid ved Rossomme.</li>
+<li><b>Den allierede bot forsvarer.</b> Den styrker de områder, franskmændene truer mest (først sejrsområderne, Chemin
+Creux og Mont St. Jean), trækker enheder ud af kampe, de ikke kan holde, og kaster sit kavaleri mod franske enheder
+på sin side af linjen, eller fanget i åbent terræn efter et slag, når den klart kan slå dem. Ellers melder den pas.
+Preusserne angriber, fra de ankommer, med Plancenoit som mål. Når preusserne er på kortet og franskmændene vakler (4
+franske enheder elimineret), går briterne til angreb; de går også til modangreb, når franskmændene holder flere
+sejrsområder end de allierede.</li>
+<li><b>Krigens tåge.</b> Botten ved kun, hvad dens side må se: en skjult fjendtlig blok tæller som en gennemsnitlig blok
+(styrke 3), indtil den er afsløret.</li>
+<li><b>Tilfældighed.</b> Hvert muligt træk får en score med et tilfældigt udsving på omkring en femtedel; botten
+vælger blandt sine tre bedste, vægtet efter score. Hver impuls slår den også en holdning (dristig, rolig eller
+forsigtig), der ændrer, hvor tæt en kamp den vil tage. Franskmændene angriber ved et forventet +1 eller bedre,
+preusserne +1, briterne +2; dristig én mindre, forsigtig én mere.</li>
+<li><b>Chemin Creux.</b> Når en bot spiller og franskmændene angriber et af de fem områder ved Chemin Creux, kaldes den
+britiske reserveenhed automatisk ind før afsløringen (6.2.3.1.2): for den allierede bot, og for dig, når du spiller
+briterne mod den franske bot (botten udkæmper sine slag med det samme, uden pause for at spørge).</li>
+<li>Hvis botten i reorganiseringsfasen reorganiserer efter dig, tilbyder bjælken <b>Reorganiser ikke</b> i stedet for
+<b>Afslut turen</b>; botten reorganiserer så og afslutter turen.</li>
+</ul>
+
+<h2>Start et spil</h2>
+<ol>
+<li>Tryk på <b>Regler håndhævet: opstil hærene</b> eller <b>Frit spil: opstil hærene</b> i bjælken (eller åbn menuen
+<b>Waterloo 200</b> på værktøjslinjen og vælg <b>Opstil hærene tilfældigt (regel 4.0)</b>). Franske og britiske blokke
+kommer på kortets ikoner med deres korpsfarve og type, én pr. ikon (Braunschweig-kavaleriet og et af de to
+Braunschweig-infanterier til område 13); resten går i reserverne. Preusserne venter i strimlen ved siden af brættet,
+en stak for hvert korps under den tur, det ankommer (IV korps og Blücher i tur 3, II korps i 4, I korps i 5), og
+ankommer af sig selv i starten af de ture.</li>
+<li>Ved fri opstilling (valgfri regel 1.0) placerer du i stedet blokkene med hånden: din hær er din <b>hånd</b>, langs
+bunden af kortvinduet. Træk hver blok derfra ind på brættet.</li>
+<li>Vælg de <b>Valgfrie regler</b>, du vil, i menuen.</li>
+</ol>
+
+<h2>Flyt en blok: oplyste steder og skilte</h2>
+<p>Klik på en af dine blokke, og de områder, den kan nå nu, lyser op. Klik på et af dem for at flytte blokken dertil,
+eller træk den. Mens du trækker, følger et forbudsskilt markøren over et sted, den ikke må komme hen (med håndhævede
+regler sættes sådan et slip tilbage, med begrundelsen). Skilte på et oplyst område:</p>
+<ul>
+<li><b>Stop</b> (rød ottekant, hvid hånd): den kommer i kontakt med fjendtlige enheder der og skal standse (3.8).</li>
+<li><b>Intet slag</b> (blå skive med en streg): derfra kunne den ikke deltage i noget slag i denne impuls.</li>
+<li><b>Ingen aktivering</b> (ravfarvet skive, en overstreget hestesko): den kunne ikke aktiveres der: artilleri uden
+bevægelsespoint tilbage til at blive afsløret (3.10.1), eller en leder hvor der står fjendtlige enheder (3.9.1).</li>
+</ul>
+<p>Opstilling fra din hånd virker på samme måde: de oplyste steder er de frie ikoner med blokkens farve og type.</p>
+
+<h2>Musen over, kortets knapper og tilgængelighed</h2>
+<p>Hold markøren over en blok eller en terning for at se den større, eller over et områdes nummererede mærke (eller dets
+kontrolterning) for områdets panel; hold Skift nede for at se ethvert områdes panel. Intet åbner, mens du flytter en
+blok. Knapperne langs kortets højre kant zoomer ind og ud, viser hele brættet, gemmer et billede, tilføjer en linje
+#comment til loggen og åbner velkomstvinduet. Menuen Waterloo 200, <b>Tilgængelighed</b>: farver til farveblinde og
+lydene fra træbrikkerne. Portrættet af øverstbefalende for enden af brættets venstre kant er gråt for den side, der
+ikke har initiativskiven.</p>
+
+<h2>Spil en impuls</h2>
+<p>I menuen vælger den side, der skal spille, <b>Taktisk handling</b>, <b>Strategisk handling: flyt enheder</b>,
+<b>Strategisk handling: tilkald forstærkninger</b> eller <b>Pas</b>. Modulet ved, hvis impuls det er.</p>
+<ul>
+<li><b>Taktisk handling:</b> flyt hver taktisk leder, du aktiverer (op til 3 BP, briterne 4), og afslør ham så med
+<kbd>Ctrl+V</kbd>. Flyt derefter enheder fra hans korps inden for hans taktiske rækkevidde (med bevægelsesbonus).
+Afslør artilleri med <kbd>Ctrl+V</kbd> for at aktivere det til at skyde ind i et tilstødende område.</li>
+<li><b>Træk</b> kontrolleres for bevægelsespoint (terræn, at gå i og ud af kamp, bevægelsesbonus),
+forbindelseslinjer, taktisk rækkevidde, sorte områder, antallet af enheder og nye kampe, impulsen tillader, og træk
+efter et slag. Enheder tager kontrol over de tomme områder, de passerer; en farvet terning ved et områdes cirkel viser
+et kontrolskifte, og en gul ring markerer et omstridt område.</li>
+<li><b>Afgør et slag...</b> vælger området og det indsatte artilleri fra tilstødende områder, afslører hver enhed der
+(afsløringen) og skriver hele udregningen i loggen: angrebsild, forsvarsild, slutresultat, de træffere hver side får og
+hvordan de fordeles (den stærkeste enhed først; hvide og røde prikker og hjertet opsuger træffere). Tabene udføres,
+indsat artilleri reduceres, og forsvarerne skjules igen.</li>
+<li>Før afsløringen ved et fransk angreb på et område ved Chemin Creux kan briterne bruge <b>Chemin Creux: tilføj en
+britisk reserveenhed</b>.</li>
+<li><b>Afslut impulsen</b> kører deaktiveringsfasen: aktiverede taktiske ledere mister et trin (ikke på hjerteniveau) og
+skjules, aktiveret artilleri skjules, og en strategisk handling giver initiativskiven videre. Den kontrollerer også
+stablingen, og at hver ny kamp er udkæmpet.</li>
+</ul>
+
+<h2>Slutningen af en tur</h2>
+<p>Efter to pas i træk kommer reorganiseringsfasen. Flyt om nødvendigt en strategisk leder til området med hans
+hovedkvarter (Napoleon: Rossomme; Wellington: Mont St. Jean; Blücher: Bois de Paris), og vælg så <b>Reorganiser en
+fraktion</b>: han aktiveres, genopretter taktiske ledere op til sin strategiske værdi (de mest reducerede først) og
+trækker forstærkninger tilfældigt. Placer hver på et passende ikon i et område, du kontrollerer; dem, der bliver i
+feltet "endnu ikke opstillet", går tilbage til reserven, når impulsen eller turen slutter. Derefter <b>Afslut
+turen</b>. Modulet flytter turmarkøren og bringer preusserne ind.</p>
+
+<h2>Blokkenes kommandoer</h2>
+<table>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Afslør eller skjul (aktiverer en leder eller et artilleri i dets impuls)</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Mist et trin: blokken drejer en kvart omgang mod uret; på sit sidste trin elimineres den</td></tr>
+<tr><td><kbd>Ctrl+T</kbd></td><td>Genvind et trin</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Eliminer: med forsiden op på sin sides moralspor (preussere til feltet for eliminerede preussere)</td></tr>
+<tr><td><kbd>Ctrl+P</kbd></td><td>Tilbage til reserven</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Vend initiativskiven</td></tr>
+</table>
+
+<h2>Sejr</h2>
+<p>Modulet melder pludselig død (Wellington eller Napoleon dræbt, ti britiske eller ti franske enheder elimineret, eller
+en side der holder alle syv sejrsområder) og, efter tur 5, den knappe sejr.</p>
+
+<h2>Rapporter</h2>
+<p><b>Situationsrapport</b> viser turen, impulsen, initiativskiven, moralen og sejrsområderne; <b>Isolerede enheder på
+min side</b> viser dine enheder uden forbindelseslinje. Kun du ser dem. <b>Sæt kontrollen over et område</b> retter
+kontrollen med hånden. Hver kommando melder sig i chatten, så en gemt log (.vlog) afspiller hele spillet.</p>
+
+<h2>Spillogs og chatten</h2>
+<p>Hvert spil logges uden at spørge: hvert spil får sin egen mappe i <b>Documents/Vassal Module Logs/Waterloo 200</b>,
+navngivet efter spillerne og dagen (W200-MarkVsNick-26120301), med Vassal-loggen indeni (åbn den med <b>Filer &gt;
+Indlæs spil...</b> for at gå spillet igennem trin for trin) og chatten ved siden af. Loggen gemmes, mens spillet går.
+<b>Indstillinger &gt; Waterloo 200</b> slår det fra eller vælger en anden mappe.</p>
+<p>Hver chatlinje, du skriver, bærer spillets stilling i slutningen, lille og grå: <b>[t2.1.57]</b> er tur 2,
+impulsfasen (0 opstilling, 1 impuls, 2 kamp, 3 reorganisering, 4 slutningen) og trin 57 i loggen.</p>
+<p>Chatten står, hvor du vil. De to små knapper i dens overskrift vælger stedet (&#8644;) eller lægger den i sit eget
+vindue (&#10697;; &#8690; henter den tilbage): under kortet, i en kolonne til højre eller venstre, i sit eget vindue
+eller kun skrivelinjen, med nye linjer talt i overskriften. Også i Indstillinger &gt; Waterloo 200. Gemmes på denne
+computer.</p>
+
+<h2>Lav en video af et spil</h2>
+<p><b>Waterloo 200 &gt; Lav en video af et spil...</b> laver en video ud fra et spils log: dette spil (gemt først)
+eller et andet, du vælger. Vælg størrelse (1440p, bedst til YouTube, eller 1080p) og tempo: hver linje vist længe nok
+til at læse, rask (intet trin længere end halvandet sekund) eller hurtig (spillet med et blik). Videoen begynder med
+slagets titel, hvem der spillede og hvornår; så hele brættet efter hvert trin, med trinnets linjer i en strimmel
+nedenunder og begge hære synlige; så resultatet og rulleteksterne. Spillets linjer er også undertekster i videoen. Den
+laves i baggrunden, så du kan spille videre; et lille vindue viser, hvor langt den er nået, og kan standse den. Videoen
+gemmes ved siden af loggen som "&lt;logens navn&gt; film.mp4".</p>
+<p>Videoer laves med <b>ffmpeg</b>, et gratis program. Hvis det ikke er på din computer, siger modulet, hvordan du får
+det (på en Mac: installer Homebrew fra brew.sh, og skriv så <code>brew install ffmpeg</code> i Terminal), og lader dig
+vise det, hvor ffmpeg ligger.</p>
+
+<h2>Valgfrie regler</h2>
+<p>Kavaleriangreb (2.0), sprog (6.0), kombineret angreb (8.0), moral med demoralisering (9.0) og varierende preussiske
+ankomster (10.0) regnes ud af modulet, når de er valgt. Fri opstilling, rekognoscering, fremstormen, grande batterie
+og tilbagetog spilles i hånden.</p>
+
+<h2>Visninger</h2>
+<p>Under <b>Waterloo 200 &gt; Visning</b> (og i indstillingerne, fanen Waterloo 200) vælger hver spiller, hvordan
+hovedkortet ses, og kan skifte når som helst i et spil:</p>
+<ul>
+<li><b>Flad</b>: det almindelige Vassal-kort, set lige ovenfra.</li>
+<li><b>Stående, perspektiv</b>: brættet vippet væk fra dig, som set fra en stol ved bordets sydkant, med blokkene
+stående på det som massive blokke på 16 x 16 x 8 mm, mærkaten mod dig, og kontrolterningerne som terninger; brættets
+fjerne side og dens blokke er mindre.</li>
+<li><b>Stående, isometrisk</b>: brættet vippet på samme måde, uden perspektiv: hver blok har samme størrelse, hvor den
+end står.</li>
+<li><b>Fra den side, jeg spiller / Fra den franske side / Fra den allierede side</b>: hvilken side af bordet du sidder
+ved. Fra den allierede side er brættet vendt en halv omgang, med nordkanten mod dig, i alle visninger. Fra starten ses
+brættet fra den side, du spiller (en solospiller ser det fra den franske side). Navne trykt på brættet står så på
+hovedet, som ved et rigtigt bord; blokke og markører forbliver opretstående.</li>
+<li><b>Hæv / Sænk kameraet</b>: i en stående visning, hvor højt over bordet du ser fra (22 til 80 grader; 45 fra
+start). <b>Alt + musehjul</b> (Option + hjul på en Mac) gør det samme over kortet.</li>
+<li><b>Områdeoplysninger ved musebevægelse</b>: peg på et område for i et panel i kortets øverste hjørne, væk fra
+markøren, at se dets terræn og BP-pris, terrænbonus, stablingsgrænse, om det er et sejrsområde, et område ved Chemin
+Creux eller et hovedkvarterområde, hvem der kontrollerer det og om det er omstridt, hvor mange enheder hver side har
+der, hvad dets kortikoner betyder, og hvilke områder det grænser op til.</li>
+</ul>
+<p>Blokke står side om side i deres område, aldrig stablet: modulet sætter hver på en fri plads i området (indehaverens
+blokke sammen, angriberens sammen), og en blok, du slipper, går til den frie plads nærmest der, hvor du slap den.</p>
+<p>Eliminerede blokke ligger fladt med forsiden op på moralsporene; i de stående visninger ligger de på det vippede
+bræt. Den gule terning på tursporet markerer turen.</p>
+<p>Visningerne ændrer kun tegningen, aldrig spillet: i en stående visning klikker, trækker og slipper du blokkene som
+sædvanlig (et klik på en stående blok finder den blok). Hver brik har en mørk kontur langs kanterne.</p>
+<p><b>Zoom</b>: Ctrl + musehjul (Cmd eller Ctrl + hjul på en Mac), eller samme tast med en tofingerrulning på en
+pegeplade, zoomer blødt ind og ud omkring markøren, i alle visninger; hjulet eller rulningen alene flytter kortet.
+Knapperne + og - zoomer i trin. Kortet bliver, hvor det er på skærmen, mens bjælken over det skifter fra trin til trin;
+kun du flytter det.</p>
+
+<h2>Pegeren</h2>
+<p>For at vise de andre spillere noget: <b>Alt + klik</b> (Option + klik på en Mac) hvor som helst over kortet eller
+hovedvinduet: din peger er tændt. De andre ser en hånd med dit navn følge din mus, på samme sted på brættet uanset
+deres zoom, visning eller side af bordet; du ser den også. Hold <b>Alt</b> (Option) nede for at få den til at blinke.
+Alt + klik igen, eller et almindeligt klik, slukker den. Hånden rækker ind fra din egen kant af brættet, som hver skærm
+viser den (franskmændene fra syd, de allierede fra nord), omkranset i din sides farve. Den levende peger logges aldrig;
+hvert blink gør, og når man går en log igennem, vises blinkene fra et spil per e-mail (ingen anden spiller forbundet)
+og skjules dem fra et live-spil (Indstillinger, fanen Waterloo 200, for at vise eller skjule dem alle).</p>
+
+<h2>Din hånd, reserverne og strimlen ved siden af brættet</h2>
+<p>Alt er på hovedkortet. De blokke, din side endnu skal placere, din hær før opstillingen og de forstærkninger, du
+trækker, er din <b>hånd</b>: et bånd langs bunden af kortvinduet, med blokkene med forsiden op og korps for korps. Træk
+en blok derfra ind på brættet. Hver spiller ser kun sin egen sides hånd (den franske spiller den franske, den
+allierede eller britiske spiller den britiske); solitaire viser hånden for den side, der skal handle.</p>
+<p>En smal strimmel ved brættets højre kant rummer de tre reserver (trækposer), de ankommende preussere (en stak for
+hvert korps, vist som dens øverste blok med tallet i) og de preussiske tab, under et jernkors-ikon med antallet tabt:
+hold musen over det for at se dem. Preussiske tab tæller ikke for moralen; moralen tæller de britiske og franske blokke
+på deres moralspor.</p>
+<p>Initiativskiven ligger i feltet for enden af tursporet ved sin indehaver: ved det britiske moralspor for de
+allierede, ved det franske for franskmændene; modulet flytter den, når den skifter hænder. I de stående visninger
+tegnes den som en træskive.</p>
+<p>En blok i en reserve er skjult for alle, også for ejeren, så at trække en blindt fra en reserve viser intet, før den
+er sluppet; et træk, der annulleres eller fortrydes, afslører intet. Uden for reserven er blokken skjult for fjenden og
+ses af ejeren som sædvanlig.</p>
+
+<h2>Kortet</h2>
+<p>Kortets områder går fra 1 til 117, uden område 98 og 99. To områder har tallet "104" trykt: Plancenoit og Bois de
+Chantelet; modulet kalder dem sådan.</p>
+</body></html>

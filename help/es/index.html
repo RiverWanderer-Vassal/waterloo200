@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>@NAME@: cómo usar este módulo</title>
+<style>body{font-family:sans-serif;max-width:46em;margin:1em auto;line-height:1.45;overflow-wrap:break-word}td{vertical-align:top;padding:2px 8px 2px 0}kbd{border:1px solid #888;border-radius:3px;padding:0 4px}</style>
+</head><body>
+<h1>@NAME@ <small>v@VERSION@</small></h1>
+<p><small>Traducción de la página en inglés, que es la original: <a href="../index.html">English</a>. Donde difieran,
+vale la inglesa.</small></p>
+<p>Waterloo 200 (Vento Nuovo Games), la batalla del 18 de junio de 1815, para dos o tres jugadores o en solitario. Este
+módulo sigue el reglamento de la segunda edición (2021). Conoce las reglas: despliega los ejércitos, lleva los impulsos
+y los turnos, comprueba cada movimiento, calcula cada batalla, lleva el control de las áreas, hace llegar a los
+prusianos y vigila la victoria. Cuando algo incumple una regla lo dice en el registro del chat con una línea <b>Rules
+check</b>, con el número de la regla, y lo deja como está: los jugadores pueden acordar una excepción, y el registro
+lo deja anotado.</p>
+
+<h2>El reglamento y la ayuda de juego</h2>
+<p><b>Ayuda &gt; Reglas</b> abre el reglamento de la editorial (segunda edición, 2021) y la ayuda de juego en el visor
+de PDF de tu ordenador, donde puedes buscar, ampliar e imprimir. Cada libro que trae el módulo aparece con su idioma,
+primero los de tu idioma de Vassal; el original siempre está también. El botón Player Aids de la barra de herramientas
+muestra las dos páginas de la ayuda dentro de Vassal.</p>
+
+<h2>Bandos</h2>
+<p>Elige <b>Franceses</b>, <b>Aliados</b> (británicos y prusianos juntos) o, con tres jugadores, <b>Británicos</b> y
+<b>Prusianos</b>. <b>Solitario</b> ve y mueve todo. Los bloques están ocultos: ves los tuyos (con un marco y una
+esquina oscuros mientras están ocultos) y solo el dorso de los del enemigo. Solo el bando propietario puede mover un
+bloque o usar sus órdenes.</p>
+
+<h2>¿Nuevo en el juego? ¿Qué hago ahora? y el Tutorial</h2>
+<p><b>Waterloo 200 &gt; Tutorial</b> juega contigo un primer turno, paso a paso, desde una partida nueva (toma el
+bando Solitario): el despliegue, una acción táctica francesa con d'Erlon y una batalla por Papelotte, la
+desactivación, dos pases, la reorganización con un refuerzo colocado y el final del turno. Cada paso explica qué
+ocurre, según qué regla y cómo hacerlo tú; pulsa <b>Hacer este paso</b> y mira el mapa y el registro del chat.</p>
+<p><b>Waterloo 200 &gt; ¿Qué hago ahora?</b> te dice en cualquier momento qué hacen ahora los jugadores: de quién es
+el impulso y qué opciones tiene, en qué fase de una acción estás y qué permite (con el valor estratégico y los límites
+de batallas ya calculados), las batallas aún pendientes y quién se reorganiza después. Tras cada acción del menú
+Waterloo 200, una línea "Siguiente:" en el chat dice lo mismo; solo la ves tú, y se puede desactivar en Vista o en
+las preferencias.</p>
+
+<h2>Reglas aplicadas o juego libre</h2>
+<p>Una barra en la parte superior del mapa dice siempre a quién le toca y qué hacer ahora, con un botón para cada
+opción que las reglas permiten en ese momento, y ningún otro. Al empezar una partida, elige <b>Reglas aplicadas</b> o
+<b>Juego libre</b>:</p>
+<ul>
+<li><b>Reglas aplicadas</b>: solo se permiten acciones legales. Una acción que incumple una regla, desde un botón, el
+menú Waterloo 200, una orden del bloque o un bloque arrastrado a mano, se deshace al momento y no se envía; la barra
+dice por qué, con el número de la regla. Puedes seguir arrastrando bloques a mano: un movimiento legal se queda, uno
+ilegal vuelve atrás.</li>
+<li><b>Juego libre</b>: toda acción se queda; cualquier regla incumplida se escribe en el registro del chat como una
+línea "Rules check".</li>
+</ul>
+<p><b>Ayuda para principiantes</b>: bajo la indicación, la barra explica el paso en que estás, en tres partes: qué
+significa, qué hacer ahora en este mapa (los líderes que puedes activar y dónde están, las unidades que pueden
+moverse, las batallas pendientes) y por qué importa, con los números de las reglas. <b>Menos ayuda</b> en la barra la
+oculta, <b>Más ayuda</b> la recupera (también en las preferencias, pestaña Waterloo 200).</p>
+<p>El bando que no mueve ve qué está esperando, y no tiene botones. En <b>Solitario</b> juegas ambos bandos y la barra
+sigue al bando que mueve. <b>Cambiar a juego libre...</b> en la barra deja las reglas aplicadas en cualquier momento
+(queda registrado), por ejemplo para corregir un error a mano.</p>
+
+<h2>Jugar solo contra el bot</h2>
+<p>El ordenador puede jugar cualquiera de los bandos, o ambos (una partida para mirar). Antes del despliegue, pulsa
+<b>El bot juega (Franceses)</b> o <b>El bot juega (Aliados)</b> en la barra (o usa <b>Waterloo 200 &gt; Bot</b> en
+cualquier momento). Toma tú el otro bando (o Solitario) al unirte a la partida.</p>
+<p>Cuando le toca al bot, la barra lo dice y el bot juega su impulso paso a paso, más o menos un paso por segundo,
+para que puedas seguirlo en el mapa. Cada paso está en el registro del chat, empezando por "Bot (French)" o "Bot
+(Allies)", con su motivo: el impulso que eligió, qué líderes activa y qué debe hacer cada uno, cada batalla y el
+resultado que espera. <b>Pausar el bot</b> en la barra lo detiene; <b>Bot: un paso</b> lo hace avanzar de paso en
+paso, y <b>Reanudar el bot</b> le deja seguir. El bot juega con las mismas reglas que tú, a través de las mismas
+comprobaciones.</p>
+<ul>
+<li><b>El bot francés ataca.</b> Juega una acción táctica siempre que un ataque o un avance valga el nivel de un
+líder, apuntando primero a las áreas de victoria (La Haie Sainte, Château de Goumont, Papelotte, Mont St. Jean).
+Concentra unidades en cada objetivo, lleva sus baterías al lado y las revela para disparar, y activa a sus líderes
+junto a la batalla para que cuenten sus estrellas. Juega el disco de iniciativa para refuerzos mientras tenga tres o
+más unidades en su reserva, y siempre se reorganiza en Rossomme.</li>
+<li><b>El bot aliado defiende.</b> Refuerza las áreas que los franceses más amenazan (primero las áreas de victoria,
+el Chemin Creux y Mont St. Jean), retira unidades de combates que no pueden sostener y lanza su caballería contra
+unidades francesas de su lado de la línea, o sorprendidas al descubierto tras una batalla, cuando puede batirlas con
+claridad. Si no, pasa. Los prusianos atacan desde que llegan, apuntando a Plancenoit. Cuando los prusianos están en el
+mapa y los franceses flaquean (4 unidades francesas eliminadas), los británicos pasan al ataque; también
+contraatacan siempre que los franceses tengan más áreas de victoria que los Aliados.</li>
+<li><b>Niebla de guerra.</b> El bot solo sabe lo que su bando puede ver: un bloque enemigo oculto cuenta como un
+bloque medio (fuerza 3) hasta que se revela.</li>
+<li><b>Azar.</b> Cada movimiento candidato recibe una puntuación con una variación aleatoria de alrededor de un
+quinto; el bot elige entre sus tres mejores, ponderados por puntuación. En cada impulso también tira una actitud
+(audaz, firme o prudente) que cambia lo ajustado que puede ser un combate que acepte. Los franceses atacan con un
+resultado esperado de +1 o mejor, los prusianos +1, los británicos +2; audaz uno menos, prudente uno más.</li>
+<li><b>El Chemin Creux.</b> Cuando juega un bot y los franceses atacan una de las cinco áreas del Chemin Creux, la
+unidad británica de reserva se llama automáticamente antes de la revelación (6.2.3.1.2): para el bot aliado, y para ti
+cuando juegas los británicos contra el bot francés (el bot libra sus batallas al momento, sin pausa para
+preguntar).</li>
+<li>En la fase de reorganización, si el bot se reorganiza después de ti, la barra ofrece <b>No reorganizar</b> en
+lugar de <b>Terminar el turno</b>; el bot entonces se reorganiza y termina el turno.</li>
+</ul>
+
+<h2>Empezar una partida</h2>
+<ol>
+<li>Pulsa <b>Reglas aplicadas: desplegar los ejércitos</b> o <b>Juego libre: desplegar los ejércitos</b> en la barra
+(o abre el menú <b>Waterloo 200</b> en la barra de herramientas y elige <b>Desplegar los ejércitos al azar (regla
+4.0)</b>). Los bloques franceses y británicos van a los iconos del mapa de su color de cuerpo y tipo, uno por icono
+(la caballería de Brunswick y una de las dos infanterías de Brunswick al área 13); el resto va a las reservas. Los
+prusianos esperan en la franja junto al tablero, una pila por cuerpo bajo el turno en que llega (IV Cuerpo y Blücher en
+el turno 3, II Cuerpo en el 4, I Cuerpo en el 5), y llegan solos al principio de esos turnos.</li>
+<li>Para un despliegue libre (regla opcional 1.0), coloca los bloques a mano: tu ejército es tu <b>mano</b>, a lo
+largo de la parte inferior de la ventana del mapa. Arrastra cada bloque de ahí al tablero.</li>
+<li>Elige las <b>Reglas opcionales</b> que quieras en el menú.</li>
+</ol>
+
+<h2>Mover un bloque: lugares iluminados y señales</h2>
+<p>Haz clic en uno de tus bloques y se iluminan las áreas a las que puede llegar ahora. Haz clic en una para mover el
+bloque allí, o arrástralo. Mientras arrastras, una señal de prohibido sigue al puntero sobre un lugar al que no puede
+ir (con las reglas aplicadas, ese movimiento se deshace, con el motivo). Señales sobre un área iluminada:</p>
+<ul>
+<li><b>Stop</b> (octógono rojo, mano blanca): allí entra en contacto con unidades enemigas y debe detenerse (3.8).</li>
+<li><b>Sin batalla</b> (disco azul con una barra): desde allí no podría tomar parte en ninguna batalla en este
+impulso.</li>
+<li><b>Sin activación</b> (disco ámbar, una herradura tachada): allí no podría activarse: una artillería sin puntos
+de movimiento para revelarse (3.10.1), o un líder donde hay unidades enemigas (3.9.1).</li>
+</ul>
+<p>El despliegue desde tu mano funciona igual: los lugares iluminados son los iconos libres del color y tipo del
+bloque.</p>
+
+<h2>Pasar el ratón, los botones del mapa y la accesibilidad</h2>
+<p>Deja el puntero sobre un bloque o un cubo para verlo más grande, o sobre la placa numerada de un área (o su cubo de
+control) para el panel del área; mantén pulsado Mayús para ver el panel de cualquier área. No se abre nada mientras
+mueves un bloque. Los botones del borde derecho del mapa amplían y reducen, muestran todo el tablero, guardan una
+imagen, añaden una línea #comment al registro y abren la ventana de bienvenida. Menú Waterloo 200,
+<b>Accesibilidad</b>: colores aptos para daltónicos y los sonidos de las piezas de madera. El retrato del comandante
+al final del borde izquierdo del tablero aparece en gris para el bando sin el disco de iniciativa.</p>
+
+<h2>Jugar un impulso</h2>
+<p>En el menú, el bando que juega elige <b>Acción táctica</b>, <b>Acción estratégica: mover unidades</b>, <b>Acción
+estratégica: pedir refuerzos</b> o <b>Pasar</b>. El módulo sabe de quién es el impulso.</p>
+<ul>
+<li><b>Acción táctica:</b> mueve cada líder táctico que actives (hasta 3 PM, británicos 4) y luego revélalo con
+<kbd>Ctrl+V</kbd>. Después mueve unidades de su cuerpo dentro de su alcance táctico (con el impulso de movimiento).
+Revela la artillería con <kbd>Ctrl+V</kbd> para activarla y disparar a un área adyacente.</li>
+<li><b>Los movimientos</b> se comprueban en puntos de movimiento (terreno, entrar y salir de combate, impulso de
+movimiento), líneas de comunicación, alcance táctico, áreas negras, el número de unidades y de nuevos combates que el
+impulso permite, y movimientos tras una batalla. Las unidades toman el control de las áreas vacías por las que pasan;
+un cubo de color junto al círculo de un área muestra un cambio de control, y un anillo amarillo marca un área
+disputada.</li>
+<li><b>Resolver una batalla...</b> elige el área y la artillería comprometida desde áreas adyacentes, revela cada
+unidad allí (la revelación) y escribe todo el cálculo en el registro: fuego ofensivo, fuego defensivo, resultado
+final, los impactos que recibe cada bando y cómo se reparten (primero la unidad más fuerte; los puntos blancos y rojos
+y el corazón absorben impactos). Se aplican las pérdidas, la artillería comprometida se reduce y los defensores
+vuelven a ocultarse.</li>
+<li>Antes de la revelación de un ataque francés a un área del Chemin Creux, los británicos pueden usar <b>Chemin
+Creux: añadir una unidad británica de reserva</b>.</li>
+<li><b>Terminar el impulso</b> lleva a cabo la fase de desactivación: los líderes tácticos activados pierden un nivel
+(no en el nivel del corazón) y se ocultan, la artillería activada se oculta, y una acción estratégica pasa el disco de
+iniciativa. También comprueba el apilamiento y que cada nuevo combate se haya librado.</li>
+</ul>
+
+<h2>El final de un turno</h2>
+<p>Tras dos pases seguidos llega la fase de reorganización. Lleva a un líder estratégico al área de su cuartel general
+si hace falta (Napoleón: Rossomme; Wellington: Mont St. Jean; Blücher: Bois de Paris) y elige <b>Reorganizar una
+facción</b>: se activa, restaura líderes tácticos hasta su valor estratégico (primero los más reducidos) y saca
+refuerzos al azar. Coloca cada uno en un icono que coincida en un área que controles; los que queden en la casilla
+"aún no desplegados" vuelven a la reserva al terminar el impulso o el turno. Luego <b>Terminar el turno</b>. El
+módulo mueve el marcador de turno y hace llegar a los prusianos.</p>
+
+<h2>Órdenes de los bloques</h2>
+<table>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Revelar u ocultar (activa un líder o una artillería en su impulso)</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Perder un nivel: el bloque gira un cuarto de vuelta en sentido antihorario; en su último nivel queda eliminado</td></tr>
+<tr><td><kbd>Ctrl+T</kbd></td><td>Recuperar un nivel</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Eliminar: boca arriba en el marcador de moral de su bando (los prusianos a la casilla de prusianos eliminados)</td></tr>
+<tr><td><kbd>Ctrl+P</kbd></td><td>Devolver a la reserva</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Dar la vuelta al disco de iniciativa</td></tr>
+</table>
+
+<h2>Victoria</h2>
+<p>El módulo anuncia la muerte súbita (Wellington o Napoleón muertos, diez unidades británicas o diez francesas
+eliminadas, o un bando que tiene las siete áreas de victoria) y, tras el turno 5, la victoria marginal.</p>
+
+<h2>Informes</h2>
+<p><b>Informe de situación</b> muestra el turno, el impulso, el disco de iniciativa, la moral y las áreas de victoria;
+<b>Unidades aisladas de mi bando</b> enumera tus unidades sin línea de comunicación. Solo tú los ves. <b>Fijar el
+control de un área</b> corrige el control a mano. Cada orden queda en el chat, así que un registro guardado (.vlog)
+reproduce toda la partida.</p>
+
+<h2>Registros de partida y el chat</h2>
+<p>Cada partida se registra sin preguntar: cada una tiene su carpeta en <b>Documents/Vassal Module Logs/Waterloo
+200</b>, con el nombre de los jugadores y del día (W200-MarkVsNick-26120301), con el registro de Vassal dentro (ábrelo
+con <b>Archivo &gt; Cargar partida...</b> para recorrer la partida paso a paso) y el chat al lado. El registro se
+guarda a medida que avanza la partida. <b>Preferencias &gt; Waterloo 200</b> lo desactiva o elige otra carpeta.</p>
+<p>Cada línea de chat que escribes lleva al final la posición de la partida, pequeña y en gris: <b>[t2.1.57]</b> es el
+turno 2, la fase de impulso (0 despliegue, 1 impulso, 2 combate, 3 reorganización, 4 el final) y el paso 57 del
+registro.</p>
+<p>El chat se coloca donde quieras. Los dos botoncitos de su cabecera eligen el sitio (&#8644;) o lo ponen en su propia
+ventana (&#10697;; &#8690; lo devuelve): bajo el mapa, en una columna a la derecha o a la izquierda, en su propia
+ventana, o solo la línea para escribir, con las líneas nuevas contadas en la cabecera. También en Preferencias &gt;
+Waterloo 200. Se guarda en este ordenador.</p>
+
+<h2>Hacer un vídeo de una partida</h2>
+<p><b>Waterloo 200 &gt; Hacer un vídeo de una partida...</b> hace un vídeo a partir del registro de una partida: esta
+(guardada antes) o cualquier otra que elijas. Elige su tamaño (1440p, el mejor para YouTube, o 1080p) y su ritmo:
+cada línea mantenida lo bastante para leerla, ágil (ningún paso más de segundo y medio) o rápido (la partida de un
+vistazo). El vídeo empieza con el título de la batalla, quién jugó y cuándo; luego todo el tablero tras cada paso, con
+las líneas del paso en una franja debajo, ambos ejércitos a la vista; luego el resultado y los créditos. Las líneas de
+la partida también van en el vídeo como subtítulos. Se hace en segundo plano, así que puedes seguir jugando; una
+ventanita muestra cuánto lleva y puede detenerlo. El vídeo se guarda junto al registro, como "&lt;nombre del
+registro&gt; film.mp4".</p>
+<p>Los vídeos se hacen con <b>ffmpeg</b>, un programa gratuito. Si no está en tu ordenador, el módulo dice cómo
+conseguirlo (en un Mac: instala Homebrew desde brew.sh y escribe <code>brew install ffmpeg</code> en el Terminal) y te
+deja indicarle dónde está ffmpeg.</p>
+
+<h2>Reglas opcionales</h2>
+<p>La carga de caballería (2.0), los idiomas (6.0), el ataque combinado (8.0), la moral con desmoralización (9.0) y
+las llegadas prusianas variables (10.0) las calcula el módulo cuando se eligen. El despliegue libre, el reconocimiento,
+el ímpetu, la gran batería y la retirada se juegan a mano.</p>
+
+<h2>Vistas</h2>
+<p>En <b>Waterloo 200 &gt; Vista</b> (y en las preferencias, pestaña Waterloo 200) cada jugador elige cómo ve el mapa
+principal, y puede cambiarlo en cualquier momento de la partida:</p>
+<ul>
+<li><b>Plana</b>: el mapa normal de Vassal, visto desde arriba.</li>
+<li><b>De pie, perspectiva</b>: el tablero inclinado alejándose de ti, como visto desde una silla en el borde sur de
+la mesa, con los bloques de pie encima como bloques macizos de 16 x 16 x 8 mm, con la pegatina hacia ti, y los cubos
+de control como cubos; el lado lejano del tablero y sus bloques se ven más pequeños.</li>
+<li><b>De pie, isométrica</b>: el tablero inclinado igual, sin perspectiva: cada bloque tiene el mismo tamaño esté
+donde esté.</li>
+<li><b>Desde el bando que juego / Desde el lado francés / Desde el lado aliado</b>: a qué lado de la mesa te sientas.
+Desde el lado aliado el tablero está girado media vuelta, con el borde norte hacia ti, en todas las vistas. Al
+empezar, el tablero se ve desde el bando que juegas (quien juega en solitario lo ve desde el lado francés). Los
+nombres impresos en el tablero se leen entonces del revés, como en una mesa de verdad; los bloques y los marcadores
+siguen derechos.</li>
+<li><b>Subir / Bajar la cámara</b>: en una vista de pie, desde qué altura sobre la mesa miras (de 22 a 80 grados; 45
+al empezar). <b>Alt + rueda del ratón</b> (Option + rueda en un Mac) hace lo mismo sobre el mapa.</li>
+<li><b>Información del área al pasar el ratón</b>: apunta a un área para ver, en un panel en la esquina superior del
+mapa alejada del puntero, su terreno y su coste en PM, la bonificación de terreno, el límite de apilamiento, si es un
+área de victoria, del Chemin Creux o de cuartel general, quién la controla y si está disputada, cuántas unidades de
+cada bando hay, qué significan sus iconos del mapa y con qué áreas linda.</li>
+</ul>
+<p>Los bloques están uno al lado de otro en su área, nunca apilados: el módulo pone cada uno en un sitio libre del área
+(los bloques de quien la tiene juntos, los del atacante juntos), y un bloque que sueltas va al sitio libre más cercano a
+donde lo soltaste.</p>
+<p>Los bloques eliminados yacen tumbados, boca arriba, en los marcadores de moral; en las vistas de pie reposan sobre
+el tablero inclinado. El cubo amarillo del marcador de turnos señala el turno.</p>
+<p>Las vistas solo cambian el dibujo, nunca la partida: en una vista de pie haces clic, arrastras y sueltas los bloques
+como siempre (un clic en un bloque de pie encuentra ese bloque). Cada pieza tiene un contorno oscuro en sus
+bordes.</p>
+<p><b>Zoom</b>: Ctrl + rueda del ratón (Cmd o Ctrl + rueda en un Mac), o la misma tecla con un desplazamiento de dos
+dedos en un trackpad, amplía y reduce suavemente alrededor del puntero, en todas las vistas; la rueda o el
+desplazamiento solos mueven el mapa. Los botones + y - hacen zoom por saltos. El mapa se queda donde está en la
+pantalla aunque la barra de arriba cambie de un paso a otro; solo tú lo mueves.</p>
+
+<h2>El puntero</h2>
+<p>Para mostrar algo a los demás jugadores, <b>Alt + clic</b> (Option + clic en un Mac) en cualquier punto del mapa o
+de la ventana principal: tu puntero está encendido. Los demás ven una mano con tu nombre que sigue a tu ratón, en el
+mismo sitio del tablero sea cual sea su zoom, su vista o su lado de la mesa; tú también la ves. Mantén pulsado
+<b>Alt</b> (Option) para hacerla parpadear. Otro Alt + clic, o cualquier clic normal, la apaga. La mano sale de tu
+propio borde del tablero tal como lo muestra cada pantalla (los franceses desde el sur, los Aliados desde el norte),
+contorneada con el color de tu bando. El puntero en directo nunca queda registrado; cada parpadeo sí, y al recorrer un
+registro se ven los parpadeos de una partida por correo (ningún otro jugador conectado) y se ocultan los de una
+partida en directo (Preferencias, pestaña Waterloo 200, para mostrarlos u ocultarlos todos).</p>
+
+<h2>Tu mano, las reservas y la franja junto al tablero</h2>
+<p>Todo está en el mapa principal. Los bloques que tu bando aún tiene que colocar, tu ejército antes del despliegue y
+los refuerzos que sacas, son tu <b>mano</b>: una banda a lo largo de la parte inferior de la ventana del mapa, con los
+bloques boca arriba y cuerpo por cuerpo. Arrastra un bloque de ahí al tablero. Cada jugador ve solo la mano de su bando
+(el jugador francés la francesa, el jugador aliado o británico la británica); en solitario se ve la mano del bando que
+debe actuar.</p>
+<p>Una franja estrecha en el borde derecho del tablero contiene las tres reservas (bolsas de robo), los prusianos que
+llegan (una pila por cuerpo, mostrada como su bloque de arriba con el número dentro) y las bajas prusianas, guardadas
+bajo un icono de cruz de hierro con el número perdido: pasa el ratón por encima para verlas. Las bajas prusianas no
+cuentan para la moral; la moral cuenta los bloques británicos y franceses en sus marcadores de moral.</p>
+<p>El disco de iniciativa está en el hueco del extremo del marcador de turnos de quien lo tiene: junto al marcador de
+moral británico para los Aliados, junto al francés para los franceses; el módulo lo mueve cuando cambia de manos. En
+las vistas de pie se dibuja como un disco de madera.</p>
+<p>Un bloque en una reserva está oculto para todos, también para su dueño, así que sacar uno a ciegas de una reserva no
+muestra nada hasta que se ha soltado; una extracción cancelada o deshecha no revela nada. Fuera de la reserva, el
+bloque está oculto al enemigo y su dueño lo ve como siempre.</p>
+
+<h2>El mapa</h2>
+<p>Las áreas del mapa van de la 1 a la 117, sin áreas 98 y 99. Dos áreas llevan impreso "104": Plancenoit y el Bois de
+Chantelet; el módulo las llama así.</p>
+</body></html>

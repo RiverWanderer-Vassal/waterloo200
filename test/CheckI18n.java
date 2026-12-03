@@ -83,12 +83,58 @@ public class CheckI18n extends VassalTest {
       final String itArea = String.join(" | ", itList);
       System.out.println("Area panel, Italian: " + itArea);
       expect("Italian: the Area panel", itArea.contains("Cerchio giallo") && itArea.contains("Area vittoria"), true);
+      helpPages(gm);
       about(gm, forced);
       forced.set(null, "pt");
       expect("a language with no table: English", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");
       expect("an unknown key shows itself", t.invoke(null, "no.such.key", new Object[0]), "no.such.key");
     } finally {
       forced.set(null, null);
+    }
+  }
+
+  /** The Help page in each language (part E): every translation carried, linking back to the English original, and
+   *  the English page linking to each; HelpPage picks the player's language, English when there is none. */
+  static void helpPages(GameModule gm) throws Exception {
+    final Class<?> h = CheckDiscord.loader().loadClass("waterloo200.HelpPage");
+    final java.lang.reflect.Field langs = h.getDeclaredField("LANGS");
+    langs.setAccessible(true);
+    final java.lang.reflect.Method page = h.getDeclaredMethod("page", String.class);
+    page.setAccessible(true);
+    final String en = read(gm, "help/index.html");
+    final int sections = en.split("<h2", -1).length - 1;
+    for (String l : (String[]) langs.get(null)) {
+      final String t = read(gm, "help/" + l + "/index.html");
+      expect("Help page " + l + ": carried, links to the English", t != null && t.contains("href=\"../index.html\""), true);
+      expect("Help page " + l + ": as many sections as the English", t == null ? -1 : t.split("<h2", -1).length - 1, sections);
+      expect("Help page " + l + ": the English links to it", en.contains("href=\"" + l + "/index.html\""), true);
+      expect("Help page " + l + ": opened in " + l, page.invoke(null, l), l + "/index.html");
+    }
+    expect("Help page: English for a language with none", page.invoke(null, "pt"), "index.html");
+    // Help in Italian: Vassal unpacks the pages and opens it/index.html (a real file: Vassal 3.8.0 needs the folder's
+    // own entry in the zip)
+    final java.lang.reflect.Method install = h.getDeclaredMethod("install");
+    install.setAccessible(true);
+    install.invoke(null);
+    final Class<VASSAL.build.module.documentation.BrowserHelpFile> c = VASSAL.build.module.documentation.BrowserHelpFile.class;
+    final java.lang.reflect.Method extract = c.getDeclaredMethod("extractContents");
+    final java.lang.reflect.Method url = c.getDeclaredMethod("regenerateUrl");
+    extract.setAccessible(true);
+    url.setAccessible(true);
+    for (VASSAL.build.module.documentation.BrowserHelpFile b : gm.getAllDescendantComponentsOf(c)) {
+      extract.invoke(b);
+      final java.net.URL u = (java.net.URL) url.invoke(b);
+      System.out.println("Help in Italian: " + u + " starting page " + b.getAttributeValueString(VASSAL.build.module.documentation.BrowserHelpFile.STARTING_PAGE));
+      expect("Help in Italian opens it/index.html", u != null && u.getPath().endsWith("/it/index.html") && new java.io.File(u.toURI()).isFile(), true);
+      b.setAttribute(VASSAL.build.module.documentation.BrowserHelpFile.STARTING_PAGE, "index.html");
+    }
+  }
+
+  static String read(GameModule gm, String path) {
+    try (InputStream in = gm.getDataArchive().getInputStream(path)) {
+      return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+    } catch (Exception e) {
+      return null;
     }
   }
 

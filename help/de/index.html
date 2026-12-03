@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>@NAME@: So benutzen Sie dieses Modul</title>
+<style>body{font-family:sans-serif;max-width:46em;margin:1em auto;line-height:1.45;overflow-wrap:break-word}td{vertical-align:top;padding:2px 8px 2px 0}kbd{border:1px solid #888;border-radius:3px;padding:0 4px}</style>
+</head><body>
+<h1>@NAME@ <small>v@VERSION@</small></h1>
+<p><small>Übersetzung der englischen Seite, die das Original ist: <a href="../index.html">English</a>. Wo beide
+voneinander abweichen, gilt die englische.</small></p>
+<p>Waterloo 200 (Vento Nuovo Games), die Schlacht vom 18. Juni 1815, für zwei oder drei Spieler oder solo. Dieses Modul
+folgt dem Regelheft der zweiten Auflage (2021). Es kennt die Regeln: Es stellt die Armeen auf, führt Impulse und
+Runden, prüft jeden Zug, berechnet jede Schlacht, führt die Kontrolle der Gebiete, bringt die Preußen ins Spiel und
+achtet auf den Sieg. Verstößt etwas gegen eine Regel, sagt es das im Chatprotokoll mit einer Zeile <b>Rules
+check</b> und der Regelnummer und lässt es stehen: Die Spieler können eine Ausnahme vereinbaren, und das Protokoll
+hält sie fest.</p>
+
+<h2>Das Regelheft und die Spielhilfe</h2>
+<p><b>Hilfe &gt; Regeln</b> öffnet das Regelheft des Verlags (zweite Auflage, 2021) und die Spielhilfe im PDF-Programm
+Ihres Computers, wo Sie suchen, zoomen und drucken können. Jedes Heft, das das Modul mitbringt, steht mit seiner
+Sprache in der Liste, die in Ihrer Vassal-Sprache zuerst; das Original ist immer auch dabei. Die Schaltfläche Player
+Aids in der Werkzeugleiste zeigt die zwei Seiten der Spielhilfe in Vassal.</p>
+
+<h2>Seiten</h2>
+<p>Wählen Sie <b>Franzosen</b>, <b>Alliierte</b> (Briten und Preußen zusammen) oder, zu dritt, <b>Briten</b> und
+<b>Preußen</b>. <b>Solitär</b> sieht und bewegt alles. Die Blöcke sind verdeckt: Sie sehen Ihre eigenen (mit dunklem
+Rahmen und dunkler Ecke, solange sie verdeckt sind) und von den feindlichen nur die Rückseite. Nur die besitzende
+Seite kann einen Block bewegen oder seine Befehle benutzen.</p>
+
+<h2>Neu im Spiel? Was nun? und das Tutorial</h2>
+<p><b>Waterloo 200 &gt; Tutorial</b> spielt mit Ihnen eine erste Runde, Schritt für Schritt, ab einer neuen Partie
+(nehmen Sie die Seite Solitär): die Aufstellung, eine französische taktische Aktion mit d'Erlon und eine Schlacht um
+Papelotte, die Deaktivierung, zwei Pässe, die Reorganisation mit einer platzierten Verstärkung und das Ende der Runde.
+Jeder Schritt erklärt, was geschieht, nach welcher Regel und wie Sie es selbst tun; drücken Sie <b>Diesen Schritt
+ausführen</b> und beobachten Sie die Karte und das Chatprotokoll.</p>
+<p><b>Waterloo 200 &gt; Was nun?</b> sagt Ihnen jederzeit, was die Spieler als Nächstes tun: wessen Impuls es ist und
+welche Wahl er hat, in welcher Phase einer Aktion Sie sind und was sie erlaubt (mit strategischem Wert und
+Schlachtgrenzen ausgerechnet), noch fällige Schlachten und wer sich als Nächstes reorganisiert. Nach jeder Aktion aus
+dem Menü Waterloo 200 sagt eine Zeile „Als Nächstes:" im Chat dasselbe; nur Sie sehen sie, und sie lässt sich unter
+Ansicht oder in den Voreinstellungen abschalten.</p>
+
+<h2>Regeln durchgesetzt oder freies Spiel</h2>
+<p>Eine Leiste oben über der Karte sagt immer, wer am Zug ist und was jetzt zu tun ist, mit einer Schaltfläche für
+jede Wahl, die die Regeln in diesem Moment erlauben, und keiner anderen. Zu Beginn einer Partie wählen Sie <b>Regeln
+durchgesetzt</b> oder <b>Freies Spiel</b>:</p>
+<ul>
+<li><b>Regeln durchgesetzt</b>: Nur legale Aktionen sind erlaubt. Eine Aktion, die gegen eine Regel verstößt, ob über
+eine Schaltfläche, das Menü Waterloo 200, einen Befehl des Blocks oder einen von Hand gezogenen Block, wird sofort
+zurückgenommen und nicht gesendet; die Leiste sagt warum, mit der Regelnummer. Sie können Blöcke weiterhin von Hand
+ziehen: Ein legaler Zug bleibt, ein illegaler geht zurück.</li>
+<li><b>Freies Spiel</b>: Jede Aktion bleibt; jede verletzte Regel wird als Zeile „Rules check" ins Chatprotokoll
+geschrieben.</li>
+</ul>
+<p><b>Hilfe für Einsteiger</b>: Unter der Anweisung erklärt die Leiste den Schritt, an dem Sie sind, in drei Teilen:
+was er bedeutet, was jetzt auf dieser Karte zu tun ist (die Anführer, die Sie aktivieren können, und wo sie stehen, die
+Einheiten, die ziehen können, die fälligen Schlachten) und warum es wichtig ist, mit den Regelnummern. <b>Weniger
+Hilfe</b> auf der Leiste blendet sie aus, <b>Mehr Hilfe</b> holt sie zurück (auch in den Voreinstellungen, Reiter
+Waterloo 200).</p>
+<p>Die Seite, die nicht zieht, sieht, worauf sie wartet, und bekommt keine Schaltflächen. Im <b>Solitär</b> spielen
+Sie beide Seiten, und die Leiste folgt der Seite am Zug. <b>Zum freien Spiel wechseln...</b> in der Leiste verlässt
+die durchgesetzten Regeln jederzeit (es wird protokolliert), etwa um einen Fehler von Hand zu berichtigen.</p>
+
+<h2>Allein gegen den Bot spielen</h2>
+<p>Der Computer kann eine der beiden Seiten spielen oder beide (eine Partie zum Zuschauen). Drücken Sie vor der
+Aufstellung <b>Der Bot spielt (Franzosen)</b> oder <b>Der Bot spielt (Alliierte)</b> in der Leiste (oder nutzen Sie
+jederzeit <b>Waterloo 200 &gt; Bot</b>). Nehmen Sie selbst die andere Seite (oder Solitär), wenn Sie der Partie
+beitreten.</p>
+<p>Ist der Bot am Zug, sagt die Leiste das, und der Bot spielt seinen Impuls Schritt für Schritt, etwa einen Schritt
+pro Sekunde, damit Sie ihm auf der Karte folgen können. Jeder Schritt steht im Chatprotokoll, beginnend mit „Bot
+(French)" oder „Bot (Allies)", mit seiner Begründung: der gewählte Impuls, welche Anführer er aktiviert und was jeder
+tun soll, jede Schlacht und das Ergebnis, das er erwartet. <b>Bot anhalten</b> in der Leiste hält ihn an; <b>Bot: ein
+Schritt</b> bringt ihn dann jeweils einen Schritt weiter, und <b>Bot fortsetzen</b> lässt ihn weiterspielen. Der Bot
+spielt nach denselben Regeln wie Sie, durch dieselben Prüfungen.</p>
+<ul>
+<li><b>Der französische Bot greift an.</b> Er spielt eine taktische Aktion, wann immer ein Angriff oder ein Vorrücken
+die Stufe eines Anführers wert ist, und zielt zuerst auf die Siegesgebiete (La Haie Sainte, Château de Goumont,
+Papelotte, Mont St. Jean). Er sammelt Einheiten auf jedem Ziel, bringt seine Batterien daneben und deckt sie zum
+Feuern auf, und aktiviert seine Anführer neben der Schlacht, damit ihre Sterne zählen. Er spielt die Initiativscheibe
+für Verstärkungen, solange er drei oder mehr Einheiten in seinem Reservepool hat, und reorganisiert sich immer bei
+Rossomme.</li>
+<li><b>Der alliierte Bot verteidigt.</b> Er verstärkt die Gebiete, die die Franzosen am meisten bedrohen (zuerst die
+Siegesgebiete, den Chemin Creux und Mont St. Jean), zieht Einheiten aus Kämpfen ab, die sie nicht halten können, und
+wirft seine Kavallerie auf französische Einheiten auf seiner Seite der Linie oder nach einer Schlacht im offenen
+Gelände, wenn er sie klar schlagen kann. Sonst passt er. Die Preußen greifen ab ihrer Ankunft an und zielen auf
+Plancenoit. Sobald die Preußen auf der Karte sind und die Franzosen wanken (4 französische Einheiten eliminiert),
+gehen die Briten zum Angriff über; sie greifen auch an, wann immer die Franzosen mehr Siegesgebiete halten als die
+Alliierten.</li>
+<li><b>Nebel des Krieges.</b> Der Bot weiß nur, was seine Seite sehen darf: Ein verdeckter feindlicher Block zählt
+als durchschnittlicher Block (Stärke 3), bis er aufgedeckt ist.</li>
+<li><b>Zufall.</b> Jeder mögliche Zug erhält eine Bewertung mit einer zufälligen Schwankung von etwa einem Fünftel;
+der Bot wählt unter seinen drei besten, nach Bewertung gewichtet. In jedem Impuls würfelt er außerdem eine Haltung
+(kühn, beständig oder vorsichtig), die ändert, wie knapp ein Kampf sein darf, den er annimmt. Die Franzosen greifen
+bei einem erwarteten +1 oder besser an, die Preußen bei +1, die Briten bei +2; kühn einer weniger, vorsichtig einer
+mehr.</li>
+<li><b>Der Chemin Creux.</b> Spielt ein Bot und greifen die Franzosen eines der fünf Gebiete des Chemin Creux an,
+wird die britische Reserveeinheit vor dem Aufdecken automatisch herbeigerufen (6.2.3.1.2): für den alliierten Bot,
+und für Sie, wenn Sie die Briten gegen den französischen Bot spielen (der Bot schlägt seine Schlachten sofort, ohne
+Pause zum Fragen).</li>
+<li>Reorganisiert sich der Bot in der Reorganisationsphase nach Ihnen, bietet die Leiste <b>Nicht
+reorganisieren</b> statt <b>Runde beenden</b> an; der Bot reorganisiert sich dann und beendet die Runde.</li>
+</ul>
+
+<h2>Eine Partie beginnen</h2>
+<ol>
+<li>Drücken Sie <b>Regeln durchgesetzt: Armeen aufstellen</b> oder <b>Freies Spiel: Armeen aufstellen</b> in der
+Leiste (oder öffnen Sie das Menü <b>Waterloo 200</b> in der Werkzeugleiste und wählen Sie <b>Armeen zufällig
+aufstellen (Regel 4.0)</b>). Französische und britische Blöcke kommen auf die Kartensymbole ihrer Korpsfarbe und ihres
+Typs, einer pro Symbol (die Braunschweiger Kavallerie und eine der beiden Braunschweiger Infanterien in Gebiet 13); der
+Rest geht in die Reservepools. Die Preußen warten im Streifen neben dem Spielplan, ein Stapel je Korps unter der Runde
+seiner Ankunft (IV. Korps und Blücher in Runde 3, II. Korps in 4, I. Korps in 5), und kommen zu Beginn dieser Runden
+von selbst.</li>
+<li>Für eine freie Aufstellung (optionale Regel 1.0) stellen Sie die Blöcke stattdessen von Hand auf: Ihre Armee ist
+Ihre <b>Hand</b>, am unteren Rand des Kartenfensters. Ziehen Sie jeden Block von dort auf den Spielplan.</li>
+<li>Wählen Sie im Menü die gewünschten <b>Optionalen Regeln</b>.</li>
+</ol>
+
+<h2>Einen Block bewegen: beleuchtete Orte und Zeichen</h2>
+<p>Klicken Sie auf einen Ihrer Blöcke, und die Gebiete, die er jetzt erreichen kann, leuchten auf. Klicken Sie auf
+eines, um den Block dorthin zu bewegen, oder ziehen Sie ihn. Beim Ziehen folgt ein Verbotszeichen dem Zeiger über
+einem Ort, an den er nicht darf (bei durchgesetzten Regeln wird so ein Ablegen zurückgenommen, mit Begründung).
+Zeichen auf einem beleuchteten Gebiet:</p>
+<ul>
+<li><b>Stopp</b> (rotes Achteck, weiße Hand): Er gerät dort an feindliche Einheiten und muss anhalten (3.8).</li>
+<li><b>Keine Schlacht</b> (blaue Scheibe mit Balken): Von dort könnte er in diesem Impuls an keiner Schlacht
+teilnehmen.</li>
+<li><b>Keine Aktivierung</b> (bernsteinfarbene Scheibe, durchgestrichenes Hufeisen): Er könnte dort nicht aktiviert
+werden: Artillerie ohne verbleibenden Bewegungspunkt zum Aufdecken (3.10.1) oder ein Anführer, wo feindliche
+Einheiten stehen (3.9.1).</li>
+</ul>
+<p>Die Aufstellung aus der Hand funktioniert genauso: Die beleuchteten Orte sind die freien Symbole der Farbe und des
+Typs des Blocks.</p>
+
+<h2>Maus darüber, die Schaltflächen der Karte und Barrierefreiheit</h2>
+<p>Halten Sie den Zeiger auf einen Block oder einen Würfel, um ihn größer zu sehen, oder auf das nummerierte Abzeichen
+eines Gebiets (oder seinen Kontrollwürfel) für das Gebietsfeld; halten Sie die Umschalttaste, um das Feld jedes
+Gebiets zu sehen. Während Sie einen Block bewegen, öffnet sich nichts. Die Schaltflächen am rechten Kartenrand zoomen,
+zeigen den ganzen Spielplan, speichern ein Bild, fügen dem Protokoll eine Zeile #comment hinzu und öffnen das
+Begrüßungsfenster. Menü Waterloo 200, <b>Barrierefreiheit</b>: farbenblindfreundliche Farben und die Geräusche der
+Holzteile. Das Porträt des Befehlshabers am Ende des linken Spielplanrands ist für die Seite ohne Initiativscheibe
+ausgegraut.</p>
+
+<h2>Einen Impuls spielen</h2>
+<p>Im Menü wählt die Seite am Zug <b>Taktische Aktion</b>, <b>Strategische Aktion: Einheiten bewegen</b>,
+<b>Strategische Aktion: Verstärkungen rufen</b> oder <b>Passen</b>. Das Modul weiß, wessen Impuls es ist.</p>
+<ul>
+<li><b>Taktische Aktion:</b> Bewegen Sie jeden taktischen Anführer, den Sie aktivieren (bis zu 3 BP, Briten 4), und
+decken Sie ihn dann mit <kbd>Ctrl+V</kbd> auf. Bewegen Sie dann Einheiten seines Korps innerhalb seiner taktischen
+Reichweite (mit Bewegungsbonus). Decken Sie Artillerie mit <kbd>Ctrl+V</kbd> auf, um sie zum Feuern in ein
+angrenzendes Gebiet zu aktivieren.</li>
+<li><b>Züge</b> werden geprüft auf Bewegungspunkte (Gelände, Ein- und Auslösen aus Gefechten, Bewegungsbonus),
+Verbindungslinien, taktische Reichweite, schwarze Gebiete, die Zahl der Einheiten und neuen Gefechte, die der Impuls
+erlaubt, und Züge nach einer Schlacht. Einheiten übernehmen die Kontrolle leerer Gebiete, durch die sie ziehen; ein
+farbiger Würfel am Kreis eines Gebiets zeigt einen Kontrollwechsel, und ein gelber Ring markiert ein umkämpftes
+Gebiet.</li>
+<li><b>Eine Schlacht auflösen...</b> wählt das Gebiet und die eingesetzte Artillerie aus angrenzenden Gebieten, deckt
+jede Einheit dort auf (das Aufdecken) und schreibt die ganze Rechnung ins Protokoll: Angriffsfeuer, Abwehrfeuer,
+Endergebnis, die Treffer jeder Seite und wie sie fallen (die stärkste Einheit zuerst; weiße und rote Punkte und das Herz
+fangen Treffer ab). Die Verluste werden angewandt, eingesetzte Artillerie wird reduziert, und die Verteidiger werden
+wieder verdeckt.</li>
+<li>Vor dem Aufdecken eines französischen Angriffs auf ein Gebiet des Chemin Creux können die Briten <b>Chemin
+Creux: eine britische Reserveeinheit hinzufügen</b> nutzen.</li>
+<li><b>Impuls beenden</b> führt die Deaktivierungsphase aus: Aktivierte taktische Anführer verlieren eine Stufe (nicht
+auf der Herzstufe) und werden verdeckt, aktivierte Artillerie wird verdeckt, und eine strategische Aktion gibt die
+Initiativscheibe weiter. Es prüft auch die Stapelgrenze und dass jedes neue Gefecht ausgefochten wurde.</li>
+</ul>
+
+<h2>Das Ende einer Runde</h2>
+<p>Nach zwei aufeinanderfolgenden Pässen kommt die Reorganisationsphase. Bewegen Sie einen strategischen Anführer in
+das Gebiet seines Hauptquartiers, falls nötig (Napoleon: Rossomme; Wellington: Mont St. Jean; Blücher: Bois de Paris),
+und wählen Sie dann <b>Eine Fraktion reorganisieren</b>: Er wird aktiviert, stellt taktische Anführer bis zu seinem
+strategischen Wert wieder her (die am stärksten reduzierten zuerst) und zieht zufällig Verstärkungen. Stellen Sie jede
+auf ein passendes Symbol in einem Gebiet, das Sie kontrollieren; was im Feld „noch nicht aufgestellt" bleibt, geht am
+Ende des Impulses oder der Runde in den Pool zurück. Dann <b>Runde beenden</b>. Das Modul bewegt den Rundenmarker und
+bringt die Preußen ins Spiel.</p>
+
+<h2>Befehle der Blöcke</h2>
+<table>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Aufdecken oder verdecken (aktiviert einen Anführer oder eine Artillerie in ihrem Impuls)</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Eine Stufe verlieren: Der Block dreht sich eine Vierteldrehung gegen den Uhrzeigersinn; auf seiner letzten Stufe wird er eliminiert</td></tr>
+<tr><td><kbd>Ctrl+T</kbd></td><td>Eine Stufe zurückgewinnen</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Eliminieren: offen auf die Moralleiste seiner Seite (Preußen ins Feld der eliminierten Preußen)</td></tr>
+<tr><td><kbd>Ctrl+P</kbd></td><td>In den Reservepool zurück</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Die Initiativscheibe umdrehen</td></tr>
+</table>
+
+<h2>Sieg</h2>
+<p>Das Modul verkündet den plötzlichen Tod (Wellington oder Napoleon getötet, zehn britische oder zehn französische
+Einheiten eliminiert oder eine Seite hält alle sieben Siegesgebiete) und nach Runde 5 den knappen Sieg.</p>
+
+<h2>Berichte</h2>
+<p><b>Lagebericht</b> zeigt die Runde, den Impuls, die Initiativscheibe, die Moral und die Siegesgebiete;
+<b>Isolierte Einheiten meiner Seite</b> listet Ihre Einheiten ohne Verbindungslinie. Nur Sie sehen diese. <b>Kontrolle
+eines Gebiets festlegen</b> berichtigt die Kontrolle von Hand. Jeder Befehl meldet sich im Chat, sodass ein
+gespeichertes Protokoll (.vlog) die ganze Partie wiedergibt.</p>
+
+<h2>Spielprotokolle und der Chat</h2>
+<p>Jede Partie wird ohne Nachfrage protokolliert: Jede bekommt ihren eigenen Ordner in <b>Documents/Vassal Module
+Logs/Waterloo 200</b>, benannt nach den Spielern und dem Tag (W200-MarkVsNick-26120301), mit dem Vassal-Protokoll darin
+(öffnen Sie es mit <b>Datei &gt; Spiel laden...</b>, um die Partie Schritt für Schritt durchzugehen) und dem Chat
+daneben. Das Protokoll wird laufend gespeichert. <b>Voreinstellungen &gt; Waterloo 200</b> schaltet das ab oder wählt
+einen anderen Ordner.</p>
+<p>Jede Chatzeile, die Sie tippen, trägt am Ende die Stellung der Partie, klein und grau: <b>[t2.1.57]</b> ist Runde 2,
+die Impulsphase (0 Aufstellung, 1 Impuls, 2 Kampf, 3 Reorganisation, 4 das Ende) und Schritt 57 des Protokolls.</p>
+<p>Der Chat steht, wo Sie möchten. Die zwei kleinen Schaltflächen in seiner Kopfzeile wählen den Ort (&#8644;) oder legen
+ihn in ein eigenes Fenster (&#10697;; &#8690; holt ihn zurück): unter der Karte, in einer Spalte rechts oder links, in
+einem eigenen Fenster oder nur die Eingabezeile, mit neuen Zeilen in der Kopfzeile gezählt. Auch in Voreinstellungen
+&gt; Waterloo 200. Auf diesem Computer gespeichert.</p>
+
+<h2>Ein Video einer Partie erstellen</h2>
+<p><b>Waterloo 200 &gt; Ein Video einer Partie erstellen...</b> macht ein Video aus dem Protokoll einer Partie: dieser
+(zuerst gespeichert) oder jeder anderen, die Sie wählen. Wählen Sie die Größe (1440p, am besten für YouTube, oder
+1080p) und das Tempo: jede Zeile lange genug zum Lesen gehalten, flott (kein Schritt länger als anderthalb Sekunden)
+oder schnell (die Partie auf einen Blick). Das Video beginnt mit dem Titel der Schlacht, wer gespielt hat und wann;
+dann der ganze Spielplan nach jedem Schritt, die Zeilen des Schritts in einem Streifen darunter, beide Armeen
+sichtbar; dann das Ergebnis und der Abspann. Die Zeilen der Partie sind im Video auch als Untertitel. Es wird im
+Hintergrund erstellt, Sie können also weiterspielen; ein kleines Fenster zeigt den Fortschritt und kann es anhalten.
+Das Video wird neben dem Protokoll gespeichert, als „&lt;Protokollname&gt; film.mp4".</p>
+<p>Videos werden mit <b>ffmpeg</b> erstellt, einem kostenlosen Programm. Ist es nicht auf Ihrem Computer, sagt das
+Modul, wie Sie es bekommen (auf einem Mac: Homebrew von brew.sh installieren, dann <code>brew install ffmpeg</code> im
+Terminal eingeben), und lässt Sie ihm zeigen, wo ffmpeg liegt.</p>
+
+<h2>Optionale Regeln</h2>
+<p>Kavallerieangriff (2.0), Sprachen (6.0), Kombinierter Angriff (8.0), Moral mit Demoralisierung (9.0) und wechselnde
+preußische Ankunft (10.0) werden vom Modul ausgerechnet, wenn sie gewählt sind. Freie Aufstellung, Aufklärung,
+Ungestüm, Grande Batterie und Rückzug werden von Hand gespielt.</p>
+
+<h2>Ansichten</h2>
+<p>Unter <b>Waterloo 200 &gt; Ansicht</b> (und in den Voreinstellungen, Reiter Waterloo 200) wählt jeder Spieler, wie
+er die Hauptkarte sieht, und kann das jederzeit während einer Partie ändern:</p>
+<ul>
+<li><b>Flach</b>: die gewöhnliche Vassal-Karte, senkrecht von oben gesehen.</li>
+<li><b>Stehend, Perspektive</b>: der Spielplan von Ihnen weg geneigt, wie von einem Stuhl an der Südkante des Tisches
+gesehen, mit den Blöcken als massive Blöcke von 16 x 16 x 8 mm darauf stehend, Aufkleber zu Ihnen, und die
+Kontrollwürfel als Würfel; die ferne Seite des Spielplans und ihre Blöcke sind kleiner.</li>
+<li><b>Stehend, isometrisch</b>: der Spielplan genauso geneigt, ohne Perspektive: Jeder Block ist gleich groß, wo
+immer er steht.</li>
+<li><b>Von meiner Seite / Von der französischen Seite / Von der alliierten Seite</b>: an welcher Seite des Tisches Sie
+sitzen. Von der alliierten Seite ist der Spielplan in jeder Ansicht um eine halbe Drehung gewendet, Nordkante zu
+Ihnen. Zu Beginn sehen Sie den Spielplan von der Seite, die Sie spielen (ein Solospieler von der französischen Seite).
+Auf den Spielplan gedruckte Namen stehen dann auf dem Kopf, wie an einem echten Tisch; Blöcke und Marker bleiben
+aufrecht.</li>
+<li><b>Kamera heben / senken</b>: in einer stehenden Ansicht, wie hoch über dem Tisch Sie blicken (22 bis 80 Grad; 45
+zu Beginn). <b>Alt + Mausrad</b> (Option + Mausrad auf einem Mac) tut dasselbe über der Karte.</li>
+<li><b>Gebietsinformationen beim Überfahren mit der Maus</b>: Zeigen Sie auf ein Gebiet, um in einem Feld in der
+oberen Ecke der Karte, abseits vom Zeiger, sein Gelände und seine BP-Kosten zu sehen, den Geländebonus, die
+Stapelgrenze, ob es ein Siegesgebiet, ein Gebiet des Chemin Creux oder ein Hauptquartier-Gebiet ist, wer es
+kontrolliert und ob es umkämpft ist, wie viele Einheiten jeder Seite darin stehen, was seine Kartensymbole bedeuten
+und welche Gebiete es berührt.</li>
+</ul>
+<p>Blöcke stehen nebeneinander in ihrem Gebiet, nie gestapelt: Das Modul stellt jeden auf einen freien Platz im Gebiet
+(die Blöcke des Halters zusammen, die des Angreifers zusammen), und ein abgelegter Block geht auf den freien Platz,
+der dem Ablageort am nächsten ist.</p>
+<p>Eliminierte Blöcke liegen flach und offen auf den Moralleisten; in den stehenden Ansichten liegen sie auf dem
+geneigten Spielplan. Der gelbe Würfel auf der Rundenleiste markiert die Runde.</p>
+<p>Die Ansichten ändern nur die Darstellung, nie das Spiel: In einer stehenden Ansicht klicken, ziehen und legen Sie die
+Blöcke wie gewohnt ab (ein Klick auf einen stehenden Block findet diesen Block). Jedes Teil hat einen dunklen Umriss an
+seinen Kanten.</p>
+<p><b>Zoom</b>: Strg + Mausrad (Cmd oder Strg + Mausrad auf einem Mac) oder dieselbe Taste mit einem Zwei-Finger-Wisch
+auf einem Trackpad zoomt stufenlos um den Zeiger, in jeder Ansicht; Mausrad oder Wischen allein verschieben die
+Karte. Die Schaltflächen + und - zoomen in Stufen. Die Karte bleibt an ihrer Stelle auf dem Bildschirm, wenn die
+Leiste darüber sich von Schritt zu Schritt ändert; nur Sie verschieben sie.</p>
+
+<h2>Der Zeiger</h2>
+<p>Um den anderen Spielern etwas zu zeigen, <b>Alt + Klick</b> (Option + Klick auf einem Mac) irgendwo über der Karte
+oder dem Hauptfenster: Ihr Zeiger ist an. Die anderen sehen eine Hand mit Ihrem Namen Ihrer Maus folgen, an derselben
+Stelle des Spielplans, unabhängig von ihrem Zoom, ihrer Ansicht oder ihrer Tischseite; Sie sehen sie auch. Halten Sie
+<b>Alt</b> (Option), um sie blinken zu lassen. Erneut Alt + Klick oder ein einfacher Klick schaltet sie ab. Die Hand
+reicht von Ihrer eigenen Spielplankante, wie jeder Bildschirm sie zeigt (die Franzosen von Süden, die Alliierten von
+Norden), umrandet in der Farbe Ihrer Seite. Der laufende Zeiger wird nie protokolliert; jedes Blinken schon, und beim
+Durchgehen eines Protokolls werden die Blinkzeichen einer Partie per E-Mail (kein anderer Spieler verbunden) gezeigt
+und die einer Live-Partie ausgeblendet (Voreinstellungen, Reiter Waterloo 200, um alle zu zeigen oder
+auszublenden).</p>
+
+<h2>Ihre Hand, die Reservepools und der Streifen neben dem Spielplan</h2>
+<p>Alles ist auf der Hauptkarte. Die Blöcke, die Ihre Seite noch aufstellen muss, Ihre Armee vor der Aufstellung und
+die Verstärkungen, die Sie ziehen, sind Ihre <b>Hand</b>: ein Band am unteren Rand des Kartenfensters, die Blöcke offen
+und Korps für Korps. Ziehen Sie einen Block von dort auf den Spielplan. Jeder Spieler sieht nur die Hand seiner Seite
+(der französische Spieler die französische, der alliierte oder britische Spieler die britische); im Solitär sieht man
+die Hand der Seite am Zug.</p>
+<p>Ein schmaler Streifen am rechten Spielplanrand enthält die drei Reservepools (Ziehbeutel), die ankommenden Preußen
+(ein Stapel je Korps, gezeigt als sein oberster Block mit der Zahl darin) und die preußischen Verluste, unter einem
+Eisernes-Kreuz-Symbol mit der Zahl der Verluste: Fahren Sie mit der Maus darüber, um sie zu sehen. Preußische
+Verluste zählen nicht für die Moral; die Moral zählt die britischen und französischen Blöcke auf ihren Moralleisten.</p>
+<p>Die Initiativscheibe liegt im Feld am Ende der Rundenleiste ihres Halters: bei der britischen Moralleiste für die
+Alliierten, bei der französischen für die Franzosen; das Modul bewegt sie, wenn sie den Besitzer wechselt. In den
+stehenden Ansichten wird sie als Holzscheibe gezeichnet.</p>
+<p>Ein Block in einem Reservepool ist vor allen verborgen, auch vor seinem Besitzer, sodass blindes Ziehen aus einem
+Pool nichts zeigt, bis er abgelegt ist; ein abgebrochenes oder rückgängig gemachtes Ziehen verrät nichts. Außerhalb
+des Pools ist der Block vor dem Feind verdeckt und für seinen Besitzer wie gewohnt sichtbar.</p>
+
+<h2>Die Karte</h2>
+<p>Die Gebiete der Karte reichen von 1 bis 117, ohne die Gebiete 98 und 99. Zwei Gebiete tragen die Nummer „104":
+Plancenoit und der Bois de Chantelet; das Modul nennt sie so.</p>
+</body></html>
