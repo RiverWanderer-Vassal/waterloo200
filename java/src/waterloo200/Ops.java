@@ -135,11 +135,51 @@ public final class Ops {
     return c;
   }
 
-  /** Puts the block in an Area: spot 0 for the side holding it, 1 for the side contesting it. */
+  /**
+   * Puts the block in an Area, in the free place nearest spot 0 (the side holding it) or 1 (the side contesting it):
+   * blocks stand side by side in the Area, never stacked (Mark, 3 Dec 2026).
+   */
   public static Command place(Game.Block b, Data.Area a, int spot) {
     final Map m = Game.main();
-    final Point p = a.spots[Math.min(spot, a.spots.length - 1)];
-    return m.placeOrMerge(b.p, new Point(p)).append(poolMask(b.p, false));
+    final Point p = slot(a, b, a.spots[Math.min(spot, a.spots.length - 1)]);
+    return m.placeOrMerge(b.p, p).append(poolMask(b.p, false));
+  }
+
+  /** How close two blocks may stand before they count as on top of each other (a block is 82 wide). */
+  static final int APART = 60;
+
+  /**
+   * The free place in the Area nearest to near, for this block (the other blocks in the Area stay where they are). If
+   * the Area is full (a few small Areas, or overstacking during a move), the least crowded place, shifted a little
+   * for each block already there, so every block still shows.
+   */
+  public static Point slot(Data.Area a, Game.Block b, Point near) {
+    final List<Point> others = new ArrayList<>();
+    for (Game.Block o : Game.in(a)) if (!o.equals(b)) others.add(o.p.getPosition());
+    final List<Point> order = new ArrayList<>(java.util.Arrays.asList(a.slots));
+    order.sort((s, t) -> Double.compare(s.distance(near), t.distance(near)));
+    Point fewest = order.get(0);
+    int least = Integer.MAX_VALUE;
+    for (Point s : order) {
+      int n = 0;
+      for (Point o : others) if (o.distance(s) < APART) n++;
+      if (n == 0) return new Point(s);
+      if (n < least) { least = n; fewest = s; }
+    }
+    return new Point(fewest.x + 22 * least, fewest.y + 22 * least);
+  }
+
+  /**
+   * A block dropped by hand in an Area goes to the free place nearest where it was dropped, so it never lands on
+   * top of another block (a drop on a block would otherwise stack them).
+   */
+  public static Command tidy(Game.Block b) {
+    final Data.Area a = b.area();
+    if (a == null || !b.onMap()) return new NullCommand();
+    final Point at = b.p.getPosition();
+    final Point s = slot(a, b, at);
+    final boolean alone = !(b.p.getParent() instanceof Stack) || ((Stack) b.p.getParent()).getPieceCount() == 1;
+    return s.equals(at) && alone ? new NullCommand() : Game.main().placeOrMerge(b.p, s);
   }
 
   /** Where in an Area a block of this side should go: with friends already there, else the free spot. */

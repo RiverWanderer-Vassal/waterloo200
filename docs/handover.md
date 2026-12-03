@@ -67,6 +67,17 @@ Status on 2 December 2026 (evening):
   prompt is `Guide.next()`.
 - Tests and saved prefs: `CheckRules.views()` selects Flat before measuring, since headless tests read the real
   Vassal prefs (the iMac had W200_View saved as a standing view).
+- 2026-12-03: Mark: "rather than stacking blocks distribute them sensibly within their area". build.py `slots(a)`
+  writes the places for blocks in each Area (a grid 92 apart inside the outline, clear of the circle; looser
+  grids for small Areas) as field 15 of areas.txt (`Data.Area.slots`). `Ops.place` puts a block in the free slot
+  nearest the side's spot; `Ops.tidy` (from `RulesMover`) moves a hand-dropped block to the free slot nearest the
+  drop. A full Area (10 small Areas have fewer than 2 x stack slots) shifts the extra block 22 px per block there.
+- 2026-12-03: Mark: "As a new player, I need help to understand what 'activate a leader' requires me to do ...
+  walk through all steps at the level of detail required by such a player". `Coach` writes three paragraphs (what
+  it means / what to do now / why) for each step, from the Rules Manual (3.9.1, 6.0 to 6.4), naming this game's
+  leaders, Areas and movers; shown under the bar's prompt, pref `W200_Coach`, "Less help"/"More help" button.
+- 2026-12-03: synced core 352bf15 (Help zip packed by `V.pack`, tests with their own prefs home); the local Help
+  zip in build.py is gone.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

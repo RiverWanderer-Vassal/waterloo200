@@ -1,3 +1,12 @@
+v0.4.1
+- Beginner help in the bar: at every step, what it means, what to do now on this map (the leaders you can
+  activate and where they are, the units that can move, the battles due) and why, with the rule numbers. For
+  example, activating a leader: move him first if you wish (up to 3 MP, British 4), then reveal him (1 MP),
+  right-click > Reveal or Ctrl+V. "Less help" / "More help" on the bar (or Preferences) turns it off and on.
+- Blocks stand side by side within their Area, never stacked: placed by the module in the free place nearest
+  their side's spot, and a block dropped by hand goes to the free place nearest where it was dropped.
+- Help > How to use this module is packed by the core build (core 352bf15); the tests no longer touch your own
+  Vassal preferences.
 v0.4.0
 - Rules enforced, the first stage of the guided mode: a bar across the top of the map says whose turn it is and
   what to do now, with a button for each legal choice (Tactical Action, Strategic Action, Reinforcements only when

@@ -35,6 +35,7 @@ public final class Data {
     public final List<String> adj;   // adjacent Areas
     public final List<String> icons; // setup and reinforcement icons: "Forange-INF", "red-CAV", "SL-napoleon"...
     public final java.awt.Point[] spots;  // where blocks go: [0] the holder's, [1] the side contesting it
+    public final java.awt.Point[] slots;  // the places for blocks, side by side within the Area's outline
 
     Area(String[] f) {
       id = f[0]; label = f[1]; title = f[2]; terrain = f[3].charAt(0); bonus = Integer.parseInt(f[4]);
@@ -47,6 +48,12 @@ public final class Data {
       for (int i = 0; i < sp.length; i++) {
         final String[] xy = sp[i].split(",");
         spots[i] = new java.awt.Point(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
+      }
+      final String[] sl = (f.length > 14 ? f[14] : f[13]).split(";");
+      slots = new java.awt.Point[sl.length];
+      for (int i = 0; i < sl.length; i++) {
+        final String[] xy = sl[i].split(",");
+        slots[i] = new java.awt.Point(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
       }
     }
 

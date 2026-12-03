@@ -30,6 +30,13 @@ public class RulesMover extends PieceMover {
     // a block drawn from a Reserve Pool loses its pool mask only now, when the draw is complete
     final Command pm = Ops.poolMasks(dragged);
     c = c == null ? pm : c.append(pm);
+    // blocks stand side by side in an Area, never stacked (Mark, 3 Dec 2026)
+    if (map == Game.main()) {
+      for (Engine.Move m : moves) {
+        final Command t = Ops.tidy(m.b);
+        c = c == null ? t : c.append(t);
+      }
+    }
     if (!moves.isEmpty()) {
       final Command r = Engine.instance().moved(moves);
       c = c == null ? r : c.append(r);

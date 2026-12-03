@@ -39,7 +39,7 @@ final class Bar {
   }
 
   private static JPanel panel;
-  private static JTextArea text, refusal;
+  private static JTextArea text, refusal, coach;
   private static JPanel buttons;
   private static Timer timer;
   private static String key = "";
@@ -48,6 +48,8 @@ final class Bar {
 
   /** The current prompt and choices, worked out from the game (also for the tests). */
   static String prompt = "";
+  /** The beginner help shown under the prompt ("" when off). */
+  static String help = "";
   static final List<Choice> choices = new ArrayList<>();
 
   static void install(Map m) {
@@ -59,12 +61,15 @@ final class Bar {
                                                        BorderFactory.createEmptyBorder(6, 10, 6, 10)));
     text = area(Font.BOLD, new Color(30, 25, 20));
     refusal = area(Font.PLAIN, new Color(170, 20, 20));
+    coach = area(Font.PLAIN, new Color(70, 58, 40));
+    coach.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
     buttons = new JPanel(new VASSAL.tools.WrapLayout(FlowLayout.LEFT, 6, 2));   // buttons wrap onto more rows, never cut off
     buttons.setOpaque(false);
     final JPanel words = new JPanel(new BorderLayout());
     words.setOpaque(false);
     words.add(text, BorderLayout.NORTH);
-    words.add(refusal, BorderLayout.CENTER);
+    words.add(coach, BorderLayout.CENTER);
+    words.add(refusal, BorderLayout.SOUTH);
     panel.add(words, BorderLayout.NORTH);
     panel.add(buttons, BorderLayout.CENTER);
     // the map's layered pane overlays its children by their alignment and maximum size (Vassal's InsetLayout): the bar
@@ -125,10 +130,12 @@ final class Bar {
     panel.doLayout();
     text.setSize(w - 20, 10);
     refusal.setSize(w - 20, 10);
+    coach.setSize(w - 20, 10);
     buttons.setSize(w - 20, 10);
     int h = panel.getInsets().top + panel.getInsets().bottom + text.getPreferredSize().height
             + (refused.isEmpty() ? 0 : refusal.getPreferredSize().height)
-            + (choices.isEmpty() ? 0 : buttons.getPreferredSize().height);
+            + (help.isEmpty() ? 0 : coach.getPreferredSize().height + 4)
+            + (buttons.isVisible() ? buttons.getPreferredSize().height : 0);
     final java.awt.Dimension d = new java.awt.Dimension(w, h);
     panel.setPreferredSize(d);
     panel.setMaximumSize(d);
@@ -142,13 +149,18 @@ final class Bar {
     final String k = Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
                      + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
                      + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
-                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused;
+                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused + "|"
+                     + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on();
     if (!force && k.equals(key)) return;
     if (!k.equals(key) && !force) refused = "";
     key = k;
     work();
+    final String me = Engine.mySide();
+    help = Coach.on() && Engine.instance() != null ? Coach.explain(me, "true".equals(Game.prop("Deployed")) ? actor() : null) : "";
     if (panel == null) return;
     text.setText(prompt);
+    coach.setText(help);
+    coach.setVisible(!help.isEmpty());
     refusal.setText(refused.isEmpty() ? "" : "Not allowed: " + refused);
     refusal.setVisible(!refused.isEmpty());
     buttons.removeAll();
@@ -158,7 +170,19 @@ final class Bar {
       b.addActionListener(e -> press(c));
       buttons.add(b);
     }
-    buttons.setVisible(!choices.isEmpty());
+    // beginner help on or off (Mark, 3 Dec 2026), for anyone who has a side
+    if (!me.isEmpty()) {
+      final JButton t = new JButton(Coach.on() ? "Less help" : "More help");
+      t.setFocusable(false);
+      t.setToolTipText("Beginner help: what each step means, what to do now and why");
+      t.addActionListener(e -> {
+        GameModule.getGameModule().getPrefs().setValue(View.PCOACH, !Coach.on());
+        key = "";
+        refresh(true);
+      });
+      buttons.add(t);
+    }
+    buttons.setVisible(buttons.getComponentCount() > 0);
     layout();
   }
 

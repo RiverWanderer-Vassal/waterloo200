@@ -7,6 +7,7 @@ The module is generated, never edited by hand in the Vassal editor: change src/b
 """
 import os
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 from xml.sax.saxutils import escape, quoteattr
 
@@ -88,6 +89,7 @@ def documentation(x, about_image=None, title='About', help_title='How to use thi
     x.open(P + 'Documentation')
     if about_image:
         x.leaf(P + 'documentation.AboutScreen', fileName=about_image, title=title)
+    # the pages go in a zip named help/<title, spaces as _>: pack() makes it from the loose files in help/
     x.leaf(P + 'documentation.BrowserHelpFile', contents='help', startingPage='index.html', title=help_title)
     for pdf, ptitle in pdfs:
         x.leaf(P + 'documentation.BrowserPDFFile', pdfFile=pdf, title=ptitle)
@@ -195,8 +197,39 @@ def moduledata(name, version, description, vassal_version):
             f'  <description>{escape(description)}</description>\n  <name>{escape(name)}</name>\n</data>\n')
 
 
+def help_archive_name(title):
+    """Where Vassal's Browser Help File looks for its pages: a zip in the module at help/<title, spaces as _>."""
+    return 'help/' + title.replace(' ', '_')
+
+
+def help_zips(work):
+    """Vassal's Browser Help File unpacks a zip named help/<title, spaces as _> and opens its starting page; loose
+    help/index.html files give a Help menu item that does nothing. For each Browser Help File in buildFile.xml
+    whose zip is missing, zip the loose files under work/help (subfolders kept) into it."""
+    names = {help_archive_name(e.get('title', '')) for e in ET.parse(os.path.join(work, 'buildFile.xml')).iter()
+             if e.tag == P + 'documentation.BrowserHelpFile'}
+    hdir = os.path.join(work, 'help')
+    loose = []
+    for root, _, files in os.walk(hdir):
+        for f in sorted(files):
+            rel = os.path.relpath(os.path.join(root, f), work).replace(os.sep, '/')
+            if rel not in names:
+                loose.append(rel)
+    for name in sorted(names):
+        dest = os.path.join(work, *name.split('/'))
+        if os.path.exists(dest):
+            continue   # the module made its own
+        if not loose:
+            raise SystemExit(f'Browser Help File needs {name}, but there are no help pages in {hdir}')
+        with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
+            for rel in loose:
+                z.write(os.path.join(work, *rel.split('/')), rel[len('help/'):])
+
+
 def pack(work, vmod):
-    """Zip the work folder into the .vmod (buildFile.xml and moduledata first, as the editor writes them)."""
+    """Zip the work folder into the .vmod (buildFile.xml and moduledata first, as the editor writes them).
+    Makes the Browser Help File zips first (see help_zips)."""
+    help_zips(work)
     os.makedirs(os.path.dirname(vmod) or '.', exist_ok=True)
     first = ['buildFile.xml', 'moduledata']
     with zipfile.ZipFile(vmod, 'w', zipfile.ZIP_DEFLATED) as z:

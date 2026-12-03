@@ -22,6 +22,8 @@ import javax.swing.KeyStroke;
  * Check.java, which calls {@link #main(String[], Body)}.
  * Usage: java -cp "out/test:$VASSAL_LIB/*" Check <module.vmod> [snapshot.png]
  * (Linux without a display: run under xvfb-run -a; build.sh does.)
+ * The tests never touch the player's own Vassal folder (global prefs, module prefs, error log): Vassal's folders
+ * are -DVASSAL.conf and -DVASSAL.cache if given (build.sh puts them under out/), else a throwaway temp folder.
  */
 public class VassalTest {
   /** The game's checks, run once the module is loaded and a game started. */
@@ -95,6 +97,7 @@ public class VassalTest {
   public static void main(String[] a, Body body) {
     try {
       final GameModule gm = start(a[0]);
+      checkHelp(gm);
       body.run(gm);
       if (a.length > 1) snapshot(a[1]);
     }
@@ -107,6 +110,49 @@ public class VassalTest {
     System.exit(fails == 0 ? 0 : 1);
   }
 
+  /** Points Vassal's config and cache folders away from the player's own, unless the run already named them. */
+  static void isolateVassalFolders() throws java.io.IOException {
+    if (System.getProperty("VASSAL.conf") != null && System.getProperty("VASSAL.cache") != null) return;
+    final java.nio.file.Path tmp = java.nio.file.Files.createTempDirectory("vassal-test-");
+    if (System.getProperty("VASSAL.conf") == null) System.setProperty("VASSAL.conf", tmp.resolve("conf").toString());
+    if (System.getProperty("VASSAL.cache") == null) System.setProperty("VASSAL.cache", tmp.resolve("cache").toString());
+    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+      try (java.util.stream.Stream<java.nio.file.Path> w = java.nio.file.Files.walk(tmp)) {
+        w.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+      }
+      catch (java.io.IOException e) { /* a temp folder: the system clears it */ }
+    }));
+  }
+
+  /** The folders Vassal uses for a real player: macOS, Windows, Linux. */
+  static boolean isPlayersOwnFolder(java.nio.file.Path dir) {
+    final String home = System.getProperty("user.home");
+    final List<java.nio.file.Path> own = new ArrayList<>();
+    own.add(java.nio.file.Path.of(home, "Library", "Application Support", "VASSAL"));
+    own.add(java.nio.file.Path.of(home, ".VASSAL"));
+    if (System.getenv("APPDATA") != null) own.add(java.nio.file.Path.of(System.getenv("APPDATA"), "VASSAL"));
+    final java.nio.file.Path d = dir.toAbsolutePath().normalize();
+    for (java.nio.file.Path p : own) if (d.startsWith(p.toAbsolutePath().normalize())) return true;
+    return false;
+  }
+
+  /** Help menu: each Browser Help File must unpack its zip (help/<title, spaces as _>) and find its starting page,
+   * else the menu item does nothing. vmod.pack() makes the zip from the loose pages in help/. */
+  static void checkHelp(GameModule gm) throws Exception {
+    final Class<VASSAL.build.module.documentation.BrowserHelpFile> c =
+      VASSAL.build.module.documentation.BrowserHelpFile.class;
+    final java.lang.reflect.Method extract = c.getDeclaredMethod("extractContents");
+    final java.lang.reflect.Method url = c.getDeclaredMethod("regenerateUrl");
+    extract.setAccessible(true);
+    url.setAccessible(true);
+    for (VASSAL.build.module.documentation.BrowserHelpFile h : gm.getAllDescendantComponentsOf(c)) {
+      extract.invoke(h);
+      final java.net.URL u = (java.net.URL) url.invoke(h);
+      expect("Help > " + h.getConfigureName() + " opens its page",
+             u != null && "file".equals(u.getProtocol()) && new java.io.File(u.toURI()).isFile(), true);
+    }
+  }
+
   static GameModule start(String vmod) throws Exception {
     // a modal dialog would hang a headless run: give up after two minutes
     final Thread watchdog = new Thread(() -> {
@@ -116,7 +162,9 @@ public class VassalTest {
     });
     watchdog.setDaemon(true);
     watchdog.start();
+    isolateVassalFolders();
     Info.setConfig(new VASSAL.launch.StandardConfig());
+    expect("Vassal prefs kept apart from the player's own", isPlayersOwnFolder(Info.getConfDir().toPath()), false);
     {   // the Player's menu manager, which module components expect to exist
       final java.lang.reflect.Constructor<?> c =
         Class.forName("VASSAL.launch.Player$PlayerMenuManager").getDeclaredConstructor();
