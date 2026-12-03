@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.13.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.15.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -270,6 +270,15 @@ Status on 3 December 2026:
   the rules code's words (Waterloo 200 menu, prompt bar, beginner help, Tutorial, Help page, chat log lines, the
   Rules menu's title) through a string table keyed by Vassal's language. Chat lines are sent as text, so each player
   reads the sender's language unless logs become keyed messages: decide that in stage 2.
+- 2026-12-03: translations stage 2, part A (v0.13.0): `Tr` (`Tr.t(key, args...)`, `Tr.side(name)`) reads
+  `w200/i18n/<lang>.properties` (UTF-8, from `data/i18n/ui/`) in Vassal's language; English in `en.properties`, a
+  missing key falls back to English. build.py refuses a `Tr.t` key with no English, a translation key English lacks,
+  or different `{n}` placeholders. Done: welcome window (`Intro`), the bar's buttons and set-up prompt, the hand's
+  caption, the map buttons' tips and comment dialog, the Preferences labels, Help > Rules. Preference choices (View,
+  Seen from, pointer flashes) stay English: they are stored values. Still English: `Guide.next()` (the bar's
+  prompt), `Coach`, the Tutorial, `Overlay`, the Waterloo 200 menu and dialogs (`Engine`, `Bot`), chat log lines.
+  `CheckI18n.code` checks Italian and the fallback through `Tr.forced`. Also: art-private needs `aid-1.jpg` and
+  `aid-2.jpg` (copies of "AID page-001/002.jpg") or the build draws placeholder aids.
 
 - Pick sound softened (v0.12.1; Mark, 3 Dec 2026: "the click on block sounds is too harsh. soften it off"):
   `src/sounds.py` pick is now ~1 kHz (was 2.35 kHz), 3.5 ms onset, darker contact noise, peak 0.22 (was 0.45).
@@ -277,7 +286,7 @@ Status on 3 December 2026:
 - Wheel scrolling fixed (v0.12.1; Mark, 3 Dec 2026: "scroll wheel is not working for the map"): since v0.7.0 the map
   removes Vassal's wheel listeners and handed plain wheel events on to the viewport, where they were lost. `W200Map.pan`
   now moves the viewport itself (36 px a notch, as CCN UE; Shift across). Test: CheckRules `zoom()`, "wheel, <view>".
-- **Game logs, indexed chat, where the chat sits** (v0.13.0; Mark, 3 Dec 2026: "add UE logfile an video functions.
+- **Game logs, indexed chat, where the chat sits** (v0.15.0; Mark, 3 Dec 2026: "add UE logfile an video functions.
   detach chat/battle notes"; the C&C UE standard, cc-ue-core docs/standards.md "Games logged one folder each", "Chat
   index and saved chat", "Where the chat sits"). In `java/src/vmcore`, a package with nothing of Waterloo in it, so
   that vassal-module-core can take it whole once Mark is happy with it in play (the core thread's ask, 3 Dec 2026):

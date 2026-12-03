@@ -163,8 +163,7 @@ final class Hand implements Drawable {
     g2.drawRoundRect(d.x, d.y, d.width, d.height, (int) (14 * os), (int) (14 * os));
     g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.round(14 * os)));
     final String who = "French".equals(faction) ? "French" : "British";
-    g2.drawString(who + " hand: " + hand.size() + (hand.size() == 1 ? " block" : " blocks")
-                  + " to place. Drag a block onto the board.", (int) (d.x + PAD * os), (int) (d.y + 18 * os));
+    g2.drawString(hand.size() == 1 ? Tr.t("hand.caption1", Tr.side(who)) : Tr.t("hand.caption", Tr.side(who), hand.size()), (int) (d.x + PAD * os), (int) (d.y + 18 * os));
     final Color wood = Solid.wood(who);
     for (int i = 0; i < order.size(); i++) {
       final GamePiece p = order.get(i);
