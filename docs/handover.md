@@ -179,6 +179,11 @@ Status on 3 December 2026:
   app had no `vassal` badge asset on 3 Dec 2026 (the UE modules ask for it too). Tests set -DVASSAL.discord=false so
   a run never changes the tester's status; `CheckDiscord` checks the lines and one status through the transport to
   a stand-in Discord socket.
+- 2026-12-03: Mark: "i will need a suitably sized icon (box covered derived) for the game (png)". The box cover is
+  splash.jpg (the same picture as the box on BoardGameGeek, game 169366). `src/discord_icon.py` makes
+  `waterloo200.png` from it: the title band over the field with Napoleon, square, in the cover's black frame, 1024 x
+  1024, only cropped and resized. Out of git (publisher art); in the project's files `waterloo200/discord/` and iCloud
+  `Waterloo200/Discord/`. It replaced the first, letterboxed version before Mark uploaded either.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
