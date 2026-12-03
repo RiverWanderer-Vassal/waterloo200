@@ -35,6 +35,32 @@ public class CheckI18n extends VassalTest {
     expect("Italian: the Notes button", it == null ? null : it.translate("NotesWindow.buttonText"), "Appunti");
     final Translation ja = gm.getAllDescendantComponentsOf(Translation.class).stream()
       .filter(t -> t.getLanguageCode().equals("ja")).findFirst().orElse(null);
+    code(gm);
     expect("Japanese: the Player Aids tab", ja == null ? null : ja.translate("ChartWindow.Player Aids..TabWidget.Player Aids..Chart.Aid page 1.chartName"), "プレイヤーエイド 1ページ");
+  }
+
+  /** The rules code's own words (Tr.java, data/i18n/ui): each language's table, the English when a key is missing. */
+  static void code(GameModule gm) throws Exception {
+    final Class<?> tr;
+    try { tr = CheckDiscord.loader().loadClass("waterloo200.Tr"); } catch (Throwable e) { return; }  // a build without custom code
+    final java.lang.reflect.Field forced = tr.getDeclaredField("forced");
+    forced.setAccessible(true);
+    final java.lang.reflect.Method t = tr.getMethod("t", String.class, Object[].class);
+    final java.lang.reflect.Method side = tr.getMethod("side", String.class);
+    try {
+      forced.set(null, "en");
+      expect("English: End the Turn", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");
+      expect("English: a filled text", t.invoke(null, "bar.reorganize", new Object[] {side.invoke(null, "Prussian")}), "Reorganize the Prussian");
+      forced.set(null, "it");
+      expect("Italian: End the Turn", t.invoke(null, "bar.endTurn", new Object[0]), "Fine del turno");
+      expect("Italian: a filled text", t.invoke(null, "bar.reorganize", new Object[] {side.invoke(null, "Prussian")}), "Riorganizza i Prussiani");
+      expect("Italian: the hand", t.invoke(null, "hand.caption", new Object[] {side.invoke(null, "French"), 12}),
+        "Mano dei Francesi: 12 blocchi da piazzare. Trascina un blocco sulla mappa.");
+      forced.set(null, "pt");
+      expect("a language with no table: English", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");
+      expect("an unknown key shows itself", t.invoke(null, "no.such.key", new Object[0]), "no.such.key");
+    } finally {
+      forced.set(null, null);
+    }
   }
 }

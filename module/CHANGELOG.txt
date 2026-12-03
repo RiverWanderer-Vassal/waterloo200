@@ -1,3 +1,8 @@
+v0.13.0
+- More of the module speaks your Vassal language (Preferences > General > User Interface Language, then restart
+  Vassal): the welcome window, the prompt bar's buttons, your hand's caption, the buttons down the map's right edge,
+  the Waterloo 200 tab of Preferences and Help > Rules, in Danish, Dutch, French, German, Italian, Japanese, Korean,
+  Polish, Spanish and Chinese. The bar's prompts, beginner help, Tutorial, menus and chat log follow.
 v0.12.0
 - Help > Rules opens the publisher's Rules Manual (second edition, 2021) and Player Aid in your computer's PDF viewer,
   to search, zoom or print. Each book is listed with its language; once translations are added, books in your

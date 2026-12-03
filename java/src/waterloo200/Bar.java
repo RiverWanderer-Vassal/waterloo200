@@ -183,7 +183,7 @@ final class Bar {
     text.setText(prompt);
     coach.setText(help);
     coach.setVisible(!help.isEmpty());
-    refusal.setText(refused.isEmpty() ? "" : "Not allowed: " + refused);
+    refusal.setText(refused.isEmpty() ? "" : Tr.t("bar.notAllowed", refused));
     refusal.setVisible(!refused.isEmpty());
     buttons.removeAll();
     for (Choice c : choices) {
@@ -194,9 +194,9 @@ final class Bar {
     }
     // beginner help on or off (Mark, 3 Dec 2026), for anyone who has a side
     if (!me.isEmpty()) {
-      final JButton t = new JButton(Coach.on() ? "Less help" : "More help");
+      final JButton t = new JButton(Coach.on() ? Tr.t("bar.lessHelp") : Tr.t("bar.moreHelp"));
       t.setFocusable(false);
-      t.setToolTipText("Beginner help: what each step means, what to do now and why");
+      t.setToolTipText(Tr.t("bar.helpTip"));
       t.addActionListener(e -> {
         GameModule.getGameModule().getPrefs().setValue(View.PCOACH, !Coach.on());
         key = "";
@@ -241,14 +241,11 @@ final class Bar {
     final String next = Guide.next().replace("Choose from the Waterloo 200 menu: ", "Choose ")
                                     .replace("Waterloo 200 > ", "");
     if (!"true".equals(Game.prop("Deployed"))) {
-      prompt = "Setup (4.0): each player takes a side (French or Allies; Solitaire to play both). Choose how to play: "
-               + "with the rules enforced (only legal moves, as here), or in free play (moves checked and logged, never "
-               + "refused). Then the armies are deployed at random. To play alone against the computer, first choose the "
-               + "side the bot plays.";
+      prompt = Tr.t("bar.setup");
       for (String side : new String[] {"French", "Allies"}) choices.add(new Choice(Bot.label(side), () -> Bot.toggle(side)));
-      choices.add(new Choice("Rules enforced: deploy the armies", () -> act("mode", "Enforced").append(act("deploy"))));
-      choices.add(new Choice("Free play: deploy the armies", () -> act("mode", "Free").append(act("deploy"))));
-      choices.add(new Choice("Tutorial...", () -> { Guide.open(); return null; }));
+      choices.add(new Choice(Tr.t("bar.deployEnforced"), () -> act("mode", "Enforced").append(act("deploy"))));
+      choices.add(new Choice(Tr.t("bar.deployFree"), () -> act("mode", "Free").append(act("deploy"))));
+      choices.add(new Choice(Tr.t("bar.tutorial"), () -> { Guide.open(); return null; }));
       return;
     }
     final String phase = Game.prop("Phase");
@@ -260,13 +257,13 @@ final class Bar {
       return;
     }
     if (!Engine.enforced()) {
-      prompt = "Free play (the rules are checked and logged, never enforced). Next: " + next;
+      prompt = Tr.t("bar.free", next);
       return;
     }
     final String actor = actor();
     final boolean mine = solo || (!me.isEmpty() && actor != null && Engine.sideOf(me).equals(actor));
     if (actor != null && !mine) {
-      prompt = "Waiting for the " + actor + ". " + next;
+      prompt = Tr.t("bar.waiting", Tr.side(actor), next);
       return;
     }
     prompt = next;
@@ -277,32 +274,32 @@ final class Bar {
         if (!solo && !Engine.sideOf(me).equals("French".equals(f) ? "French" : "Allies")) continue;
         final Game.Block sl = Game.leader(f);
         if ("Prussian".equals(f) && (sl == null || !sl.onMap())) continue;
-        choices.add(new Choice("Reorganize the " + f, () -> act("reorganize", f)));
-        if (Bot.waitsToReorganize()) choices.add(new Choice("Do not reorganize the " + f, () -> act("skipReorg", f)));
+        choices.add(new Choice(Tr.t("bar.reorganize", Tr.side(f)), () -> act("reorganize", f)));
+        if (Bot.waitsToReorganize()) choices.add(new Choice(Tr.t("bar.skipReorg", Tr.side(f)), () -> act("skipReorg", f)));
       }
       // the bot reorganizes after the player: the turn ends when it has (it ends the turn itself)
-      if (!Bot.waitsToReorganize()) choices.add(new Choice("End the Turn", () -> act("endTurn")));
+      if (!Bot.waitsToReorganize()) choices.add(new Choice(Tr.t("bar.endTurn"), () -> act("endTurn")));
     }
     else {
       final String impulse = Game.prop("Impulse");
       if (impulse.isEmpty() || "None".equals(impulse)) {
         final String side = Engine.nextSide();
         final boolean disc = side.equals(Game.prop("Initiative"));
-        choices.add(new Choice("Tactical Action", () -> act("impulse", "Tactical")));
-        if (disc) choices.add(new Choice("Strategic Action: move", () -> act("impulse", "Strategic")));
-        if (disc && Engine.canReinforce(side)) choices.add(new Choice("Strategic Action: Reinforcements", () -> act("impulse", "Reinforcements")));
-        choices.add(new Choice("Pass", () -> act("impulse", "Pass")));
+        choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
+        if (disc) choices.add(new Choice(Tr.t("bar.strategicMove"), () -> act("impulse", "Strategic")));
+        if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> act("impulse", "Reinforcements")));
+        choices.add(new Choice(Tr.t("bar.pass"), () -> act("impulse", "Pass")));
       }
       else {
         if ("Tactical".equals(impulse) || "Strategic".equals(impulse)) {
-          choices.add(new Choice("Resolve a Battle...", () -> { Engine.instance().battleDialog(); return null; }));
+          choices.add(new Choice(Tr.t("bar.battle"), () -> { Engine.instance().battleDialog(); return null; }));
         }
-        choices.add(new Choice("End the Impulse", () -> act("endImpulse")));
+        choices.add(new Choice(Tr.t("bar.endImpulse"), () -> act("endImpulse")));
       }
     }
-    choices.add(new Choice("Switch to free play...", () -> {
+    choices.add(new Choice(Tr.t("bar.switchFree"), () -> {
       final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(),
-          "Play on in free play? Moves are then checked and logged, never refused.", "Waterloo 200",
+          Tr.t("bar.switchFreeAsk"), "Waterloo 200",
           JOptionPane.OK_CANCEL_OPTION);
       return ok == JOptionPane.OK_OPTION ? act("mode", "Free") : null;
     }));
