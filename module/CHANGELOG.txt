@@ -1,3 +1,7 @@
+v0.20.0
+- The dialogs (Resolve a Battle, Chemin Creux, Reorganization, Set an Area's control, Optional rules), the messages
+  only you see (the situation report, isolated units, "Not allowed" and the like) and the Bot menu and its prompt
+  now speak your Vassal language too. The shared chat log stays in English, so every player reads the same log.
 v0.19.0
 - The Tutorial (its window, buttons and every step) and the Area panel shown on mouse-over now speak your Vassal
   language too. The chat log's lines (including "Tutorial, step N") stay in English for now, so every player reads

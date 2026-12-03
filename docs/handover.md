@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.19.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.20.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -335,6 +335,12 @@ Status on 3 December 2026:
   orders them). Shared log lines stay English: `Tr.en(key)` gives the English for the "Tutorial, step N" line.
   Keys built at run time (tut.<id>, area.<type>) are made outside `Tr.t(...)`, because build.py's key check reads
   only literal keys. Still English: dialogs, Bot menu, vmcore texts, chat log lines (part D); Help page (part E).
+- 2026-12-03: translations stage 2, part D (v0.20.0): Engine's dialogs (keys `dlg.*`; side lists show `Tr.side`
+  and the choice is matched by position, `Engine.sideNames`), optional rules (`opt.OR*`, `Engine.optionName`), private
+  messages (`tell.*`), the situation and isolated reports (`report.*`, `impulse.*`, `phase.*`), and Bot.java's menu,
+  bar choices and prompt (`bot.*`). Decided: the shared chat log (Ops.log lines, rule checks' reasons, results) stays
+  English for every player, so one log reads the same for all and the tests and log tools keep working. Still English:
+  the rule checks' reasons after "Not allowed", vmcore texts (GameLogs' chat lines, ChatPlace labels), Help page (part E).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

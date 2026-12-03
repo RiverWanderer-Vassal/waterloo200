@@ -71,6 +71,9 @@ public class CheckI18n extends VassalTest {
       expect("what next: names the menu", itMenu.contains("Waterloo 200 >") || !enMenu.contains("Waterloo 200 >"), true);
       expect("what next: the bar does not name the menu", itBar.contains("Waterloo 200 >") || enBar.contains("Waterloo 200 >"), false);
       // the tutorial and the Area mouse-over panel (part C)
+      // the dialogs and the Bot menu (part D)
+      expect("Italian: a dialog's title", t.invoke(null, "dlg.battle.title", new Object[0]), "Risolvi una battaglia");
+      expect("Italian: the Bot menu", t.invoke(null, "bot.plays", new Object[] {side.invoke(null, "French")}), "Il bot gioca: Francesi");
       expect("Italian: the tutorial's button", t.invoke(null, "tut.do", new Object[0]), "Esegui questo passo");
       final Class<?> data = CheckDiscord.loader().loadClass("waterloo200.Data");
       data.getMethod("load").invoke(null);
