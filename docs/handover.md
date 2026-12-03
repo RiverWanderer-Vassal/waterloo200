@@ -228,6 +228,40 @@ Status on 3 December 2026:
   1024, only cropped and resized. Out of git (publisher art); in the project's files `waterloo200/discord/` and iCloud
   `Waterloo200/Discord/`. It replaced the first, letterboxed version before Mark uploaded either.
 
+- 2026-12-03: Mark: "add rule book. support vassal languages. find non-english rule book(s) and player aids", and
+  "always provide a standard option to view assets in their original language" (now core-rules.md, core a816dee).
+  Help > Rules (`RuleBooks`, after cc-ue-core `ccue.vassal.RuleBooks`): every book in `data/rulebooks.csv` whose PDF
+  is in `$ART_DIR/rules/` is copied byte for byte to `rules/` in the module (not `images/`, which Vassal tiles) and
+  listed in `w200/rulebooks.txt`; the menu lists them all, each labelled with its language in that language, the
+  player's Vassal language first, then the originals; an original is marked "original" once a translation is carried.
+  Opened in the computer's PDF viewer from a temporary copy made once a session. Carried: the publisher's English
+  Rules Manual (2nd edition, 2021, 12 pages) and Player Aid (3 pages: the two aid pages and the Initiative Disc), from
+  Mark's uploads; kept in the project's files at `waterloo200/art-original/rules/` (`rules-en.pdf`, `aid-en.pdf`).
+  (A second 2-page aid upload is the same two pages at print size with bleed; not carried.) Without ART_DIR the build
+  carries no book and there is no Rules menu. Check: `CheckRuleBooks`.
+  Non-English sources found (web, 3 Dec 2026), none with a licence or permission to redistribute: Italian rules, first
+  edition 2015, the publisher's own text (goblins.net, "Waterloo.pdf", (c) Ventonuovo Games 2015); Spanish rules,
+  intro and player aids, a fan translation of the 2015 rules by "tostador" (labsk.net topic 154441, files on Box). The
+  2015 box listed English, German, French, Spanish and Italian, but no German or French files were found online.
+  Not bundled: waiting for Mark (permission from Vento Nuovo and the translator).
+- 2026-12-03: translations, Mark's choice "Everything, in stages" (decision card). Stage 1 (done): Vassal's own
+  translation (Preferences > General > User Interface Language) in Vassal's ten languages (da de es fr it ja ko nl pl
+  zh): `VASSAL.i18n.Language` with one `Translation` per language, `Module_<lang>.properties` written by build.py from
+  `data/i18n/strings.tsv` (English and its ten translations, one row per text; Vassal's own wording reused for the deck
+  and zoom commands) and `data/i18n/keys.tsv` (the keys players may read, made by `test/I18nKeys.java`: run
+  `java -cp "out/test:$LIB/*" I18nKeys dist/<vmod> data/i18n/keys.tsv` after changing the buildFile's buttons, windows
+  or piece commands). Translated: toolbar buttons and tooltips, Player Aids tabs, About, Notes, Markers, the Retire
+  button, the Reserve Pool deck commands, zoom, the map's move lines, block commands (Eliminate, Lose/Regain a step,
+  Return to the Reserve Pool, Reveal or conceal, Rotate), the disc, Turn Marker, control cubes and hidden block names.
+  Never translated: names Vassal or the rules code look things up by (maps, zones, regions, decks, windows, leaders'
+  names) and the Report Action log formats (they mix in English values such as the faction; stage 2). Vassal applies
+  a translation at load in the Player only (Launcher calls `Localization.translate()`; the headless tests don't):
+  `CheckI18n` checks every key exists and sample words; a scratch run with `Locale=it` in the test prefs and
+  `Localization.translate()` showed the toolbar in Italian. Stage 2 (to do, after the bots thread's PR #23 merges):
+  the rules code's words (Waterloo 200 menu, prompt bar, beginner help, Tutorial, Help page, chat log lines, the
+  Rules menu's title) through a string table keyed by Vassal's language. Chat lines are sent as text, so each player
+  reads the sender's language unless logs become keyed messages: decide that in stage 2.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
