@@ -326,3 +326,6 @@ Status on 3 December 2026:
   restore (the code restores the most reduced first); placing hits by player choice (the code places them by the
   strongest-first rule; correct by hand with Ctrl+R/Ctrl+T).
 - Permission from Vento Nuovo before any public release.
+- Pick sound softened (v0.12.1; Mark, 3 Dec 2026: "the click on block sounds is too harsh. soften it off"):
+  `src/sounds.py` pick is now ~1 kHz (was 2.35 kHz), 3.5 ms onset, darker contact noise, peak 0.22 (was 0.45).
+  place.wav and remove.wav unchanged.
