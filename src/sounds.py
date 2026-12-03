@@ -2,7 +2,7 @@
 effects rather than historical real-world sounds"). Made here from damped resonances and a little filtered noise, as a
 wooden block sounds on a wooden board; no recordings, nothing of anyone else's. 44.1 kHz, 16-bit, mono.
 
-    python3 src/sounds.py      writes sounds/pick.wav, sounds/place.wav, sounds/remove.wav (kept in the repo)
+    python3 src/sounds.py      writes assets/sounds/pick.wav, place.wav, remove.wav (kept in the repo; deliver.sh copies assets/)
 """
 import os
 import wave
@@ -42,7 +42,7 @@ def save(name, s, peak):
     fade = int(RATE * 0.004)
     s[-fade:] *= np.linspace(1, 0, fade)
     data = (s * 32767).astype('<i2').tobytes()
-    with wave.open(os.path.join(ROOT, 'sounds', name), 'wb') as w:
+    with wave.open(os.path.join(ROOT, 'assets', 'sounds', name), 'wb') as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
@@ -50,7 +50,7 @@ def save(name, s, peak):
 
 
 def main():
-    os.makedirs(os.path.join(ROOT, 'sounds'), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, 'assets', 'sounds'), exist_ok=True)
     # picked up: a light, high tick of a block lifted off the board
     pick = knock([(2350, 1.0, 0.012), (3900, 0.5, 0.008), (1250, 0.35, 0.018)], 0.06, noise=0.35, seed=3)
     save('pick.wav', pick, 0.45)

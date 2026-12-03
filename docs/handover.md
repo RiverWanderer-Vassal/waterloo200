@@ -205,8 +205,8 @@ Status on 3 December 2026:
   Welcome window: `Intro` (first game start per computer, pref `W200_IntroSeen`; tests set -Dw200.test=true).
   Scarlet British (212,33,26: `View.SCARLET`, block backs, cubes, wood); Accessibility menu: `W200_ColourBlind`
   (British orange 232,128,16 and striped, drawn by `Rules.draw`; lit places yellow with a keyline) and
-  `W200_Sounds`. Sounds: `src/sounds.py` makes `sounds/pick|place|remove.wav` (synthesised, no recordings; in the
-  repo and the vmod), played by `Sounds` on this computer only. Checks: `CheckRules.moves` (lit = judged allowed,
+  `W200_Sounds`. Sounds: `src/sounds.py` makes `assets/sounds/pick|place|remove.wav` (synthesised, no recordings; in the
+  repo, the vmod and, by deliver.sh, the delivery folder), played by `Sounds` on this computer only. Checks: `CheckRules.moves` (lit = judged allowed,
   refusals have reasons, a click moves, buttons, badge), setup lit places, the disc; pictures moves-*.png and
   welcome.png with -Dw200.pictures.
 
