@@ -279,6 +279,14 @@ Status on 3 December 2026:
   prompt), `Coach`, the Tutorial, `Overlay`, the Waterloo 200 menu and dialogs (`Engine`, `Bot`), chat log lines.
   `CheckI18n.code` checks Italian and the fallback through `Tr.forced`. Also: art-private needs `aid-1.jpg` and
   `aid-2.jpg` (copies of "AID page-001/002.jpg") or the build draws placeholder aids.
+- 2026-12-03: Help > About (v0.14.0; Mark: "about - publisher, designer, module history - original by, this one
+  by..." and "button link to publisher website"): `About.java` replaces Vassal's AboutScreen (removed from build.py).
+  Placed as cc-ue-core `ModuleAbout` places it: the application menu's About on a Mac, the last Help item elsewhere.
+  Sections: the game (Emanuele Santandrea, Vento Nuovo Games 2015, second edition 2021), credits from the Rules
+  Manual, the module's history (Waterloo v1.0.0, 2015, by Filip Labarque with Vento Nuovo Games' permission, from
+  its BITE_Info page; this one by Mark Benson, generated from source with Claude), rights (unofficial line). The
+  Publisher's website button opens https://ventonuovo.net/ (checked 3 Dec 2026). Keys `about.*` in all 11 tables.
+  `CheckI18n.about` checks the names, Italian, the URL, the picture, and saves `out/about-en.png`/`about-ja.png`.
 
 - Pick sound softened (v0.12.1; Mark, 3 Dec 2026: "the click on block sounds is too harsh. soften it off"):
   `src/sounds.py` pick is now ~1 kHz (was 2.35 kHz), 3.5 ms onset, darker contact noise, peak 0.22 (was 0.45).

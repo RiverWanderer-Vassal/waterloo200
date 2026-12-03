@@ -8,6 +8,10 @@ v0.15.0
 - The chat can sit where you like: below the map, in a column on the right or left, in a window of its own (on
   another screen too), or down to its typing line. Use the two small buttons on the chat's heading, or Preferences >
   Waterloo 200. Kept on this computer.
+v0.14.0
+- Help > About Waterloo 200 (on a Mac: the application menu's About) is now the module's own page: the game, its
+  designer and publisher, the credits from the Rules Manual, the module's history (Filip Labarque's Waterloo v1.0.0
+  of 2015, then this module by Mark Benson) and a Publisher's website button, in your Vassal language.
 v0.13.0
 - More of the module speaks your Vassal language (Preferences > General > User Interface Language, then restart
   Vassal): the welcome window, the prompt bar's buttons, your hand's caption, the buttons down the map's right edge,
