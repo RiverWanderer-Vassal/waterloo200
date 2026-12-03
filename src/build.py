@@ -14,7 +14,6 @@ import json
 import math
 import os
 import shutil
-import zipfile
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -376,26 +375,48 @@ def spots(a):
     return first, second
 
 
+def slots(a):
+    """Places for blocks in an Area, side by side and not stacked (Mark, 3 Dec 2026: "rather than stacking blocks
+    distribute them sensibly within their area"): a grid a block and a gap apart, inside the Area's outline and
+    clear of its printed circle, shifted to fit as many as the Area's shape allows."""
+    poly = a['poly']
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    best = []
+    for step, edge, ring in ((92, 44, 95), (88, 36, 88), (84, 30, 80)):
+        for ox in range(0, step, step // 4):
+            for oy in range(0, step, step // 4):
+                got = []
+                for x in range(min(xs) - step + ox, max(xs) + step, step):
+                    for y in range(min(ys) - step + oy, max(ys) + step, step):
+                        if (_inside((x, y), poly) and _edge_distance((x, y), poly) >= edge
+                                and math.dist((x, y), (a['cx'], a['cy'])) >= ring):
+                            got.append((x, y))
+                if len(got) > len(best):
+                    best = got
+        if len(best) >= 2 * min(a['stack'], 4):
+            break
+    return best
+
+
 os.makedirs(os.path.join(WORK, 'w200'))
 with open(os.path.join(WORK, 'w200', 'areas.txt'), 'w', encoding='utf-8') as f:
     # id|label|title|terrain|bonus|stack|victory|chemin|start|cx|cy|adj,adj|icons|x,y;x,y (block spots)
+    # |x,y;x,y;... (the places for blocks, side by side)
     for a in AREAS:
         (s1, s2) = spots(a)
         f.write('|'.join([a['id'], a['label'], L.area_title(a), a['terrain'], str(a['bonus']), str(a['stack']),
                           'Y' if a['victory'] else 'N', a['chemin'] or '-', a['start'], str(a['cx']), str(a['cy']),
                           ','.join(a['adj']), ','.join(a['icons']) or '-',
-                          f'{s1[0]},{s1[1]};{s2[0]},{s2[1]}']) + '\n')
+                          f'{s1[0]},{s1[1]};{s2[0]},{s2[1]}',
+                          ';'.join(f'{x},{y}' for x, y in slots(a)) or f'{s1[0]},{s1[1]}']) + '\n')
 shutil.copy(os.path.join(ROOT, 'data', 'units.csv'), os.path.join(WORK, 'w200', 'units.csv'))
 
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)
-# Vassal's Browser Help File reads its pages from a zip in the module named help/<title, spaces as _>, unpacks it
-# and opens the starting page; without that zip the Help menu item does nothing.
-with zipfile.ZipFile(os.path.join(WORK, 'help', 'How_to_use_this_module'), 'w', zipfile.ZIP_DEFLATED) as hz:
-    for f in sorted(os.listdir(os.path.join(ROOT, 'help'))):
-        hz.write(os.path.join(WORK, 'help', f), f)
+# the Help pages: core's V.pack() zips them where Vassal's Browser Help File reads them (core 352bf15)
 for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
     p = os.path.join(ROOT, 'module', f)
     if os.path.exists(p):

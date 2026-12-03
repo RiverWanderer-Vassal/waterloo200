@@ -31,6 +31,8 @@ if [ $TESTS = 1 ]; then
   javac -encoding UTF-8 -cp "$LIBMIN/*" -d out/test test/*.java
   RUN="java"; [ "$(uname)" = Linux ] && command -v xvfb-run >/dev/null && RUN="xvfb-run -a java"
   EXPECT=""; [ -d out/modcode ] || EXPECT="-Dexpect.custom=false"
+  # Vassal's prefs, error log and caches for the tests go under out/, never into the player's own Vassal folder
+  EXPECT="$EXPECT -DVASSAL.conf=$PWD/out/vassal/conf -DVASSAL.cache=$PWD/out/vassal/cache"
   for L in "$LIBMIN" "$LIB"; do
     V=$(basename "$(dirname "$L")" | sed 's/^VASSAL-//')
     echo "--- tests on Vassal $V"

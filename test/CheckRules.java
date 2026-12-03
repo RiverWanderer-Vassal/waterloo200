@@ -123,6 +123,8 @@ public class CheckRules extends VassalTest {
     expect("British Reserve Pool", poolSize("British"), 9);
     expect("deployed blocks are concealed", id("France-002").getProperty("ObscuredToOthers"), true);
 
+    sideBySide("after deployment");
+
     // the rules-enforced mode (the default): the prompt bar, and illegal actions refused; then free play for the rest
     enforced();
 
@@ -138,9 +140,12 @@ public class CheckRules extends VassalTest {
     // ---- a French Tactical Action (6.2)
     log = act("impulse", "Tactical");
     logged("Tactical Action", log, "Turn 1: the French play a Tactical Action");
+    logged("beginner help: what activating means", barHelp(), "activating a Tactical Leader (3.9.1, 6.2.1) means two things");
+    logged("beginner help: how to activate", barHelp(), "right-click him and choose Reveal");
     log = key(id("France-002"), KeyEvent.VK_V);
     logged("activation", log, "d'Erlon is activated (Tactical Range 2 Areas)");
     expect("activated Tactical Leaders", prop("Activated"), "France-002");
+    logged("beginner help: after an activation", barHelp(), "activated so far: d'Erlon");
     log = key(id("France-003"), KeyEvent.VK_V);
     logged("artillery activation", log, "I Corps Artillery is activated");
 
@@ -162,6 +167,8 @@ public class CheckRules extends VassalTest {
     log = move(inf72, "44");
     logged("MP check", log, "Rules check (6.2.2)");
     expect("the move is made all the same", area(inf72), "Main Map: Area 44 (Papelotte)");
+    logged("beginner help: the battle due", barHelp(), "battles due: Area 44 (Papelotte)");
+    sideBySide("after a move into a held Area");
 
     // a battle in Area 57: Charlet and Bourgeois against Somerset, with d'Erlon and the I Corps Artillery next door
     put(id("France-006"), "Area 57", -30);
@@ -242,6 +249,26 @@ public class CheckRules extends VassalTest {
     logged("Prussian arrivals", log, "Prussian Scheduled Arrivals (5.1): 5 units of IV Corps (red) arrive in Area 50 (Bois de Paris)");
     expect("Blücher in the Bois de Paris", area(Check.block("Blücher")), "Main Map: Area 50 (Bois de Paris)");
     expect("Prussian Reserve Pool", poolSize("Prussian"), 5);
+
+    // a block dropped by hand onto another goes beside it, not on top (Mark, 3 Dec 2026)
+    GamePiece x = null, y = null;
+    final java.util.Map<String, Integer> count = new java.util.HashMap<>();
+    for (GamePiece p : Check.blocks()) count.merge(area(p), 1, Integer::sum);
+    for (GamePiece p : Check.blocks()) {
+      if (!"French".equals(p.getProperty("Faction")) || !area(p).startsWith("Main Map: Area")) continue;
+      if (x == null) x = p;
+      else if (y == null && !area(p).equals(area(x)) && count.get(area(p)) == 1) y = p;   // room beside it
+    }
+    final Map mm = Check.mapNamed("Main Map");
+    final VASSAL.build.module.map.PieceMover mover = mm.getComponentsOf(VASSAL.build.module.map.PieceMover.class).get(0);
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.DragBuffer.getBuffer().add(x);
+    chat(mover.movePieces(mm, new java.awt.Point(y.getPosition())), new StringBuilder());
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    expect("dropped on a block: in that block's Area", area(x), area(y));
+    expect("dropped on a block: beside it, not on it", x.getPosition().distance(y.getPosition()) >= 60, true);
+    expect("dropped on a block: not stacked", !(x.getParent() instanceof VASSAL.counters.Stack)
+           || ((VASSAL.counters.Stack) x.getParent()).getPieceCount() == 1, true);
 
     // ---- Sudden Death: Napoleon killed
     log = key(Check.block("Napoleon"), KeyEvent.VK_E);
@@ -326,12 +353,41 @@ public class CheckRules extends VassalTest {
 
   static String barPrompt() throws Exception { barLabels(); return (String) bar("prompt"); }
 
+  /** The beginner help the bar shows this player now. */
+  static String barHelp() throws Exception {
+    final Method r = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("refresh", boolean.class);
+    r.setAccessible(true);
+    r.invoke(null, true);
+    return (String) bar("help");
+  }
+
+  /** Blocks stand side by side in their Area, never stacked (Mark, 3 Dec 2026). */
+  static void sideBySide(String when) {
+    int stacked = 0, close = 0;
+    final java.util.Map<String, java.util.List<GamePiece>> by = new java.util.HashMap<>();
+    for (GamePiece p : Check.blocks()) {
+      final String a = area(p);
+      if (!a.startsWith("Main Map: Area")) continue;
+      if (p.getParent() instanceof VASSAL.counters.Stack && ((VASSAL.counters.Stack) p.getParent()).getPieceCount() > 1) stacked++;
+      by.computeIfAbsent(a, k -> new java.util.ArrayList<>()).add(p);
+    }
+    for (java.util.List<GamePiece> l : by.values()) {
+      for (int i = 0; i < l.size(); i++) for (int j = i + 1; j < l.size(); j++) {
+        if (l.get(i).getPosition().distance(l.get(j).getPosition()) < 60) close++;
+      }
+    }
+    expect(when + ": no blocks stacked", stacked, 0);
+    expect(when + ": blocks in an Area stand apart", close <= 2, true);   // a few small Areas may be full
+  }
+
   /** Rules enforced (Mark, 2 Dec 2026, after BGA Memoir '44): the bar offers only legal choices; illegal acts are refused. */
   static void enforced() throws Exception {
     final String was = VASSAL.build.module.PlayerRoster.getMySide();
     expect("rules enforced by default", prop("Mode"), "Enforced");
     Check.side("French");
     logged("bar: the French to play", barPrompt(), "Turn 1: the French Impulse");
+    logged("beginner help: the choice of Impulse", barHelp(), "What it means: the turn is a series of Impulses");
+    logged("beginner help: leaders to activate, by name and Area", barHelp(), "d'Erlon in Area 73");
     final java.util.List<String> l = barLabels();
     expect("bar: Tactical Action offered", l.contains("Tactical Action"), true);
     expect("bar: Strategic Action offered to the side with the Initiative Disc", l.contains("Strategic Action: move"), true);
@@ -339,6 +395,7 @@ public class CheckRules extends VassalTest {
     expect("bar: switch to free play offered", l.contains("Switch to free play..."), true);
     Check.side("Allies");
     logged("bar: the Allies wait", barPrompt(), "Waiting for the French");
+    logged("beginner help: waiting", barHelp(), "it is the French Impulse");
     expect("bar: nothing to press while waiting", barLabels().isEmpty(), true);
     Check.side("Solitaire");
     expect("bar: solitaire plays the side to move", barLabels().contains("Tactical Action"), true);

@@ -23,7 +23,8 @@ public final class View {
   private View() { }
 
   public static final String TAB = "Waterloo 200";
-  public static final String PVIEW = "W200_View", PELEV = "W200_Elevation", PINFO = "W200_AreaInfo", PHINTS = "W200_Hints";
+  public static final String PVIEW = "W200_View", PELEV = "W200_Elevation", PINFO = "W200_AreaInfo", PHINTS = "W200_Hints",
+                             PCOACH = "W200_Coach";
   public static final String[] VIEWS = {"Flat", "Standing, perspective", "Standing, isometric"};
 
   static void install() {
@@ -34,6 +35,7 @@ public final class View {
                                     Tilt.DEFAULT_ELEVATION));
     add(prefs, new BooleanConfigurer(PINFO, "Show Area information on mouse-over", Boolean.TRUE));
     add(prefs, new BooleanConfigurer(PHINTS, "After each Waterloo 200 menu action, say what comes next", Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PCOACH, "Beginner help in the bar: what each step means, what to do and why", Boolean.TRUE));
     if (prefs.getValue(PVIEW) == null || "".equals(prefs.getValue(PVIEW))) prefs.setValue(PVIEW, VIEWS[0]);
   }
 

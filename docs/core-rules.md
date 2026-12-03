@@ -19,6 +19,10 @@ rules with their reasons.
 - **Headless tests:** run game setup on the EDT (off it, setup can deadlock with the chat log); a modal dialog
   hangs a headless run, so `Check` turns off the log-file prompts and has a 2-minute watchdog. Give a piece the
   `Properties.SNAPSHOT` before a key press (as `Check.key` does), or Report Actions can't name it.
+- **Tests never touch the player's Vassal folder:** the test JVM gets `-DVASSAL.conf`/`-DVASSAL.cache` under
+  `out/vassal/` (`VassalTest` falls back to a temp folder), since the tests change prefs such as the log-file prompts.
+- **Help pages:** Vassal's Help menu reads a zip at `help/<title, spaces as _>`, not loose files; `vmod.pack()`
+  makes it from `help/`, and `VassalTest` checks each Help page opens.
 
 ## What players see
 - **Logs are essential.** Every game action reports in the chat log (a Report Action, `seq.report`), so a
