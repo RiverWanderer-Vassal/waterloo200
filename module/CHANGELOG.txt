@@ -4,6 +4,14 @@ v0.9.0
   picture. It needs the Discord app running on the same computer and is silent without it. Preferences >
   Waterloo 200 > "Show on my Discord status": Nothing, The game only, The game and the turn (the default), or
   Everything, including other players' names.
+v0.8.1
+- The blocks waiting beside the board are laid out one by one on their mats, in rows by Corps, so any one can be
+  picked up; Reinforcements drawn go to the next empty place on their mat.
+- The Prussians have their own mat, "Prussian Army, arriving": a row for each corps, headed by the turn it arrives
+  (IV Corps with Blücher on turn 3, II Corps on 4, I Corps on 5). Nothing waits on the Turn Track any more, so the
+  tops of the blocks are no longer cut off there in the standing views.
+- The Initiative Disc is a round wooden disc, with its thickness, in the standing views.
+- Games saved with v0.8.0 load, but their waiting blocks stay where they were.
 v0.8.0
 - Everything is on the main map; the separate Pools window is gone. On the table to the right of the board: the
   three Reserve Pools (draw bags), the British and French armies not yet deployed (where Reinforcements drawn wait to

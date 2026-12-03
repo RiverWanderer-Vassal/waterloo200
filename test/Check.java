@@ -120,6 +120,24 @@ public class Check extends VassalTest {
     expect("French blocks", f, 54);
     expect("British blocks", b, 42);
     expect("Prussian blocks", p, 20);
+    // the blocks waiting on the mats beside the board lie each on its own, laid out for the players to reach (Mark,
+    // 3 Dec 2026: "the blocks not just stacked at one end but laid out for good player access")
+    int shared = 0, waiting = 0;
+    for (GamePiece q : pieces()) {
+      if (q.getProperty("Faction") == null || q.getPosition() == null || q.getPosition().x < 4961) continue;
+      if (q.getParent() instanceof VASSAL.counters.Deck) continue;
+      waiting++;
+      if (q.getParent() != null && q.getParent().getPieceCount() > 1) shared++;
+    }
+    expect("blocks waiting on the mats", waiting > 100, true);
+    expect("each waiting block lies on its own", shared, 0);
+    if (System.getProperty("w200.pictures") != null && gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
+          .anyMatch(c -> c.getClass().getName().endsWith(".Engine"))) {
+      CheckRules.find(gm);
+      CheckRules.act("view", "Standing, perspective");
+      CheckRules.picture(mapNamed("Main Map"), 9);
+      CheckRules.act("view", "Flat");
+    }
 
     final GamePiece well = block("Wellington");
     expect("Wellington starts", where(well), "Main Map: British Army, not yet deployed");

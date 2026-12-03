@@ -199,7 +199,30 @@ public final class Ops {
     final String box = "French".equals(b.u.faction) ? "French Army, not yet deployed" : "British Army, not yet deployed";
     final VASSAL.build.module.map.boardPicker.board.mapgrid.Zone z = m.findZone(box);
     final java.awt.Rectangle r = z.getBounds();
-    return m.placeOrMerge(b.p, new Point(r.x + r.width / 2, r.y + r.height / 2)).append(poolMask(b.p, false));
+    return m.placeOrMerge(b.p, freePlace(m, r)).append(poolMask(b.p, false));
+  }
+
+  /** A mat's places, as layout.py lays them (SLOT, MAT_TITLE, MAT_PAD). */
+  static final int SLOT = 104, MAT_TITLE = 80, MAT_PAD = 10;
+
+  /**
+   * The first empty place on a mat, row by row (Mark, 3 Dec 2026: the blocks "laid out for good player access", not
+   * stacked); its middle if every place is taken.
+   */
+  static Point freePlace(Map m, java.awt.Rectangle r) {
+    final int cols = (r.width - 2 * MAT_PAD) / SLOT, rows = (r.height - MAT_TITLE) / SLOT;
+    final int left = r.x + (r.width - cols * SLOT) / 2 + SLOT / 2;
+    for (int row = 0; row < rows; row++) {
+      for (int col = 0; col < cols; col++) {
+        final Point at = new Point(left + col * SLOT, r.y + MAT_TITLE + SLOT / 2 + row * SLOT);
+        boolean taken = false;
+        for (GamePiece p : m.getPieces()) {
+          if (p.getPosition() != null && p.getPosition().distance(at) < SLOT / 2.0) { taken = true; break; }
+        }
+        if (!taken) return at;
+      }
+    }
+    return new Point(r.x + r.width / 2, r.y + r.height / 2);
   }
 
   public static Deck pool(String faction) {

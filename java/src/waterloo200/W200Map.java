@@ -215,9 +215,24 @@ public class W200Map extends Map {
     final Point b = fromTilt(c, getZoom());
     for (int i = order.size() - 1; i >= 0; i--) {
       final GamePiece p = order.get(i);
+      if (lying(p) && onPile(p, b)) return new Point(p.getPosition());
       if (lying(p) && hit(p, b.x - p.getPosition().x, b.y - p.getPosition().y)) return b;
     }
     return b;
+  }
+
+  /** A board point on a pile of blocks lying off the Areas (drawn by {@link #flat}, each on the one under it). */
+  private boolean onPile(GamePiece p, Point b) {
+    if (!(p instanceof Stack) || p instanceof Deck || ((Stack) p).getPieceCount() < 2) return false;
+    final GamePiece top = ((Stack) p).topPiece();
+    if (top == null) return false;
+    final Rectangle r = top.getShape().getBounds();
+    r.translate(p.getPosition().x, p.getPosition().y);
+    // the pile's height, as a stretch of board behind it (seen from the camera's height)
+    final double el = Math.toRadians(waterloo200.View.elevation());
+    final int up = (int) Math.ceil(((Stack) p).getPieceCount() * Solid.DEPTH_MM * Solid.PX_PER_MM / Math.tan(el));
+    if (turned()) r.height += up; else { r.y -= up; r.height += up; }
+    return r.contains(b);
   }
 
   private boolean hit(GamePiece p, double dx, double dy) {
@@ -311,11 +326,14 @@ public class W200Map extends Map {
         final Stack s = (Stack) p;
         final Point[] rel = new Point[s.getPieceCount()];
         getStackMetrics().getContents(s, rel, null, null, 0, 0);
-        for (int i = 0; i < rel.length; i++) {
-          if (rel[i] != null && visible(s.getPieceAt(i))) flat(g2, s.getPieceAt(i), pos.x + rel[i].x, pos.y + rel[i].y, c, dz);
+        // a stack lying off the Areas (blocks dropped together on a mat) is a pile: each block lies on the one
+        // under it, so the top one shows whole and the others their edges (Mark, v0.8.0: "uppermost blocks not drawn")
+        int level = 0;
+        for (int i = 0; i < s.getPieceCount(); i++) {
+          if (visible(s.getPieceAt(i))) flat(g2, s.getPieceAt(i), pos.x, pos.y, c, dz, level++);
         }
       }
-      else if (visible(p)) flat(g2, p, pos.x, pos.y, c, dz);
+      else if (visible(p)) flat(g2, p, pos.x, pos.y, c, dz, 0);
     }
     for (GamePiece p : depthOrder()) {
       if (standing && lying(p)) continue;
@@ -347,11 +365,12 @@ public class W200Map extends Map {
   public static boolean lying(GamePiece p) {
     if (p instanceof Deck) return true;   // a Reserve Pool's draw bag lies on the table beside the board
     final GamePiece q = p instanceof Stack ? ((Stack) p).topPiece() : p;
+    if (q != null && "Disc".equals(q.getProperty("Unit"))) return true;   // the Initiative Disc lies on its track
     return q != null && "Block".equals(q.getProperty("Unit")) && Game.areaOf(q) == null;
   }
 
   /** A piece lying on the tilted board at map point (mx, my), its face up, with the near edge of its thickness showing. */
-  private void flat(Graphics2D g, GamePiece p, double mx, double my, Component c, double dz) {
+  private void flat(Graphics2D g, GamePiece p, double mx, double my, Component c, double dz, int level) {
     final Tilt t = camera();
     // seen from the north the block is turned half round too, so that its face reads the right way up
     final int u = turned() ? -50 : 50;
@@ -360,7 +379,10 @@ public class W200Map extends Map {
         (bx.x - a.x) / 50 * dz, (bx.y - a.y) / 50 * dz, (by.x - a.x) / 50 * dz, (by.y - a.y) / 50 * dz, a.x * dz, a.y * dz);
     final double k = t.scaleAt(mx, my);
     final double lift = Solid.DEPTH_MM * Solid.PX_PER_MM * dz * k * Math.cos(Math.toRadians(waterloo200.View.elevation()));
+    final java.awt.geom.AffineTransform pile = g.getTransform();
+    g.translate(0, -level * lift);   // on the blocks under it in a pile
     final Rectangle f = p.getShape().getBounds();
+    if ("Disc".equals(p.getProperty("Unit"))) { disc(g, p, f, on, lift * DISC_MM / Solid.DEPTH_MM, dz * k, c); g.setTransform(pile); return; }
     final Point2D bl = on.transform(new Point2D.Double(f.x, f.y + f.height), null);
     final Point2D br = on.transform(new Point2D.Double(f.x + f.width, f.y + f.height), null);
     final java.awt.geom.Path2D.Double edge = new java.awt.geom.Path2D.Double();
@@ -394,7 +416,46 @@ public class W200Map extends Map {
     g.transform(on);
     p.draw(g, 0, 0, c, 1.0);
     if (Boolean.TRUE.equals(p.getProperty(Properties.SELECTED))) highlighter.draw(p, g, 0, 0, c, 1.0);
-    g.setTransform(was);
+    g.setTransform(pile);
+    if (hint != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, hint);
+  }
+
+  /** The Initiative Disc's thickness, a wooden disc as the blocks are wood. */
+  static final double DISC_MM = 5;
+  static final java.awt.Color DISC_WOOD = new java.awt.Color(196, 160, 110);
+
+  /**
+   * The Initiative Disc in the standing views (Mark, 3 Dec 2026: "initiative dice should be 3d in the 3d modes!"): a
+   * wooden disc lying on its space at the end of the Turn Track, foreshortened with the board, its rim showing under
+   * the face it shows.
+   */
+  private void disc(Graphics2D g, GamePiece p, Rectangle f, java.awt.geom.AffineTransform on, double h, double pz, Component c) {
+    final java.awt.Shape round = on.createTransformedShape(new java.awt.geom.Ellipse2D.Double(f.x, f.y, f.width, f.height));
+    final java.awt.Color ink = new java.awt.Color(20, 20, 20);
+    final java.awt.geom.AffineTransform at = g.getTransform();
+    g.setStroke(new java.awt.BasicStroke((float) Math.max(1, pz * 1.2)));
+    g.setColor(ink);
+    g.draw(round);                        // the rim's lower edge, on the board
+    final int steps = Math.max(2, (int) Math.ceil(h));
+    g.setColor(Solid.shade(DISC_WOOD, 0.7));
+    for (int i = 1; i <= steps; i++) {    // the rim: the disc's outline raised step by step to its full thickness
+      g.setTransform(at);
+      g.translate(0, -h * i / steps);
+      g.fill(round);
+    }
+    final Object hint = g.getRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION);
+    g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    g.transform(on);
+    final java.awt.Shape clip = g.getClip();
+    g.clip(new java.awt.geom.Ellipse2D.Double(f.x, f.y, f.width, f.height));
+    p.draw(g, 0, 0, c, 1.0);              // the face it shows, on top, round as the disc
+    g.setClip(clip);
+    if (Boolean.TRUE.equals(p.getProperty(Properties.SELECTED))) highlighter.draw(p, g, 0, 0, c, 1.0);
+    g.setTransform(at);
+    g.translate(0, -h);
+    g.setColor(ink);
+    g.draw(round);
+    g.setTransform(at);
     if (hint != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, hint);
   }
 

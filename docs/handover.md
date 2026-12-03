@@ -156,6 +156,17 @@ Status on 3 December 2026:
   one piece lying on the table. Old saved games do not load. Checks: `Check` (Pirch, Zieten, one map),
   `CheckRules.disc`.
 
+- 2026-12-03: Mark (v0.8.0): "uppmost most blocks not drawn", then "use the available space on the player mats ...
+  the blocks not just stacked at one end but laid out for good player access", and "initiative dice should be 3d in
+  the 3d modes!" (v0.8.1). layout.py: `SLOT` (104), `MAT_TITLE`, `MAT_PAD`, `mat_slots`, a `prussian_setup` mat
+  with `prussian_row(turn)` rows (zones "Prussian ... Corps (...), arriving on turn N"); build.py `laid_out` puts
+  each block on its own place, a Corps per row unless it fits whole after a one-place gap. `Ops.freePlace` puts a
+  Reinforcement drawn on the first empty place of its mat (same SLOT numbers: keep them in step). The Turn Track
+  waiting rectangle is gone (`Game.offBoard` is x >= BOARD_W only). `W200Map.flat` still draws any stack lying off
+  the Areas as a pile (`onPile` for clicks). The disc lies (`lying`), drawn by `W200Map.disc`: a 5 mm wooden rim
+  and the face clipped round. Checks: `Check` "each waiting block lies on its own" (and with -Dw200.pictures a
+  start picture, view-9.png), `CheckRules` click on a waiting Prussian block.
+
 - 2026-12-03: Mark: "add discord integration and help me establish an icon on discord for that". Done as cc-ue-core's
   standard ("Discord status", core v0.50.0): `DiscordStatus` (the glue) and `waterloo200.discord` (cc-ue-core's
   `ccue.discord` at 00e90b2, only the package changed; fix bugs in both). Shared Discord application "Vassal"
@@ -168,6 +179,7 @@ Status on 3 December 2026:
   app had no `vassal` badge asset on 3 Dec 2026 (the UE modules ask for it too). Tests set -DVASSAL.discord=false so
   a run never changes the tester's status; `CheckDiscord` checks the lines and one status through the transport to
   a stand-in Discord socket.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
