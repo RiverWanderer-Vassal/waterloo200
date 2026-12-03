@@ -59,7 +59,10 @@ public class W200Map extends Map {
   /** Sets the camera for the board and the current view and camera height; the tilt is ready to use. */
   private Tilt camera() {
     final Dimension d = mapSize();
-    tilt.setup(d.width, d.height, HEADROOM, FOOTROOM, waterloo200.View.elevation(), mode() == 1);
+    // room above the far edge for the pieces standing there, and for the prompt bar that lies over the top of the
+    // window, so the far edge can always be scrolled into sight below it (Mark, v0.5.0)
+    final double bar = waterloo200.Bar.height(this) / Math.max(0.05, getZoom());
+    tilt.setup(d.width, d.height, HEADROOM + bar, FOOTROOM, waterloo200.View.elevation(), mode() == 1);
     return tilt;
   }
 

@@ -139,7 +139,9 @@ final class Bar {
     final java.awt.Dimension d = new java.awt.Dimension(w, h);
     panel.setPreferredSize(d);
     panel.setMaximumSize(d);
+    final boolean grew = panel.getHeight() != h;
     panel.setBounds(0, 0, w, h);
+    if (grew && map instanceof W200Map && ((W200Map) map).tilted()) ((W200Map) map).viewChanged(null);
     lp.revalidate();
     lp.repaint();
   }

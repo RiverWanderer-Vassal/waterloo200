@@ -327,6 +327,14 @@ public class CheckRules extends VassalTest {
       if (i == 1) expect("perspective: the near side bigger than the far side", kn > kf * 1.1, true);
       if (i == 2) expect("isometric: every piece the same size", Math.abs(kn - kf) < 1e-9, true);
       if (i > 0) expect(names[i] + ": the board foreshortened", m.getPreferredSize().height < flat.height, true);
+      if (i > 0) {
+        // the far edge can be scrolled into sight below the prompt bar, which lies over the top of the window
+        final Method bh = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("height", Map.class);
+        bh.setAccessible(true);
+        final int barH = (Integer) bh.invoke(null, m);
+        System.out.println(names[i] + ": bar " + barH + " px, far edge at " + m.mapToComponent(new java.awt.Point(2500, 0)).y);
+        expect(names[i] + ": the far edge clears the bar", m.mapToComponent(new java.awt.Point(2500, 0)).y >= barH, true);
+      }
       final java.awt.image.BufferedImage img = picture(m, i);
       if (i > 0) expect(names[i] + ": the board is drawn", img.getRGB(img.getWidth() / 2, img.getHeight() / 2) != 0xffffffff, true);
     }
