@@ -1,0 +1,6 @@
+# The rule books and player aids the module carries (Help > Rules). One per line:
+# file|language code|title, in the book's own language|which edition, in the book's own language|original
+# file: in $ART_DIR/rules/ (publisher's PDFs, not in git); a book whose file is missing is left out of the build.
+# original: Y for the publisher's own text; every translation also keeps its original listed (Mark, 3 Dec 2026).
+rules-en.pdf|en|Rules Manual|second edition, 2021|Y
+aid-en.pdf|en|Player Aid|second edition|Y

@@ -202,6 +202,6 @@ public class Check extends VassalTest {
     final boolean custom = gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
       .anyMatch(c -> c.getClass().getName().endsWith(".Engine"));
     expect("custom code loaded from the module", custom, !"false".equals(System.getProperty("expect.custom")));
-    if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); CheckDiscord.run(gm); }
+    if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); CheckDiscord.run(gm); CheckRuleBooks.run(gm); }
   }
 }

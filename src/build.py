@@ -419,6 +419,21 @@ with open(os.path.join(WORK, 'w200', 'areas.txt'), 'w', encoding='utf-8') as f:
                           ';'.join(f'{x},{y}' for x, y in slots(a)) or f'{s1[0]},{s1[1]}']) + '\n')
 shutil.copy(os.path.join(ROOT, 'data', 'units.csv'), os.path.join(WORK, 'w200', 'units.csv'))
 
+# the rule books (Help > Rules, RuleBooks.java): the publisher's PDFs from $ART_DIR/rules, copied byte for byte into
+# rules/ (not images/, which Vassal cuts into tiles); w200/rulebooks.txt lists the ones carried
+RULES_SRC = os.path.join(os.environ.get('ART_DIR') or os.path.join(ROOT, 'art-private'), 'rules')
+books = []
+for line in open(os.path.join(ROOT, 'data', 'rulebooks.csv'), encoding='utf-8'):
+    if line.strip() and not line.startswith('#'):
+        f = line.strip().split('|')[0]
+        if os.path.isfile(os.path.join(RULES_SRC, f)):
+            os.makedirs(os.path.join(WORK, 'rules'), exist_ok=True)
+            shutil.copyfile(os.path.join(RULES_SRC, f), os.path.join(WORK, 'rules', f))
+            books.append(line.strip())
+with open(os.path.join(WORK, 'w200', 'rulebooks.txt'), 'w', encoding='utf-8') as f:
+    f.write(''.join(b + '\n' for b in books))
+print(f'rule books: {len(books)} carried' + ('' if books else ' (none: build with ART_DIR holding rules/)'))
+
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)

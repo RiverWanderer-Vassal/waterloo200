@@ -199,6 +199,23 @@ Status on 3 December 2026:
   1024, only cropped and resized. Out of git (publisher art); in the project's files `waterloo200/discord/` and iCloud
   `Waterloo200/Discord/`. It replaced the first, letterboxed version before Mark uploaded either.
 
+- 2026-12-03: Mark: "add rule book. support vassal languages. find non-english rule book(s) and player aids", and
+  "always provide a standard option to view assets in their original language" (now core-rules.md, core a816dee).
+  Help > Rules (`RuleBooks`, after cc-ue-core `ccue.vassal.RuleBooks`): every book in `data/rulebooks.csv` whose PDF
+  is in `$ART_DIR/rules/` is copied byte for byte to `rules/` in the module (not `images/`, which Vassal tiles) and
+  listed in `w200/rulebooks.txt`; the menu lists them all, each labelled with its language in that language, the
+  player's Vassal language first, then the originals; an original is marked "original" once a translation is carried.
+  Opened in the computer's PDF viewer from a temporary copy made once a session. Carried: the publisher's English
+  Rules Manual (2nd edition, 2021, 12 pages) and Player Aid (3 pages: the two aid pages and the Initiative Disc), from
+  Mark's uploads; kept in the project's files at `waterloo200/art-original/rules/` (`rules-en.pdf`, `aid-en.pdf`).
+  (A second 2-page aid upload is the same two pages at print size with bleed; not carried.) Without ART_DIR the build
+  carries no book and there is no Rules menu. Check: `CheckRuleBooks`.
+  Non-English sources found (web, 3 Dec 2026), none with a licence or permission to redistribute: Italian rules, first
+  edition 2015, the publisher's own text (goblins.net, "Waterloo.pdf", (c) Ventonuovo Games 2015); Spanish rules,
+  intro and player aids, a fan translation of the 2015 rules by "tostador" (labsk.net topic 154441, files on Box). The
+  2015 box listed English, German, French, Spanish and Italian, but no German or French files were found online.
+  Not bundled: waiting for Mark (permission from Vento Nuovo and the translator).
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
