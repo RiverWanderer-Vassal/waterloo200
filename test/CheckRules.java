@@ -327,13 +327,16 @@ public class CheckRules extends VassalTest {
       if (i == 1) expect("perspective: the near side bigger than the far side", kn > kf * 1.1, true);
       if (i == 2) expect("isometric: every piece the same size", Math.abs(kn - kf) < 1e-9, true);
       if (i > 0) expect(names[i] + ": the board foreshortened", m.getPreferredSize().height < flat.height, true);
-      if (i > 0) {
-        // the far edge can be scrolled into sight below the prompt bar, which lies over the top of the window
+      {
+        // the map shows below the prompt bar, which lies across the top of the window, in every view
         final Method bh = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("height", Map.class);
         bh.setAccessible(true);
         final int barH = (Integer) bh.invoke(null, m);
-        System.out.println(names[i] + ": bar " + barH + " px, far edge at " + m.mapToComponent(new java.awt.Point(2500, 0)).y);
-        expect(names[i] + ": the far edge clears the bar", m.mapToComponent(new java.awt.Point(2500, 0)).y >= barH, true);
+        final javax.swing.JViewport vp = (javax.swing.JViewport) javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JViewport.class, m.getView());
+        m.getLayeredPane().validate();   // Swing lays the window out again after the bar's last change
+        final int top = javax.swing.SwingUtilities.convertPoint(vp, 0, 0, m.getLayeredPane()).y;
+        System.out.println(names[i] + ": bar " + barH + " px, map from " + top);
+        expect(names[i] + ": the map starts below the bar", barH > 0 && top >= barH, true);
       }
       final java.awt.image.BufferedImage img = picture(m, i);
       if (i > 0) expect(names[i] + ": the board is drawn", img.getRGB(img.getWidth() / 2, img.getHeight() / 2) != 0xffffffff, true);
@@ -485,7 +488,7 @@ public class CheckRules extends VassalTest {
   static java.awt.image.BufferedImage picture(Map m, int i) throws Exception {
     final double z0 = m.getZoom();
     final VASSAL.build.module.map.Zoomer zoomer = m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0);
-    zoomer.setZoomFactor(0.25);
+    zoomer.setZoomFactor(Double.parseDouble(System.getProperty("w200.pictureZoom", "0.25")));
     final java.awt.Dimension d = m.getPreferredSize();
     final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(d.width, d.height, java.awt.image.BufferedImage.TYPE_INT_RGB);
     final java.awt.Graphics2D g = img.createGraphics();

@@ -81,6 +81,12 @@ final class Bar {
     lp.addComponentListener(new ComponentAdapter() {
       @Override public void componentResized(ComponentEvent e) { layout(); }
     });
+    // the map shows below the bar, whatever sets the bar's height
+    panel.addComponentListener(new ComponentAdapter() {
+      @Override public void componentResized(ComponentEvent e) { inset(); }
+      @Override public void componentShown(ComponentEvent e) { inset(); }
+      @Override public void componentHidden(ComponentEvent e) { inset(); }
+    });
     timer = new Timer(500, e -> refresh(false));
     timer.start();
     panel.setVisible(false);
@@ -98,6 +104,10 @@ final class Bar {
     return t;
   }
 
+  private static void inset() {
+    if (map instanceof W200Map) ((W200Map) map).topInset(panel != null && panel.isVisible() ? panel.getHeight() : 0);
+  }
+
   /** The bar's height in the map window (0 when hidden): the Area panel goes below it. */
   static int height(Map m) { return panel != null && panel.isVisible() && m == map ? panel.getHeight() : 0; }
 
@@ -105,6 +115,7 @@ final class Bar {
   static void show(boolean on) {
     if (panel == null) return;
     panel.setVisible(on);
+    inset();
     key = "";
     refused = "";
     if (on) refresh(true);
@@ -139,9 +150,8 @@ final class Bar {
     final java.awt.Dimension d = new java.awt.Dimension(w, h);
     panel.setPreferredSize(d);
     panel.setMaximumSize(d);
-    final boolean grew = panel.getHeight() != h;
     panel.setBounds(0, 0, w, h);
-    if (grew && map instanceof W200Map && ((W200Map) map).tilted()) ((W200Map) map).viewChanged(null);
+    inset();
     lp.revalidate();
     lp.repaint();
   }

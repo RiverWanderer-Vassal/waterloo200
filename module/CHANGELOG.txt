@@ -1,6 +1,7 @@
 v0.5.1
-- Standing views: the far (north) edge of the board can be scrolled into sight below the bar; the room above the
-  board now grows with the bar.
+- The map now shows below the guide bar in every view (Flat and both Standing views), so the bar never covers the
+  board: the top (north) edge can always be scrolled into sight.
+- Eliminated blocks lying on the Morale tracks in the Standing views show their side as well as their front edge.
 v0.5.0
 - Solitaire bots: the computer plays the French, the Allies, or both (a game to watch). Turn it on in the bar
   before deploying ("Bot plays the French" / "Bot plays the Allies") or from Waterloo 200 > Bot at any time.

@@ -105,15 +105,19 @@ Status on 3 December 2026:
   from turn 1 to turn 5, most by a Morale collapse. Mark merged PR #12; v0.5.0 delivered to iCloud, then rebuilt
   with its CHANGELOG entry (module/CHANGELOG.txt, missed in #12).
 
-- 2026-12-03: Mark on v0.5.0: in standing perspective he could not get the top of the board on screen. The prompt bar
-  lies over the top of the map window and was taller (about 220 px with beginner help) than the room above the far
-  edge (HEADROOM 110 tilt units, times the zoom): `W200Map.camera()` adds the bar's height to the headroom, and
-  `Bar.layout` resizes the map when the bar's height changes. The Flat view has the same overlap (Vassal draws it;
-  edge buffer 0): open, offered to Mark.
+- 2026-12-03: Mark on v0.5.0: in standing perspective he could not get the top of the board on screen; then "please
+  ensure consistency" for Flat too. The prompt bar lies over the top of the map window (about 220 px with beginner
+  help): `W200Map.topInset` gives the map's scroll pane an empty viewport border as tall as the bar (kept in step by
+  a listener on the bar), so in every view the map shows below the bar; the Area panel no longer adds the bar's
+  height. Check: `CheckRules.views`, the viewport starts below the bar in each view. Mark: eliminated blocks lying on
+  the Morale tracks were "missing their right edges": `W200Map.flat` draws both side faces before the top (the one
+  turned away falls under the top). `-Dw200.pictureZoom=1.0` with `-Dw200.pictures=DIR` (via JAVA_TOOL_OPTIONS)
+  draws the view pictures at full size.
 - 2026-12-03: Mark asked whether the bot plays "to one block short of victory (going by the board)". The board's
   Morale tracks have boxes 10 to 1 and then a Sudden Death box, so the 10th eliminated unit fills box 1 and the game
   ends with the Sudden Death box empty. The rules say ten (How to win A.2; 6.2.3.1.9: "Once 10 ... units have been
-  eliminated ... the game ends"); the module follows the rules text, for both sides, bot or not.
+  eliminated ... the game ends"); the module follows the rules text, for both sides, bot or not. Mark: "I get it now
+  ... no need to change the track laying or the chat" (no change).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
