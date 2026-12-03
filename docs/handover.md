@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.5.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.9.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -167,6 +167,19 @@ Status on 3 December 2026:
   and the face clipped round. Checks: `Check` "each waiting block lies on its own" (and with -Dw200.pictures a
   start picture, view-9.png), `CheckRules` click on a waiting Prussian block.
 
+- 2026-12-03: Mark: "add discord integration and help me establish an icon on discord for that". Done as cc-ue-core's
+  standard ("Discord status", core v0.50.0): `DiscordStatus` (the glue) and `waterloo200.discord` (cc-ue-core's
+  `ccue.discord` at 00e90b2, only the package changed; fix bugs in both). Shared Discord application "Vassal"
+  (1575791165649715240, Mark's account); picture key `waterloo200` (the splash letterboxed to 1024 x 1024; file in
+  the project's files at `waterloo200/discord/` and iCloud `Waterloo200/Discord/`), uploaded by Mark in the
+  Developer Portal (a file upload can't be done from here). Lines: "Waterloo 200"; "Opening a game", "Setting up",
+  "Solo [vs the bot] · Turn N (times)", "Online · N players" / "Online vs names" (Everything only), "· Game over",
+  "Reviewing a log". Preference "Show on my Discord status" on the Waterloo 200 tab (keys as UE; the battle level is
+  "The game and the turn"). No buttons (private module; the C&C Discord's Find a game isn't for this game). The
+  app had no `vassal` badge asset on 3 Dec 2026 (the UE modules ask for it too). Tests set -DVASSAL.discord=false so
+  a run never changes the tester's status; `CheckDiscord` checks the lines and one status through the transport to
+  a stand-in Discord socket.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
@@ -212,6 +225,8 @@ Status on 3 December 2026:
 - `CheckBot`: a whole bot-against-bot game in the enforced mode (no step refused, no error, the log written to
   `out/bot-game.log`), then the player's French against the Allied bot through the British switch to the attack and
   the bar while the bot plays. `W200_BOT_GAMES=n ./build.sh` plays n more games and prints who won.
+- `CheckDiscord`: the Discord status lines for each state and level, and one status sent through the transport to a
+  stand-in Discord socket (handshake with the Vassal application id, then SET_ACTIVITY).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
 
 ## Open items

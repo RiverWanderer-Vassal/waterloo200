@@ -58,6 +58,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     Data.load();
     View.install();
     PointerLink.install();
+    DiscordStatus.start();
     GameModule.getGameModule().getGameState().addGameComponent(this);
     button = new JButton("Waterloo 200");
     button.setToolTipText("Waterloo 200 rules: Impulses, battles, reorganization, reports");
@@ -67,6 +68,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   @Override
   public void removeFrom(Buildable parent) {
+    DiscordStatus.stop();
     GameModule.getGameModule().getGameState().removeGameComponent(this);
     GameModule.getGameModule().getToolBar().remove(button);
     instance = null;

@@ -1,3 +1,9 @@
+v0.9.0
+- Your Discord status shows the game while you play, as in the C&C UE modules: "Playing Vassal", then "Waterloo 200"
+  and, for example, "Solo vs the bot · Turn 3 (15:00 to 17:00)" or "Online · 2 players", with the Waterloo 200
+  picture. It needs the Discord app running on the same computer and is silent without it. Preferences >
+  Waterloo 200 > "Show on my Discord status": Nothing, The game only, The game and the turn (the default), or
+  Everything, including other players' names.
 v0.8.1
 - The blocks waiting beside the board are laid out one by one on their mats, in rows by Corps, so any one can be
   picked up; Reinforcements drawn go to the next empty place on their mat.
