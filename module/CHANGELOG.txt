@@ -1,3 +1,13 @@
+v0.4.0
+- Rules enforced, the first stage of the guided mode: a bar across the top of the map says whose turn it is and
+  what to do now, with a button for each legal choice (Tactical Action, Strategic Action, Reinforcements only when
+  they may be called, Pass; Resolve a Battle; End the Impulse; Reorganize; End the Turn). The other side sees what
+  it is waiting for. Solitaire follows the side to move.
+- Chosen when the game starts: Rules enforced, or Free play (as before: checked and logged, never refused). In
+  Rules enforced, an illegal action is taken back and not sent, with the reason and rule number in the bar; blocks
+  may still be dragged by hand, and an illegal drag is put back. "Switch to free play..." leaves the enforced rules
+  at any time, logged.
+- The Area panel sits below the bar.
 v0.3.1
 - Standing views: the blocks are solid, 16 x 16 mm and 8 mm thick in their side's wood colour, standing with the
   sticker towards you and their top and right side showing, as the blocks are drawn in the Commands & Colors UE

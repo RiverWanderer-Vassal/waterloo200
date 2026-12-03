@@ -1,0 +1,273 @@
+package waterloo200;
+
+import VASSAL.build.GameModule;
+import VASSAL.build.module.Map;
+import VASSAL.command.Command;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLayeredPane;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+import javax.swing.Timer;
+
+/**
+ * The prompt bar of the rules-enforced mode (Mark, 2 Dec 2026, "the touchstone here is BGA Memoir 44"): a bar across
+ * the top of the main map that says whose turn it is and what to do now, with a button for each choice the rules allow
+ * at this step and no others. The side not moving sees what it is waiting for. In Free play the bar says what comes
+ * next (as What next?) and offers no choices. Solitaire: one player plays both sides; the bar follows the side to
+ * move. The bar reads the game state twice a second, so it follows the other player's moves too.
+ */
+final class Bar {
+  private Bar() { }
+
+  /** A button: its label and what it does (returns the Command to send, or null when it opens a dialog). */
+  static final class Choice {
+    final String label;
+    final Supplier<Command> run;
+    Choice(String label, Supplier<Command> run) { this.label = label; this.run = run; }
+  }
+
+  private static JPanel panel;
+  private static JTextArea text, refusal;
+  private static JPanel buttons;
+  private static Timer timer;
+  private static String key = "";
+  private static String refused = "";
+  private static Map map;
+
+  /** The current prompt and choices, worked out from the game (also for the tests). */
+  static String prompt = "";
+  static final List<Choice> choices = new ArrayList<>();
+
+  static void install(Map m) {
+    if (panel != null || m == null) return;
+    map = m;
+    panel = new JPanel(new BorderLayout());
+    panel.setBackground(new Color(250, 244, 226));
+    panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, new Color(90, 75, 50)),
+                                                       BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+    text = area(Font.BOLD, new Color(30, 25, 20));
+    refusal = area(Font.PLAIN, new Color(170, 20, 20));
+    buttons = new JPanel(new VASSAL.tools.WrapLayout(FlowLayout.LEFT, 6, 2));   // buttons wrap onto more rows, never cut off
+    buttons.setOpaque(false);
+    final JPanel words = new JPanel(new BorderLayout());
+    words.setOpaque(false);
+    words.add(text, BorderLayout.NORTH);
+    words.add(refusal, BorderLayout.CENTER);
+    panel.add(words, BorderLayout.NORTH);
+    panel.add(buttons, BorderLayout.CENTER);
+    // the map's layered pane overlays its children by their alignment and maximum size (Vassal's InsetLayout): the bar
+    // sits at the top left, as wide as the map's window, as tall as its words and buttons need
+    panel.setAlignmentX(0f);
+    panel.setAlignmentY(0f);
+    final JLayeredPane lp = m.getLayeredPane();
+    lp.add(panel, JLayeredPane.PALETTE_LAYER);
+    lp.addComponentListener(new ComponentAdapter() {
+      @Override public void componentResized(ComponentEvent e) { layout(); }
+    });
+    timer = new Timer(500, e -> refresh(false));
+    timer.start();
+    panel.setVisible(false);
+  }
+
+  private static JTextArea area(int style, Color c) {
+    final JTextArea t = new JTextArea();
+    t.setEditable(false);
+    t.setFocusable(false);
+    t.setOpaque(false);
+    t.setLineWrap(true);
+    t.setWrapStyleWord(true);    // wrap, never cut short
+    t.setForeground(c);
+    t.setFont(new Font(Font.SANS_SERIF, style, 13));
+    return t;
+  }
+
+  /** The bar's height in the map window (0 when hidden): the Area panel goes below it. */
+  static int height(Map m) { return panel != null && panel.isVisible() && m == map ? panel.getHeight() : 0; }
+
+  /** Shown while a game is open. */
+  static void show(boolean on) {
+    if (panel == null) return;
+    panel.setVisible(on);
+    key = "";
+    refused = "";
+    if (on) refresh(true);
+  }
+
+  /** The reason an action was refused, shown under the prompt until the game moves on. */
+  static void refused(String why) {
+    refused = why;
+    key = "";
+    refresh(true);
+  }
+
+  private static void layout() {
+    if (panel == null || !panel.isVisible()) return;
+    final JLayeredPane lp = map.getLayeredPane();
+    int w = lp.getWidth();
+    final java.awt.Container sp = javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JScrollPane.class, map.getView());
+    if (sp instanceof javax.swing.JScrollPane && ((javax.swing.JScrollPane) sp).getVerticalScrollBar().isVisible()) {
+      w -= ((javax.swing.JScrollPane) sp).getVerticalScrollBar().getWidth();
+    }
+    if (w <= 0) return;
+    panel.setSize(w, 10);
+    panel.doLayout();
+    text.setSize(w - 20, 10);
+    refusal.setSize(w - 20, 10);
+    buttons.setSize(w - 20, 10);
+    int h = panel.getInsets().top + panel.getInsets().bottom + text.getPreferredSize().height
+            + (refused.isEmpty() ? 0 : refusal.getPreferredSize().height)
+            + (choices.isEmpty() ? 0 : buttons.getPreferredSize().height);
+    final java.awt.Dimension d = new java.awt.Dimension(w, h);
+    panel.setPreferredSize(d);
+    panel.setMaximumSize(d);
+    panel.setBounds(0, 0, w, h);
+    lp.revalidate();
+    lp.repaint();
+  }
+
+  /** Works out the prompt and the choices again if the game has moved on (or always, if forced). */
+  static void refresh(boolean force) {
+    final String k = Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
+                     + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
+                     + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
+                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused;
+    if (!force && k.equals(key)) return;
+    if (!k.equals(key) && !force) refused = "";
+    key = k;
+    work();
+    if (panel == null) return;
+    text.setText(prompt);
+    refusal.setText(refused.isEmpty() ? "" : "Not allowed: " + refused);
+    refusal.setVisible(!refused.isEmpty());
+    buttons.removeAll();
+    for (Choice c : choices) {
+      final JButton b = new JButton(c.label);
+      b.setFocusable(false);
+      b.addActionListener(e -> press(c));
+      buttons.add(b);
+    }
+    buttons.setVisible(!choices.isEmpty());
+    layout();
+  }
+
+  /** A button pressed: its action done, sent to the others and logged. */
+  static void press(Choice c) {
+    final Command cmd = c.run.get();
+    if (cmd != null && !cmd.isNull()) GameModule.getGameModule().sendAndLog(cmd);
+    key = "";
+    refresh(true);
+  }
+
+  /** The labels of the buttons now offered (for the tests). */
+  static List<String> labels() {
+    final List<String> l = new ArrayList<>();
+    for (Choice c : choices) l.add(c.label);
+    return l;
+  }
+
+  /** Presses the button with this label (for the tests); false if there is none. */
+  static boolean press(String label) {
+    work();
+    for (Choice c : new ArrayList<>(choices)) if (c.label.equals(label)) { press(c); return true; }
+    return false;
+  }
+
+  private static Command act(String action, String... args) { return Engine.instance().act(action, args); }
+
+  /** The prompt and the choices for this player now. */
+  static void work() {
+    choices.clear();
+    if (Engine.instance() == null) { prompt = ""; return; }
+    final String me = Engine.mySide();
+    final boolean solo = "Solitaire".equals(me);
+    final String next = Guide.next().replace("Choose from the Waterloo 200 menu: ", "Choose ")
+                                    .replace("Waterloo 200 > ", "");
+    if (!"true".equals(Game.prop("Deployed"))) {
+      prompt = "Setup (4.0): each player takes a side (French or Allies; Solitaire to play both). Choose how to play: "
+               + "with the rules enforced (only legal moves, as here), or in free play (moves checked and logged, never "
+               + "refused). Then the armies are deployed at random.";
+      choices.add(new Choice("Rules enforced: deploy the armies", () -> act("mode", "Enforced").append(act("deploy"))));
+      choices.add(new Choice("Free play: deploy the armies", () -> act("mode", "Free").append(act("deploy"))));
+      choices.add(new Choice("Tutorial...", () -> { Guide.open(); return null; }));
+      return;
+    }
+    final String phase = Game.prop("Phase");
+    if ("Over".equals(phase)) { prompt = "The game is over: " + Game.prop("Result") + "."; return; }
+    if (!Engine.enforced()) {
+      prompt = "Free play (the rules are checked and logged, never enforced). Next: " + next;
+      return;
+    }
+    final String actor = actor();
+    final boolean mine = solo || (!me.isEmpty() && actor != null && Engine.sideOf(me).equals(actor));
+    if (actor != null && !mine) {
+      prompt = "Waiting for the " + actor + ". " + next;
+      return;
+    }
+    prompt = next;
+    if (me.isEmpty()) return;   // an observer
+    if ("Reorganization".equals(phase)) {
+      for (String f : new String[] {"French", "British", "Prussian"}) {
+        if (Game.setProp("Reorganized").contains(f)) continue;
+        if (!solo && !Engine.sideOf(me).equals("French".equals(f) ? "French" : "Allies")) continue;
+        final Game.Block sl = Game.leader(f);
+        if ("Prussian".equals(f) && (sl == null || !sl.onMap())) continue;
+        choices.add(new Choice("Reorganize the " + f, () -> act("reorganize", f)));
+      }
+      choices.add(new Choice("End the Turn", () -> act("endTurn")));
+    }
+    else {
+      final String impulse = Game.prop("Impulse");
+      if (impulse.isEmpty() || "None".equals(impulse)) {
+        final String side = Engine.nextSide();
+        final boolean disc = side.equals(Game.prop("Initiative"));
+        choices.add(new Choice("Tactical Action", () -> act("impulse", "Tactical")));
+        if (disc) choices.add(new Choice("Strategic Action: move", () -> act("impulse", "Strategic")));
+        if (disc && Engine.canReinforce(side)) choices.add(new Choice("Strategic Action: Reinforcements", () -> act("impulse", "Reinforcements")));
+        choices.add(new Choice("Pass", () -> act("impulse", "Pass")));
+      }
+      else {
+        if ("Tactical".equals(impulse) || "Strategic".equals(impulse)) {
+          choices.add(new Choice("Resolve a Battle...", () -> { Engine.instance().battleDialog(); return null; }));
+        }
+        choices.add(new Choice("End the Impulse", () -> act("endImpulse")));
+      }
+    }
+    choices.add(new Choice("Switch to free play...", () -> {
+      final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(),
+          "Play on in free play? Moves are then checked and logged, never refused.", "Waterloo 200",
+          JOptionPane.OK_CANCEL_OPTION);
+      return ok == JOptionPane.OK_OPTION ? act("mode", "Free") : null;
+    }));
+  }
+
+  /** The side whose turn it is now (French or Allies), or null when either may act. */
+  static String actor() {
+    final String phase = Game.prop("Phase");
+    if ("Reorganization".equals(phase)) {
+      final String first = Engine.other(Game.prop("Initiative"));
+      for (String f : Engine.factions(first)) if (!Game.setProp("Reorganized").contains(f) && leaderOn(f)) return first;
+      for (String f : Engine.factions(Engine.other(first))) if (!Game.setProp("Reorganized").contains(f) && leaderOn(f)) return Engine.other(first);
+      return null;
+    }
+    final String impulse = Game.prop("Impulse");
+    return impulse.isEmpty() || "None".equals(impulse) ? Engine.nextSide() : Game.prop("ImpulseSide");
+  }
+
+  private static boolean leaderOn(String f) {
+    if (!"Prussian".equals(f)) return true;
+    final Game.Block sl = Game.leader(f);
+    return sl != null && sl.onMap();
+  }
+}
