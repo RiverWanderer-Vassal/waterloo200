@@ -114,6 +114,11 @@ public class CheckRules extends VassalTest {
     // ---- the hands: the armies not yet deployed, each side's own (Mark, 3 Dec 2026)
     hands();
 
+    // ---- setup (4.0): a block from the hand may go only onto a free icon of its own kind
+    final java.util.List<String> napOk = allowed(Check.block("Napoleon"));
+    expect("setup: Napoleon may be placed only in Rossomme", napOk, java.util.Arrays.asList("100"));
+    expect("setup: Wellington only in Mont St. Jean", allowed(Check.block("Wellington")), java.util.Arrays.asList("3"));
+
     // ---- setup (4.0)
     String log = act("deploy");
     logged("deployment", log, "35 French units deployed, 19 to the French Reserve Pool");
@@ -151,6 +156,9 @@ public class CheckRules extends VassalTest {
     logged("beginner help: after an activation", barHelp(), "activated so far: d'Erlon");
     log = key(id("France-003"), KeyEvent.VK_V);
     logged("artillery activation", log, "I Corps Artillery is activated");
+
+    // where a picked block may go: the lit Areas, their signs, a click to move (Mark, 3 Dec 2026)
+    moves();
 
     // a move too far for an infantry: from Area 72 to Area 44 (and an engagement beyond the one allowed)
     GamePiece inf72 = null;
@@ -522,6 +530,24 @@ public class CheckRules extends VassalTest {
     expect("the disc shows the other side", String.valueOf(disc.getProperty("DiscSide")).startsWith("French".equals(other) ? "French" : "Allied"), true);
     chat((Command) pass.invoke(engine, holder), new StringBuilder());
     expect("and back", Check.where(disc), "Main Map: Initiative Disc, " + holder + " end");
+    // free play: the disc drags like any piece (Mark, 3 Dec 2026: "consistency")
+    final Map mm = Check.mapNamed("Main Map");
+    for (String view : new String[] {"Flat", "Standing, perspective"}) {
+      act("view", view);
+      final java.awt.Point c = mm.mapToComponent(disc.getPosition());
+      final GamePiece hit = mm.findPiece(mm.componentToMap(c), VASSAL.counters.PieceFinder.MOVABLE);
+      final GamePiece top = hit instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) hit).topPiece() : hit;
+      expect("a click on the disc finds it (" + view + ")", top == disc || hit == disc, true);
+    }
+    act("view", "Flat");
+    final VASSAL.build.module.map.PieceMover mover = mm.getComponentsOf(VASSAL.build.module.map.PieceMover.class).get(0);
+    final java.awt.Point was = new java.awt.Point(disc.getPosition());
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.DragBuffer.getBuffer().add(disc);
+    chat(mover.movePieces(mm, new java.awt.Point(was.x + 40, was.y + 300)), new StringBuilder());
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    expect("in free play the disc drags", disc.getPosition().equals(was), false);
+    chat((Command) pass.invoke(engine, holder), new StringBuilder());
   }
 
   static Object bar(String field) throws Exception {
@@ -609,6 +635,20 @@ public class CheckRules extends VassalTest {
     mover.movePieces(mm, Check.centre("Area " + to));
     VASSAL.counters.DragBuffer.getBuffer().clear();
     expect("drag outside an Impulse refused: the block is put back", area(b), home);
+    // rules enforced: the Initiative Disc is the game's to move
+    GamePiece disc = null;
+    for (GamePiece p : mm.getAllPieces()) {
+      for (GamePiece q : p instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) p).asList() : java.util.Arrays.asList(p)) {
+        if ("Disc".equals(q.getProperty("Unit"))) disc = q;
+      }
+    }
+    final java.awt.Point dwas = new java.awt.Point(disc.getPosition());
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.DragBuffer.getBuffer().add(disc);
+    mover.movePieces(mm, new java.awt.Point(dwas.x + 40, dwas.y + 300));
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    expect("rules enforced: the disc is put back", disc.getPosition(), dwas);
+    logged("rules enforced: the reason", (String) bar("refused"), "moved by the game while the rules are enforced");
     // an activation outside a Tactical Action: refused, the Leader stays concealed
     key(b, KeyEvent.VK_V);
     expect("activation out of turn refused: still concealed", b.getProperty("ObscuredToOthers"), true);
@@ -662,16 +702,190 @@ public class CheckRules extends VassalTest {
     Check.side(was == null ? "Solitaire" : was);
   }
 
+  /** Engine.judge for a block and an Area: {allowed, stop, noBattle, noActivation} and the reasons. */
+  static Object[] judge(GamePiece p, String areaId) throws Exception {
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final Class<?> game = cl.loadClass("waterloo200.Game"), data = cl.loadClass("waterloo200.Data");
+    final Object b = game.getMethod("block", GamePiece.class).invoke(null, p);
+    final Object a = ((java.util.Map<?, ?>) data.getField("AREAS").get(null)).get(areaId);
+    final Method j = engine.getClass().getDeclaredMethod("judge", b.getClass(), a.getClass());
+    j.setAccessible(true);
+    final Object v = j.invoke(null, b, a);
+    final Object[] out = new Object[5];
+    int i = 0;
+    for (String f : new String[] {"allowed", "stop", "noBattle", "noActivation", "why"}) {
+      final java.lang.reflect.Field fl = v.getClass().getDeclaredField(f);
+      fl.setAccessible(true);
+      out[i++] = fl.get(v);
+    }
+    return out;
+  }
+
+  /** The Areas a block may move or be placed into now (Moves.allowed), by id. */
+  static java.util.List<String> allowed(GamePiece p) throws Exception {
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final Map m = Check.mapNamed("Main Map");
+    final java.lang.reflect.Field mf = m.getClass().getDeclaredField("moves");
+    mf.setAccessible(true);
+    final Object mv = mf.get(m);
+    final Object b = cl.loadClass("waterloo200.Game").getMethod("block", GamePiece.class).invoke(null, p);
+    final Method al = mv.getClass().getDeclaredMethod("allowed", b.getClass());
+    al.setAccessible(true);
+    final java.util.List<String> out = new java.util.ArrayList<>();
+    for (Object a : (java.util.List<?>) al.invoke(mv, b)) out.add((String) a.getClass().getField("id").get(a));
+    return out;
+  }
+
+  /** The places lit for a picked block, their signs, a click on one to move there, and the No Entry sign. */
+  static void moves() throws Exception {
+    final String was = VASSAL.build.module.PlayerRoster.getMySide();
+    Check.side("French");
+    final Map m = Check.mapNamed("Main Map");
+    // an infantry block of d'Erlon's I Corps next to him: 3 MP, +1 for Movement Boosting
+    GamePiece inf = null;
+    for (GamePiece p : Check.blocks()) {
+      if ("French".equals(p.getProperty("Faction")) && "INF".equals(p.getProperty("UnitType"))
+          && area(p).equals(area(id("France-002"))) && inf == null) inf = p;
+    }
+    if (inf == null) {
+      for (GamePiece p : Check.blocks()) {
+        if (inf == null && "France-006".equals(p.getProperty("BlockId"))) inf = p;
+      }
+      put(inf, area(id("France-002")).replace("Main Map: ", "").replaceAll(" \\(.*", ""), 30);
+    }
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final java.util.List<String> ok = allowed(inf);
+    expect("an infantry block of an activated Corps has places to go", ok.isEmpty(), false);
+    // each lit place is one the move itself accepts; each other one it refuses with a reason
+    int lit = 0, refused = 0, signs = 0;
+    for (Object id : ((java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null)).keySet()) {
+      final Object[] v = judge(inf, (String) id);
+      if (Boolean.TRUE.equals(v[0])) { lit++; if (Boolean.TRUE.equals(v[1]) || Boolean.TRUE.equals(v[2])) signs++; }
+      else if (!((java.util.List<?>) v[4]).isEmpty()) refused++;
+    }
+    expect("lit places counted", lit, ok.size());
+    expect("places refused, each with its rule", refused > 50, true);
+    expect("some lit places carry a sign", signs > 0, true);
+    // a trial changes nothing and logs nothing
+    expect("trials leave no Moved record", prop("Moved").contains(String.valueOf(inf.getProperty("BlockId"))), false);
+    // artillery: a place reached with all its MP cannot then reveal it (3.10.1)
+    // the picture: the block picked, its places lit
+    VASSAL.counters.KeyBuffer.getBuffer().clear();
+    VASSAL.counters.KeyBuffer.getBuffer().add(inf);
+    screen(m, "moves-flat", inf.getPosition());
+    GameModule.getGameModule().getPrefs().setValue("W200_ColourBlind", Boolean.TRUE);
+    screen(m, "moves-colourblind", inf.getPosition());
+    GameModule.getGameModule().getPrefs().setValue("W200_ColourBlind", Boolean.FALSE);
+    if (System.getProperty("w200.pictures") != null) {
+      // the welcome window, as a picture
+      final Method build = cl.loadClass("waterloo200.Intro").getDeclaredMethod("build");
+      build.setAccessible(true);
+      final javax.swing.JDialog d = (javax.swing.JDialog) build.invoke(null);
+      d.setSize(620, 1500);
+      d.validate();
+      final java.awt.Container cp = d.getContentPane();
+      final javax.swing.JScrollPane sp = (javax.swing.JScrollPane) cp.getComponent(0);
+      final java.awt.Component body = sp.getViewport().getView();
+      body.setSize(body.getPreferredSize());
+      body.doLayout();
+      final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(body.getWidth(), body.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+      final java.awt.Graphics2D g = img.createGraphics();
+      body.printAll(g);
+      g.dispose();
+      javax.imageio.ImageIO.write(img, "png", new java.io.File(System.getProperty("w200.pictures"), "welcome.png"));
+      d.dispose();
+    }
+    act("view", "Standing, perspective");
+    screen(m, "moves-standing", inf.getPosition());
+    act("view", "Flat");
+    // a click on an empty lit Area moves the block there, as a drag would
+    final java.lang.reflect.Field mf = m.getClass().getDeclaredField("moves");
+    mf.setAccessible(true);
+    final Object mv = mf.get(m);
+    String target = null;
+    for (String id : ok) {
+      boolean empty = true;
+      for (GamePiece p : Check.blocks()) if (area(p).startsWith("Main Map: Area " + id + " ") || area(p).equals("Main Map: Area " + id)) empty = false;
+      if (empty && target == null) target = id;
+    }
+    expect("an empty lit Area to click", target != null, true);
+    if (target != null) {
+      final java.awt.Point c = m.mapToComponent(Check.centre("Area " + target));
+      final java.awt.event.MouseEvent press = new java.awt.event.MouseEvent(m.getView(), java.awt.event.MouseEvent.MOUSE_PRESSED,
+          0, 0, c.x, c.y, 1, false, java.awt.event.MouseEvent.BUTTON1);
+      final java.awt.event.MouseEvent rel = new java.awt.event.MouseEvent(m.getView(), java.awt.event.MouseEvent.MOUSE_RELEASED,
+          0, 0, c.x, c.y, 1, false, java.awt.event.MouseEvent.BUTTON1);
+      final Method pr = mv.getClass().getDeclaredMethod("press", java.awt.event.MouseEvent.class);
+      final Method re = mv.getClass().getDeclaredMethod("release", java.awt.event.MouseEvent.class);
+      pr.setAccessible(true); re.setAccessible(true);
+      expect("a click on a lit Area is taken", pr.invoke(mv, press), true);
+      re.invoke(mv, rel);
+      expect("and the block moves there", area(inf).startsWith("Main Map: Area " + target), true);
+    }
+    // dragging over a place it may not go: the No Entry sign at the pointer (in the picture)
+    final Method over = mv.getClass().getDeclaredMethod("dragOver", java.awt.Point.class);
+    over.setAccessible(true);
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.DragBuffer.getBuffer().add(inf);
+    // a place it may not go, near it: the first Area two steps away that is refused
+    java.awt.Point no = null;
+    for (Object id : ((java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null)).keySet()) {
+      if (no != null || Boolean.TRUE.equals(judge(inf, (String) id)[0])) continue;
+      final Object a = ((java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null)).get(id);
+      final java.awt.Point c = new java.awt.Point(a.getClass().getField("x").getInt(a), a.getClass().getField("y").getInt(a));
+      if (c.distance(inf.getPosition()) < 700 && c.distance(inf.getPosition()) > 250) no = c;
+    }
+    expect("a refused place near the block", no != null, true);
+    over.invoke(mv, m.mapToComponent(no));
+    screen(m, "moves-noentry", inf.getPosition());
+    final Method end = mv.getClass().getDeclaredMethod("dragEnd");
+    end.setAccessible(true);
+    end.invoke(mv);
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.KeyBuffer.getBuffer().clear();
+
+    // the map's buttons (CCN UE's, where they fit): zoom in, zoom out, the whole board
+    final java.lang.reflect.Field bf = m.getClass().getDeclaredField("buttons");
+    bf.setAccessible(true);
+    final Object bt = bf.get(m);
+    final Method at = bt.getClass().getDeclaredMethod("at", int.class), press = bt.getClass().getDeclaredMethod("press", java.awt.Point.class);
+    at.setAccessible(true); press.setAccessible(true);
+    final double z0 = m.getZoom();
+    final java.awt.Rectangle zin = (java.awt.Rectangle) at.invoke(bt, 0);
+    expect("a press on the zoom-in button is taken", press.invoke(bt, new java.awt.Point(zin.x + 5, zin.y + 5)), true);
+    expect("and zooms in", m.getZoom() > z0, true);
+    final java.awt.Rectangle zout = (java.awt.Rectangle) at.invoke(bt, 1);
+    press.invoke(bt, new java.awt.Point(zout.x + 5, zout.y + 5));
+    expect("zoom out comes back", Math.abs(m.getZoom() - z0) < 0.05, true);
+    expect("a press off the buttons is not theirs", press.invoke(bt, new java.awt.Point(zin.x - 50, zin.y + 5)), false);
+    // the Area panel opens only over a badge (Overlay.badgeAt): on an Area's circle, not elsewhere in the Area
+    final Method badge = cl.loadClass("waterloo200.Overlay").getDeclaredMethod("badgeAt", java.awt.Point.class);
+    badge.setAccessible(true);
+    final Object a57 = ((java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null)).get("57");
+    final int ax = a57.getClass().getField("x").getInt(a57), ay = a57.getClass().getField("y").getInt(a57);
+    expect("mouse-over: on Area 57's badge", badge.invoke(null, new java.awt.Point(ax + 10, ay - 10)) == a57, true);
+    expect("mouse-over: not 150 px away in the Area", badge.invoke(null, new java.awt.Point(ax + 150, ay + 150)) == null, true);
+    Check.side(was == null ? "Solitaire" : was);
+  }
+
   /** The map window as the player sees it (the hand band included), saved with the pictures when asked. */
-  static void screen(Map m, String name) throws Exception {
+  static void screen(Map m, String name) throws Exception { screen(m, name, null); }
+
+  /** As {@link #screen(Map, String)}, the window centred on this map point (when not on a screen). */
+  static void screen(Map m, String name, java.awt.Point centre) throws Exception {
     final javax.swing.JComponent v = (javax.swing.JComponent) m.getView();
-    final java.awt.Rectangle vis = v.getVisibleRect();
+    final java.awt.Rectangle vis = centre == null ? v.getVisibleRect() : new java.awt.Rectangle();
     final java.lang.reflect.Field seen = engine.getClass().getClassLoader().loadClass("waterloo200.Hand").getDeclaredField("seen");
     seen.setAccessible(true);
     if (vis.width <= 0 || vis.height <= 0) {
       // a window not on a screen: the part a 1440 x 860 window would show, at the board's middle right
       final java.awt.Dimension d = v.getPreferredSize();
       vis.setBounds(Math.max(0, d.width - 1440), Math.max(0, d.height / 2 - 430), Math.min(1440, d.width), Math.min(860, d.height));
+      if (centre != null) {
+        final java.awt.Point c = m.mapToComponent(centre);
+        vis.x = Math.max(0, Math.min(d.width - vis.width, c.x - vis.width / 2));
+        vis.y = Math.max(0, Math.min(d.height - vis.height, c.y - vis.height / 2));
+      }
       seen.set(null, vis);
     }
     final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(vis.width, vis.height, java.awt.image.BufferedImage.TYPE_INT_RGB);

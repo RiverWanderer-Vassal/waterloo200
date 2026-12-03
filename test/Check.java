@@ -17,6 +17,7 @@ public class Check extends VassalTest {
 
   public static void main(String[] a) {
     System.setProperty("VASSAL.discord", "false");  // a test run never changes the Discord status of whoever runs it
+    System.setProperty("w200.test", "true");       // no welcome window, no sounds
     VassalTest.main(a, Check::run);
   }
 

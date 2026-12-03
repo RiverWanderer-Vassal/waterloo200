@@ -308,10 +308,10 @@ x.leaf(V.MAPP + 'Zoomer', inButtonText='+', inIconName='', inTooltip='Zoom in', 
        zoomInKey='61,130', zoomLevels='0.2,0.3,0.4,0.5,0.7,1.0,1.4', zoomStart=3, zoomOutKey='45,130',
        zoomPickKey='61,195')
 x.leaf(V.MAPP + 'CounterDetailViewer', borderWidth=0, centerAll='false', centerText='false',
-       combineCounterSummary='false', counterReportFormat='', delay=400, description='Mouse-over zoom',
+       combineCounterSummary='false', counterReportFormat='', delay=500, description='Mouse-over zoom',
        display='from top-most layer only', emptyHexReportForma='$LocationName$', enableHTML='true',
        extraTextPadding=0, fgColor='0,0,0', fontSize=12, graphicsZoom=1.5, hotkey='', layerList='',
-       minDisplayPieces=1, propertyFilter='{Unit=="Block"}', showDeck='false', showMoveSelected='false',
+       minDisplayPieces=1, propertyFilter='{Unit=="Block" || Unit=="Cube" || Unit=="TurnMarker"}', showDeck='false', showMoveSelected='false',
        showNoStack='false', showNonMovable='false', showOverlap='false', showgraph='true', showtext='true',
        showtextsingle='true', stretchWidthSummary='false', summaryReportFormat='$LocationName$',
        unrotatePieces='false', version=4, verticalOffset=0, verticalTopText=5, zoomlevel=1.0)
@@ -468,6 +468,8 @@ with open(os.path.join(WORK, 'w200', 'rulebooks.txt'), 'w', encoding='utf-8') as
 print(f'rule books: {len(books)} carried' + ('' if books else ' (none: build with ART_DIR holding rules/)'))
 
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
+# the wooden-piece sounds (made by src/sounds.py, kept in the repo)
+shutil.copytree(os.path.join(ROOT, 'sounds'), os.path.join(WORK, 'sounds'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)

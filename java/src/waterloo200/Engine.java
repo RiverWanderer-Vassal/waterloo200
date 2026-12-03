@@ -82,6 +82,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (Game.main() instanceof W200Map) ((W200Map) Game.main()).ownWheel();
     Bar.show(gameStarting);
     Bot.install();
+    if (gameStarting) Intro.atStart();
     if (gameStarting) {
       for (String p : new String[] {"Control"}) {
         final MutableProperty mp = GameModule.getGameModule().getMutableProperty(p);
@@ -166,6 +167,19 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     vh.addActionListener(e -> View.set(View.PHINTS, vh.isSelected()));
     v.add(vh);
     m.add(v);
+    // Accessibility (Mark, 3 Dec 2026): colour-blind friendly colours, the wooden-piece sounds
+    final javax.swing.JMenu ac = new javax.swing.JMenu("Accessibility");
+    final javax.swing.JCheckBoxMenuItem cb = new javax.swing.JCheckBoxMenuItem(
+        "Colour-blind friendly colours (British orange and striped; lit places yellow)", View.colourBlind());
+    cb.addActionListener(e -> View.set(View.PCB, cb.isSelected()));
+    ac.add(cb);
+    final javax.swing.JCheckBoxMenuItem so = new javax.swing.JCheckBoxMenuItem("Wooden-piece sounds", Sounds.on());
+    so.addActionListener(e -> View.set(View.PSOUND, so.isSelected()));
+    ac.add(so);
+    m.add(ac);
+    final JMenuItem in = new JMenuItem("Welcome: an introduction to this module...");
+    in.addActionListener(e -> Intro.open());
+    m.insert(in, 2);
     final JMenuItem o = new JMenuItem("Optional rules...");
     o.addActionListener(e -> optionsDialog());
     m.add(o);
@@ -193,6 +207,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   static Command check(String rule, String msg) {
     FIRED.add(msg.substring(0, 1).toUpperCase() + msg.substring(1) + " (" + rule + ")");
+    if (dry) return new NullCommand();                             // a trial move (judge): nothing logged
     return Ops.log("Rules check (" + rule + "): " + msg);
   }
 
@@ -200,6 +215,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   /** The rules checks made by the action under way (each also a "Rules check" line in the log). */
   static final List<String> FIRED = new ArrayList<>();
+  /** True while {@link #judge} tries a move: the checks are collected, never logged. */
+  private static boolean dry;
 
   /** True unless the game is in free play (Mode: the players' choice at setup; Mark, 2 Dec 2026). */
   public static boolean enforced() { return !"Free".equals(Game.prop("Mode")); }
@@ -398,6 +415,17 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return s;
   }
 
+  /** The new engagements with this block in that Area (where: the blocks without it). */
+  static Set<String> engagementsWith(Game.Block b, Data.Area to, java.util.Map<String, List<Game.Block>> where) {
+    final java.util.Map<String, List<Game.Block>> after = new java.util.HashMap<>();
+    for (java.util.Map.Entry<String, List<Game.Block>> e : where.entrySet()) after.put(e.getKey(), new ArrayList<>(e.getValue()));
+    after.computeIfAbsent(to.id, k -> new ArrayList<>()).add(b);
+    final Set<String> s = new java.util.LinkedHashSet<>();
+    for (Data.Area a : Data.AREAS.values()) if (Game.contested(a, after)) s.add(a.id);
+    s.removeAll(Game.setProp("ContestedStart"));
+    return s;
+  }
+
   /** How many new engagements and battles the phasing side may make this Impulse (6.2.3). */
   static int battleLimit() {
     switch (Game.prop("Impulse")) {
@@ -509,7 +537,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   /** A block's move, as RulesMover saw it. */
   static final class Move {
     final Game.Block b; final String fromMap; final Data.Area from;
-    Move(Game.Block b, String fromMap, Data.Area from) { this.b = b; this.fromMap = fromMap; this.from = from; }
+    /** It came from off the board: a hand, a Reserve Pool or a pile beside the board (or another map). */
+    final boolean off;
+    Move(Game.Block b, String fromMap, Data.Area from, boolean off) { this.b = b; this.fromMap = fromMap; this.from = from; this.off = off; }
   }
 
   /** Checks and logs the moves just made, and updates Area control. */
@@ -524,8 +554,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       final Game.Block b = mv.b;
       final Data.Area to = b.area();
       if (to == null) continue;                                   // not into an Area of the main map
-      if (!Game.MAIN.equals(mv.fromMap)) {                        // onto the map from the pools board
+      if (mv.off) {                                               // onto the board from beside it
         if (playing) c = c.append(arrivalChecks(b, to, arriving));
+        else c = c.append(setupChecks(b, to));
         if (arriving.remove(b.u.id)) changed = true;
         c = c.append(updateControl(b, Arrays.asList(to)));
         continue;
@@ -633,7 +664,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     // new engagements against what this Impulse allows (6.2.3)
     if (Game.enemyIn(to, b.faction(), where) && !Game.setProp("ContestedStart").contains(to.id)) {
-      final Set<String> ne = newEngagements();
+      final Set<String> ne = engagementsWith(b, to, where);
       final int lim = battleLimit();
       if (ne.size() > lim) {
         c = c.append(check("6.2.3", "this Impulse allows " + lim + " new engagement" + (lim == 1 ? "" : "s")
@@ -642,6 +673,133 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     lastChecks = c;
     return path;
+  }
+
+  // ------------------------------------------------------------------ trial moves: the places lit for a picked block
+
+  /**
+   * What the rules say of moving a block to an Area now, worked out as the move itself would be checked (nothing
+   * changed, nothing logged): allowed or not and why, and, where allowed, the signs for that Area (Mark, 3 Dec 2026:
+   * "show the allowed places ... if no battle from the allowed space or no activiation allow (used all MP) show a
+   * symbol for those things too").
+   */
+  static final class Verdict {
+    final boolean allowed;
+    final List<String> why;
+    /** Engaging: the block must stop there (3.8). */
+    final boolean stop;
+    /** It could take part in no Battle this Impulse from there (6.2.3, 3.9.5.4, 3.10.1, 6.4.1). */
+    final boolean noBattle;
+    /** It could not then be activated there: no MP left to reveal (3.10.1, 6.2.2), or enemy there (3.9.1). */
+    final boolean noActivation;
+    Verdict(boolean allowed, List<String> why, boolean stop, boolean noBattle, boolean noActivation) {
+      this.allowed = allowed; this.why = why; this.stop = stop; this.noBattle = noBattle; this.noActivation = noActivation;
+    }
+  }
+
+  /** The rules on moving (or placing) this block into that Area now; see {@link Verdict}. */
+  static Verdict judge(Game.Block b, Data.Area to) {
+    final Engine e = instance();
+    final Data.Area at = b.area();
+    if (e == null || to == null || to.equals(at)) return new Verdict(false, new ArrayList<>(), false, false, false);
+    final List<String> saved = new ArrayList<>(FIRED);
+    final Command keep = e.lastChecks;
+    FIRED.clear();
+    dry = true;
+    try {
+      final boolean playing = "true".equals(Game.prop("Deployed"));
+      final boolean off = Game.offBoard(b.p.getPosition()) || at == null;
+      final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+      for (List<Game.Block> l : where.values()) l.removeIf(x -> x.u.id.equals(b.u.id));
+      final java.util.Map<String, Character> st = Game.stored();
+      int left = 99;
+      if (off) {
+        if (playing) e.arrivalChecks(b, to, Game.setProp("Arriving"));
+        else e.setupChecks(b, to);
+      }
+      else if (playing) {
+        final java.util.Map<String, String> movedFrom = moved();
+        final String startId = movedFrom.getOrDefault(b.u.id, at.id);
+        movedFrom.putIfAbsent(b.u.id, startId);
+        final Data.Area start = Data.AREAS.get(startId);
+        if (start.equals(to)) {
+          // back to where it started this Impulse: as if it had not moved
+          FIRED.clear();
+          return new Verdict(true, new ArrayList<>(), false, true, false);
+        }
+        final Game.Path path = e.movementChecks(b, start, to, movedFrom);
+        if (path != null) left = allowance(b, start, where, st) - path.cost;
+      }
+      final List<String> why = new ArrayList<>(FIRED);
+      if (!why.isEmpty()) return new Verdict(false, why, false, false, false);
+      if (!playing) return new Verdict(true, why, false, false, false);
+      // the signs
+      final String impulse = Game.prop("Impulse");
+      final boolean enemy = Game.enemyIn(to, b.faction(), where);
+      final java.util.Map<String, List<Game.Block>> after = new java.util.HashMap<>();
+      for (java.util.Map.Entry<String, List<Game.Block>> x : where.entrySet()) after.put(x.getKey(), new ArrayList<>(x.getValue()));
+      after.computeIfAbsent(to.id, k -> new ArrayList<>()).add(b);
+      final boolean activatedArt = Game.setProp("ActivatedArt").contains(b.u.id);
+      boolean noActivation = false;
+      if ("Tactical".equals(impulse) && "TL".equals(b.u.type) && !Game.setProp("Activated").contains(b.u.id)) {
+        noActivation = enemy;                                     // never revealed with enemy there (3.9.1)
+      }
+      else if ("Tactical".equals(impulse) && b.u.artillery() && !activatedArt && !off) {
+        noActivation = !enemy && left < 1;                        // revealing costs 1 MP (3.10.1)
+      }
+      boolean battle;
+      if (!"Tactical".equals(impulse) && !"Strategic".equals(impulse)) battle = false;
+      else if (!isolatedFree(b, to, after, st)) battle = false; // isolated units cannot attack (6.4.1)
+      else if (enemy) {
+        // a new engagement is a Battle; one already contested only while new Battles remain (6.2.3)
+        battle = !Game.setProp("ContestedStart").contains(to.id)
+                 || engagementsWith(b, to, where).size() < battleLimit();
+      }
+      else {
+        // support from beside a Battle: an activated Tactical Leader above Heart Level, or activated Artillery above
+        // Pawn Level (3.9.5.4, 3.10.1, 3.10.2), with enemy in an adjacent Area
+        boolean support = false;
+        if ("TL".equals(b.u.type) && b.value() > 0) support = "Tactical".equals(impulse);
+        if (b.u.artillery() && b.value() > 0) support = "Tactical".equals(impulse) && (activatedArt || left >= 1);
+        boolean near = false;
+        for (String id : to.adj) { final Data.Area n = Data.AREAS.get(id); if (n != null && Game.enemyIn(n, b.faction(), where)) near = true; }
+        battle = support && near;
+      }
+      return new Verdict(true, why, enemy, !battle, noActivation);
+    }
+    finally {
+      dry = false;
+      FIRED.clear();
+      FIRED.addAll(saved);
+      e.lastChecks = keep;
+    }
+  }
+
+  /** The MP this block has for its move this Impulse, as {@link #movementChecks} counts them (6.2.2, 3.9.1, 3.9.5.3). */
+  private static int allowance(Game.Block b, Data.Area start, java.util.Map<String, List<Game.Block>> where,
+                               java.util.Map<String, Character> st) {
+    if (b.u.leader()) return b.u.mp - 1;
+    int mp = b.u.mp;
+    if ("Tactical".equals(Game.prop("Impulse"))) {
+      final java.util.Map<String, List<Game.Block>> before = new java.util.HashMap<>();
+      for (java.util.Map.Entry<String, List<Game.Block>> x : where.entrySet()) before.put(x.getKey(), new ArrayList<>(x.getValue()));
+      before.computeIfAbsent(start.id, k -> new ArrayList<>()).add(b);
+      for (String id : Game.setProp("Activated")) {
+        final Game.Block l = Game.byId(id);
+        if (l == null || l.faction() != b.faction() || !l.u.corps.equals(b.u.corps) || l.area() == null) continue;
+        if (Game.reach(l.area(), l.faction(), Game.range(l), before, st).containsKey(start.id)) return mp + 1;
+      }
+    }
+    return mp;
+  }
+
+  /** Not isolated with the block in that Area (6.4.1). */
+  private static boolean isolatedFree(Game.Block b, Data.Area to, java.util.Map<String, List<Game.Block>> after,
+                                      java.util.Map<String, Character> st) {
+    final Game.Block sl = Game.leader(b.u.faction);
+    final Data.Area sa = sl == null ? null : ("SL".equals(b.u.type) ? to : sl.area());
+    if (sa == null) return false;
+    return Game.reach(to, b.faction(), -1, after, st).containsKey(sa.id);
   }
 
   /** Reinforcements and Prussian arrivals onto the map (5.0, 5.1, 6.1 B, 4.1). */
@@ -660,10 +818,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       c = c.append(check("4.1", "the Brunswick infantry may enter only in Area 13."));
     }
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
-    if (Game.control(to, where, Game.stored()) != b.faction() || Game.contested(to, where)) {
+    for (List<Game.Block> l : where.values()) l.removeIf(x -> x.u.id.equals(b.u.id));
+    if (Game.control(to, where, Game.stored()) != b.faction() || Game.enemyIn(to, b.faction(), where)) {
       c = c.append(check("5.0", "Reinforcements enter in an Area the " + b.u.faction + " control, not in " + to.title + "."));
     }
-    int same = 0, mine = 0;
+    int same = 1, mine = 1;                                       // the block itself, and those there already
     for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) {
       if (x.u.icon().equals(b.u.icon())) same++;
       if (x.side().equals(b.side())) mine++;
@@ -673,6 +832,21 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     if (mine > to.stack) c = c.append(check("1.3", "Reinforcements may not overstack " + to.title + "."));
     return c;
+  }
+
+  /** A block placed by hand before the game starts: on an icon of its own colour and type, 1 unit per icon (4.0). */
+  Command setupChecks(Game.Block b, Data.Area to) {
+    if (b.faction() == 'P') return new NullCommand();
+    int same = 1;
+    for (Game.Block x : Game.in(to)) if (!x.u.id.equals(b.u.id) && x.u.icon().equals(b.u.icon())) same++;
+    if (to.icons(b.u.icon()) == 0) {
+      return check("4.0", "a " + b.u.faction + " block is set up on an icon of its own Corps colour and type; "
+                          + to.title + " has none for it.");
+    }
+    if (same > to.icons(b.u.icon())) {
+      return check("4.0", to.title + " has no free icon for this block (1 unit per icon).");
+    }
+    return new NullCommand();
   }
 
   /** Units need not stop to take control of an empty Area (1.5); British and Prussians take it from each other (2.0). */
@@ -1262,6 +1436,6 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Game.Block b = Game.block(p);
     if (b == null) return null;
     final String map = p.getMap() == null ? "" : p.getMap().getMapName();
-    return new Move(b, map, Game.areaOf(b.p));
+    return new Move(b, map, Game.areaOf(b.p), !Game.MAIN.equals(map) || Game.offBoard(p.getPosition()));
   }
 }
