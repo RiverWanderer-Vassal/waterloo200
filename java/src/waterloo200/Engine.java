@@ -1330,10 +1330,26 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   // ------------------------------------------------------------------ dialogs (the menu's)
 
+  /**
+   * The contested Areas that may still fight this Impulse: a Battle lasts one round only (6.2.3.1.10: "Battle lasts for
+   * 1 round only"), so an Area that has fought this Impulse is not offered again (Mark, 3 Dec 2026: "you seem to allow
+   * multiple rounds of battle").
+   */
+  static List<String> battleAreas() {
+    final List<String> out = new ArrayList<>();
+    final Set<String> fought = Game.setProp("Battles");
+    for (String id : Game.contestedNow()) if (!fought.contains(id)) out.add(id);
+    return out;
+  }
+
   void battleDialog() {
     final List<String> titles = new ArrayList<>();
-    for (String id : Game.contestedNow()) titles.add(Data.AREAS.get(id).title);
-    if (titles.isEmpty()) { Ops.tell("No Area is contested: there is no battle to fight."); return; }
+    for (String id : battleAreas()) titles.add(Data.AREAS.get(id).title);
+    if (titles.isEmpty()) {
+      Ops.tell(Game.contestedNow().isEmpty() ? "No Area is contested: there is no battle to fight."
+               : "Every contested Area has fought its one round this Impulse (6.2.3.1.10).");
+      return;
+    }
     final JComboBox<String> area = new JComboBox<>(titles.toArray(new String[0]));
     final JPanel p = new JPanel();
     p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));

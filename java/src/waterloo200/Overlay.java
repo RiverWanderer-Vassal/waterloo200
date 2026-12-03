@@ -160,6 +160,9 @@ public class Overlay extends AbstractConfigurable implements Drawable {
       }
       final char now = st.getOrDefault(a.id, a.start);
       if (now == a.start) continue;
+      // an Area holding only its controller's units is controlled by definition (1.5): its cube shows once they leave
+      // (Mark, 3 Dec 2026: "if the area only has one side's pieces it is by definition controlled")
+      if (!where.getOrDefault(a.id, new ArrayList<>()).isEmpty() && !Game.contested(a, where)) continue;
       final int x = c.x + (int) Math.round(30 * z), y = c.y - (int) Math.round(64 * z);
       final Color cc = now == 'F' ? FRENCH : (now == 'B' ? View.british() : PRUSSIAN);
       if (standing(m)) {
