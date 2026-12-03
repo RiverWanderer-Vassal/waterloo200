@@ -13,7 +13,7 @@ RATE = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def knock(modes, length, noise=0.25, seed=1, attack=0.0008):
+def knock(modes, length, noise=0.25, seed=1, attack=0.0008, k=6):
     """A knock: damped sine modes (freq Hz, amplitude, decay s) over a short burst of filtered noise."""
     rng = np.random.default_rng(seed)
     t = np.arange(int(RATE * length)) / RATE
@@ -22,7 +22,6 @@ def knock(modes, length, noise=0.25, seed=1, attack=0.0008):
         s += a * np.sin(2 * np.pi * f * t + rng.uniform(0, np.pi)) * np.exp(-t / d)
     n = rng.normal(0, 1, len(t))
     # a soft low-pass on the noise (a short moving average), dying away in a few ms: the contact
-    k = 6
     n = np.convolve(n, np.ones(k) / k, mode='same') * np.exp(-t / 0.004)
     s += noise * n
     env = np.minimum(1, t / attack)
@@ -51,9 +50,12 @@ def save(name, s, peak):
 
 def main():
     os.makedirs(os.path.join(ROOT, 'assets', 'sounds'), exist_ok=True)
-    # picked up: a light, high tick of a block lifted off the board
-    pick = knock([(2350, 1.0, 0.012), (3900, 0.5, 0.008), (1250, 0.35, 0.018)], 0.06, noise=0.35, seed=3)
-    save('pick.wav', pick, 0.45)
+    # picked up: a soft, low tick of a block lifted off the board (Mark, 3 Dec 2026: "the click on block sounds is too
+    # harsh. soften it off"): lower and rounder than the first take (2.35 kHz), a gentler onset, a darker and quieter
+    # contact, and well below the set-down's level
+    pick = knock([(980, 1.0, 0.011), (1600, 0.35, 0.007), (560, 0.55, 0.016)], 0.07, noise=0.12, seed=3,
+                 attack=0.0035, k=24)
+    save('pick.wav', pick, 0.22)
     # set down: a fuller knock, the block on the board with the board's own low body under it
     down = knock([(210, 0.9, 0.035), (760, 1.0, 0.030), (1480, 0.6, 0.020), (2650, 0.3, 0.012)], 0.16, noise=0.3, seed=5)
     save('place.wav', down, 0.8)

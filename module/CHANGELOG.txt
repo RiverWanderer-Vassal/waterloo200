@@ -1,3 +1,11 @@
+v0.12.1
+- A Battle lasts one round (rule 6.2.3.1.10): an Area that has fought this Impulse is no longer offered in Resolve a
+  Battle, and the bar offers Resolve a Battle only while an Area is left to fight.
+- A control cube shows only when its Area is empty or contested: an Area holding only one side's units is that
+  side's by definition (rule 1.5).
+- The mouse wheel (or a two-finger scroll) moves the map again, up and down, and across with Shift, in every view;
+  Ctrl or Cmd + wheel still zooms.
+- The sound of picking up a block is softer: lower, rounder and quieter than before.
 v0.12.0
 - Help > Rules opens the publisher's Rules Manual (second edition, 2021) and Player Aid in your computer's PDF viewer,
   to search, zoom or print. Each book is listed with its language; once translations are added, books in your
