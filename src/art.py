@@ -81,8 +81,8 @@ def masked_overlay(path):
     im.save(path)
 
 
-def cube(path, rgb):
-    s = L.CUBE
+def cube(path, rgb, s=None):
+    s = s or L.CUBE
     im = Image.new('RGBA', (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([2, 2, s - 3, s - 3], radius=4, fill=rgb + (255,), outline=(240, 240, 240, 255), width=2)
@@ -198,8 +198,8 @@ def main(out, assets, art_dir=None):
     for img, rgb in zip(L.DISC_FACES, ((40, 60, 170), (190, 30, 30))):
         if not take(img):
             block_back(os.path.join(out, img), rgb); missing.append(img)
-    if not take(L.TURN_MARKER):
-        cube(os.path.join(out, L.TURN_MARKER), (230, 200, 40)); missing.append(L.TURN_MARKER)
+    # the Turn Track marker is a yellow cube (Mark, 3 Dec 2026); the publisher's Marker.png is not it
+    cube(os.path.join(out, L.TURN_MARKER), (230, 200, 40), L.TURN_CUBE)
 
     for side, img in L.BACKS.items():
         block_back(os.path.join(out, img), {'French': (40, 75, 170), 'British': (175, 30, 30),

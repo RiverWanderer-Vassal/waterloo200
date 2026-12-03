@@ -171,7 +171,7 @@ for fac, key in (('French', 'french_setup'), ('British', 'british_setup'), ('Pru
 dx0, dy0, dx1, dy1 = L.SIDE_BOXES['disc'][1]
 STACKS.append((POOLS_BOARD, 'Initiative Disc', (dx0 + dx1) // 2, (dy0 + dy1) // 2 + 20,
                [('Initiative Disc', DISC, L.DISC, L.DISC)]))
-STACKS_MAIN = [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1], [('Turn Marker', TURN, 121, 107)])]
+STACKS_MAIN = [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1], [('Turn Marker', TURN, L.TURN_CUBE, L.TURN_CUBE)])]
 
 # ------------------------------------------------------------------ buildFile
 x = V.XML()

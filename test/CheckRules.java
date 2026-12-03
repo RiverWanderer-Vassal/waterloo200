@@ -208,6 +208,11 @@ public class CheckRules extends VassalTest {
     log = key(bruno, KeyEvent.VK_R);
     logged("elimination at minimum", log, "Bruno is eliminated");
     expect("Bruno on the French Morale track", area(bruno), "Main Map: French Morale 10");
+    final Method lying = Check.mapNamed("Main Map").getClass().getMethod("lying", GamePiece.class);
+    expect("an eliminated block lies flat in the standing views", lying.invoke(null, bruno), true);
+    expect("a block in an Area stands", lying.invoke(null, id("France-002")), false);
+    expect("the Turn Track marker is a yellow cube", turnMarker().getProperty("Unit"), "TurnMarker");
+    expect("the Turn Track cube is a cube", turnMarker().getShape().getBounds().width, turnMarker().getShape().getBounds().height);
 
     // ---- end of the Impulse: the unfought engagement and Deactivation (6.2.4)
     log = act("endImpulse");
@@ -295,7 +300,7 @@ public class CheckRules extends VassalTest {
     expect("three views", names.length, 3);
     set.invoke(null, "W200_Elevation", 45.0);
     act("view", names[0]);   // the saved prefs may hold another view (the iMac did): measure Flat from Flat
-    final GamePiece som = id("British-004");
+    final GamePiece som = id("France-002");   // a block standing in an Area (Somerset, eliminated above, lies flat)
     final java.awt.Rectangle face = som.getShape().getBounds();
     final java.awt.Dimension flat = m.getPreferredSize();
     final java.awt.Point near = new java.awt.Point(2500, 3300), far = new java.awt.Point(2500, 300);
@@ -312,7 +317,11 @@ public class CheckRules extends VassalTest {
       // a click a third of the way up the block's face
       final java.awt.Point up = new java.awt.Point(c.x, c.y - (int) Math.round(face.height / 3.0 * k));
       final GamePiece hit = m.findPiece(m.componentToMap(up), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
-      expect(names[i] + ": a click on the upper part of a block finds it", hit != null && "British-004".equals(hit.getProperty("BlockId")), true);
+      expect(names[i] + ": a click on the upper part of a block finds it", hit != null && "France-002".equals(hit.getProperty("BlockId")), true);
+      // Somerset, eliminated, lies flat on the British Morale track: a click on it finds it where it lies
+      final GamePiece dead = id("British-004");
+      final GamePiece hd = m.findPiece(m.componentToMap(m.mapToComponent(dead.getPosition())), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+      expect(names[i] + ": a click on a block lying on a track finds it", hd != null && "British-004".equals(hd.getProperty("BlockId")), true);
       final double kn = (Double) scaleAt.invoke(m, near), kf = (Double) scaleAt.invoke(m, far);
       if (i == 0) expect("Flat: the ordinary map size", m.getPreferredSize(), flat);
       if (i == 1) expect("perspective: the near side bigger than the far side", kn > kf * 1.1, true);

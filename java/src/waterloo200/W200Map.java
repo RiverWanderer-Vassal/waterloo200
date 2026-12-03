@@ -49,6 +49,8 @@ public class W200Map extends Map {
 
   /** The table round the tilted board. */
   static final java.awt.Color TABLE = new java.awt.Color(58, 52, 44);
+  /** The Turn Track cube. */
+  static final java.awt.Color TURN_YELLOW = new java.awt.Color(230, 200, 40);
 
   /** The view now chosen: 0 Flat, 1 Standing, perspective, 2 Standing, isometric. */
   public int mode() { return waterloo200.View.mode(); }
@@ -136,11 +138,18 @@ public class W200Map extends Map {
     final List<GamePiece> order = depthOrder();
     for (int i = order.size() - 1; i >= 0; i--) {
       final GamePiece p = order.get(i);
+      if (lying(p)) continue;
       final Point pos = p.getPosition();
       final Point2D.Double u = t.toMapUpright(tx, ty, pos);
       if (hit(p, u.x - pos.x, u.y - pos.y)) return new Point((int) Math.round(u.x), (int) Math.round(u.y));
     }
-    return fromTilt(c, getZoom());
+    // pieces lying on the board are found where they lie
+    final Point b = fromTilt(c, getZoom());
+    for (int i = order.size() - 1; i >= 0; i--) {
+      final GamePiece p = order.get(i);
+      if (lying(p) && hit(p, b.x - p.getPosition().x, b.y - p.getPosition().y)) return b;
+    }
+    return b;
   }
 
   private boolean hit(GamePiece p, double dx, double dy) {
@@ -217,7 +226,22 @@ public class W200Map extends Map {
     final Tilt t = camera();
     final Composite old = g2.getComposite();
     g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, pieceOpacity));
+    // first what lies on the board (eliminated blocks), then what stands on it, far to near
     for (GamePiece p : depthOrder()) {
+      if (!lying(p)) continue;
+      final Point pos = p.getPosition();
+      if (p instanceof Stack) {
+        final Stack s = (Stack) p;
+        final Point[] rel = new Point[s.getPieceCount()];
+        getStackMetrics().getContents(s, rel, null, null, 0, 0);
+        for (int i = 0; i < rel.length; i++) {
+          if (rel[i] != null && visible(s.getPieceAt(i))) flat(g2, s.getPieceAt(i), pos.x + rel[i].x, pos.y + rel[i].y, c, dz);
+        }
+      }
+      else if (visible(p)) flat(g2, p, pos.x, pos.y, c, dz);
+    }
+    for (GamePiece p : depthOrder()) {
+      if (lying(p)) continue;
       final Point pos = p.getPosition();
       final Point2D.Double at = t.toTilt(pos.x, pos.y);
       final double k = t.scaleAt(pos.x, pos.y), pz = dz * k;
@@ -238,8 +262,56 @@ public class W200Map extends Map {
     g2.setComposite(old);
   }
 
+  /**
+   * Eliminated blocks lie flat, face up, on the Morale tracks (Mark, 3 Dec 2026: "dead blocks lie flat (and in
+   * perspective in the perspective view)"): in the standing views they are drawn on the tilted board, foreshortened
+   * like it, as 8 mm thick blocks lying there.
+   */
+  public static boolean lying(GamePiece p) {
+    final GamePiece q = p instanceof Stack ? ((Stack) p).topPiece() : p;
+    return q != null && "Block".equals(q.getProperty("Unit")) && Game.areaOf(q) == null;
+  }
+
+  /** A piece lying on the tilted board at map point (mx, my), its face up, with the near edge of its thickness showing. */
+  private void flat(Graphics2D g, GamePiece p, double mx, double my, Component c, double dz) {
+    final Tilt t = camera();
+    final Point2D.Double a = t.toTilt(mx, my), bx = t.toTilt(mx + 50, my), by = t.toTilt(mx, my + 50);
+    final java.awt.geom.AffineTransform on = new java.awt.geom.AffineTransform(
+        (bx.x - a.x) / 50 * dz, (bx.y - a.y) / 50 * dz, (by.x - a.x) / 50 * dz, (by.y - a.y) / 50 * dz, a.x * dz, a.y * dz);
+    final double k = t.scaleAt(mx, my);
+    final double lift = Solid.DEPTH_MM * Solid.PX_PER_MM * dz * k * Math.cos(Math.toRadians(waterloo200.View.elevation()));
+    final Rectangle f = p.getShape().getBounds();
+    final Point2D bl = on.transform(new Point2D.Double(f.x, f.y + f.height), null);
+    final Point2D br = on.transform(new Point2D.Double(f.x + f.width, f.y + f.height), null);
+    final java.awt.geom.Path2D.Double edge = new java.awt.geom.Path2D.Double();
+    edge.moveTo(bl.getX(), bl.getY()); edge.lineTo(br.getX(), br.getY());
+    edge.lineTo(br.getX(), br.getY() - lift); edge.lineTo(bl.getX(), bl.getY() - lift); edge.closePath();
+    final Object fac = p.getProperty("Faction");
+    final java.awt.Color wood = Solid.wood(fac == null ? "" : fac.toString());
+    g.setColor(Solid.shade(wood, 0.75));
+    g.fill(edge);
+    g.setColor(new java.awt.Color(20, 20, 20));
+    g.setStroke(new java.awt.BasicStroke((float) Math.max(1, dz * k * 1.2)));
+    g.draw(edge);
+    final java.awt.geom.AffineTransform was = g.getTransform();
+    final Object hint = g.getRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION);
+    g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    g.translate(0, -lift);
+    g.transform(on);
+    p.draw(g, 0, 0, c, 1.0);
+    if (Boolean.TRUE.equals(p.getProperty(Properties.SELECTED))) highlighter.draw(p, g, 0, 0, c, 1.0);
+    g.setTransform(was);
+    if (hint != null) g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, hint);
+  }
+
   private void draw(Graphics2D g, GamePiece p, double x, double y, Component c, double z) {
     final int ix = (int) Math.round(x), iy = (int) Math.round(y);
+    if ("TurnMarker".equals(p.getProperty("Unit"))) {
+      // the yellow cube on the Turn Track, solid as the control cubes are (Mark, 3 Dec 2026)
+      final double s = p.getShape().getBounds().width * z;
+      Solid.cube(g, ix - s / 2, iy - s / 2, s, TURN_YELLOW);
+      return;
+    }
     if ("Block".equals(p.getProperty("Unit"))) {
       final Object f = p.getProperty("Faction");
       Solid.block(g, p.getShape().getBounds(), ix, iy, z, Solid.wood(f == null ? "" : f.toString()));
