@@ -420,8 +420,8 @@ with open(os.path.join(WORK, 'w200', 'areas.txt'), 'w', encoding='utf-8') as f:
 shutil.copy(os.path.join(ROOT, 'data', 'units.csv'), os.path.join(WORK, 'w200', 'units.csv'))
 
 shutil.copytree(os.path.join(ROOT, 'help'), os.path.join(WORK, 'help'))
-# the wooden-piece sounds (made by src/sounds.py, kept in the repo)
-shutil.copytree(os.path.join(ROOT, 'sounds'), os.path.join(WORK, 'sounds'))
+# the wooden-piece sounds (made by src/sounds.py, kept in assets/sounds so deliver.sh saves them in the delivery folder too)
+shutil.copytree(os.path.join(ROOT, 'assets', 'sounds'), os.path.join(WORK, 'sounds'))
 idx = os.path.join(WORK, 'help', 'index.html')
 html = open(idx, encoding='utf-8').read().replace('@NAME@', NAME).replace('@VERSION@', VERSION)
 open(idx, 'w', encoding='utf-8').write(html)

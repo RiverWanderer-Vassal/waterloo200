@@ -35,6 +35,10 @@ rules with their reasons.
   it off with "…" or clip it.
 - **"Vassal"**, not "VASSAL", in all prose. Code identifiers (`VASSAL.build...`, `VASSAL_LIB`) stay as they are.
 - **The game's own spellings and terms** in on-screen text.
+- **Originals always available.** When the module carries a translated asset (rule book, player aid, help
+  page, chart), it also offers the original-language version, through a standard option: the Help menu
+  lists every version it carries, each labelled with its language, the player's language first. A
+  translation never hides or replaces anything in the original.
 - **No loss of quality** in any image or sound without Mark's OK: no lossy re-saves, no resizing of source
   art in packaging. Any change players would notice is a red flag: ask first.
 
