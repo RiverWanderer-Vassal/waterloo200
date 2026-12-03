@@ -54,6 +54,14 @@ public class Rules extends Decorator implements EditablePiece {
   public Command keyEvent(KeyStroke stroke) {
     final Game.Block b = Engine.instance() == null ? null : Game.block(this);
     if (b == null) return piece.keyEvent(stroke);
+    // rules enforced: a command that breaks a rule (an activation out of turn...) is taken back (Engine.vet)
+    Engine.FIRED.clear();
+    final Command c = Engine.vet(blockKey(b, stroke));
+    Engine.FIRED.clear();
+    return c;
+  }
+
+  private Command blockKey(Game.Block b, KeyStroke stroke) {
     if (is(stroke, Ops.KEY_REDUCE) && b.atMinimum()) {
       // reduced below its minimum: eliminated (3.6)
       Command c = Ops.reveal(b).append(piece.keyEvent(Ops.ctrl(Ops.KEY_ELIM)));

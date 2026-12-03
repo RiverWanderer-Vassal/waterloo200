@@ -109,6 +109,7 @@ public class CheckRules extends VassalTest {
 
   static void run(GameModule gm) throws Exception {
     find(gm);
+    act("view", "Flat");   // headless tests read the player's saved prefs (the iMac had a standing view saved)
 
     // ---- setup (4.0)
     String log = act("deploy");
@@ -121,6 +122,9 @@ public class CheckRules extends VassalTest {
     expect("French Reserve Pool", poolSize("French"), 19);
     expect("British Reserve Pool", poolSize("British"), 9);
     expect("deployed blocks are concealed", id("France-002").getProperty("ObscuredToOthers"), true);
+
+    // the rules-enforced mode (the default): the prompt bar, and illegal actions refused; then free play for the rest
+    enforced();
 
     // the Reserve Pool mask: a block in a pool is hidden from everyone, its owner too, until it has left the pool
     poolMask();
@@ -263,6 +267,7 @@ public class CheckRules extends VassalTest {
     final String[] names = (String[]) view.getField("VIEWS").get(null);
     expect("three views", names.length, 3);
     set.invoke(null, "W200_Elevation", 45.0);
+    act("view", names[0]);   // the saved prefs may hold another view (the iMac did): measure Flat from Flat
     final GamePiece som = id("British-004");
     final java.awt.Rectangle face = som.getShape().getBounds();
     final java.awt.Dimension flat = m.getPreferredSize();
@@ -302,6 +307,72 @@ public class CheckRules extends VassalTest {
     // the outline: a little outside the piece
     expect("outline round the block", som.boundingBox().width >= face.width + 4, true);
   }
+
+  static Object bar(String field) throws Exception {
+    final java.lang.reflect.Field f = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredField(field);
+    f.setAccessible(true);
+    return f.get(null);
+  }
+
+  @SuppressWarnings("unchecked")
+  static java.util.List<String> barLabels() throws Exception {
+    final Class<?> c = engine.getClass().getClassLoader().loadClass("waterloo200.Bar");
+    final Method work = c.getDeclaredMethod("work"), labels = c.getDeclaredMethod("labels");
+    work.setAccessible(true);
+    labels.setAccessible(true);
+    work.invoke(null);
+    return (java.util.List<String>) labels.invoke(null);
+  }
+
+  static String barPrompt() throws Exception { barLabels(); return (String) bar("prompt"); }
+
+  /** Rules enforced (Mark, 2 Dec 2026, after BGA Memoir '44): the bar offers only legal choices; illegal acts are refused. */
+  static void enforced() throws Exception {
+    final String was = VASSAL.build.module.PlayerRoster.getMySide();
+    expect("rules enforced by default", prop("Mode"), "Enforced");
+    Check.side("French");
+    logged("bar: the French to play", barPrompt(), "Turn 1: the French Impulse");
+    final java.util.List<String> l = barLabels();
+    expect("bar: Tactical Action offered", l.contains("Tactical Action"), true);
+    expect("bar: Strategic Action offered to the side with the Initiative Disc", l.contains("Strategic Action: move"), true);
+    expect("bar: Pass offered", l.contains("Pass"), true);
+    expect("bar: switch to free play offered", l.contains("Switch to free play..."), true);
+    Check.side("Allies");
+    logged("bar: the Allies wait", barPrompt(), "Waiting for the French");
+    expect("bar: nothing to press while waiting", barLabels().isEmpty(), true);
+    Check.side("Solitaire");
+    expect("bar: solitaire plays the side to move", barLabels().contains("Tactical Action"), true);
+    // an Impulse out of turn: refused, nothing changes
+    Check.side("Allies");
+    String log = act("impulse", "Tactical");
+    expect("out of turn: not sent", log.contains("the Allies play"), false);
+    expect("out of turn: no Impulse begun", prop("Impulse").isEmpty() || "None".equals(prop("Impulse")), true);
+    logged("out of turn: the reason in the bar", (String) bar("refused"), "(6.0)");
+    // a block moved outside an Impulse (by the rules code and by hand): refused, the block stays
+    Check.side("French");
+    final GamePiece b = id("France-002");
+    final String home = area(b);
+    final String to = "72";
+    move(b, to);
+    expect("move outside an Impulse refused: the block stays", area(b), home);
+    expect("refused move leaves no Moved record", prop("Moved"), "");
+    final Map mm = Check.mapNamed("Main Map");
+    final VASSAL.build.module.map.PieceMover mover = mm.getComponentsOf(VASSAL.build.module.map.PieceMover.class).get(0);
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    VASSAL.counters.DragBuffer.getBuffer().add(b);
+    mover.movePieces(mm, Check.centre("Area " + to));
+    VASSAL.counters.DragBuffer.getBuffer().clear();
+    expect("drag outside an Impulse refused: the block is put back", area(b), home);
+    // an activation outside a Tactical Action: refused, the Leader stays concealed
+    key(b, KeyEvent.VK_V);
+    expect("activation out of turn refused: still concealed", b.getProperty("ObscuredToOthers"), true);
+    // free play for the rest of the checks
+    logged("free play", act("mode", "Free"), "the game is in free play");
+    logged("bar: free play", barPrompt(), "Free play");
+    expect("bar: no choices in free play", barLabels().isEmpty(), true);
+    Check.side(was == null ? "Solitaire" : was);
+  }
+
 
   /** Blocks in a Reserve Pool show their owner only the back; a block drawn by hand shows its face once dropped. */
   static void poolMask() throws Exception {

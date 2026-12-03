@@ -54,6 +54,19 @@ Status on 2 December 2026 (evening):
   degrees up; ccnapoleonics-ue BoardCanvas ART_THETA). Cubes and rings are drawn under the pieces there.
   Real-window check: a scratch harness opens the player window at 1440 x 875 under xvfb, hovers, scrolls and
   screenshots (not in the repo).
+- 2026-12-02: Mark asked for a rules-enforced mode ("buttons etc guiding me through the game - the touchstone here
+  is BGA Memoir 44"). Plan: https://claude.ai/artifact/1EzDBQ5CPtY9rVbWo3VND9 (v0.4 bar, mode switch, refusal;
+  v0.5 click-to-move with legal Areas lit; v0.6 battle window; v0.7 the rest and Undo). Mark: go ahead; a game can
+  leave enforced mode; hand dragging allowed but rules enforced; solitaire: the bar follows the side to move.
+  v0.4.0: global property `Mode` (Enforced by default, or Free). `Engine.check` also records each breach in
+  `Engine.FIRED`; `Engine.vet` takes back (Command.getUndoCommand) and does not send an action that fired a check
+  when enforced, and tells `Bar.refused`. Vetted: every `Engine.act` action except
+  view/next/tutorial/options/control/mode, `Engine.moveTo`, `RulesMover` drags (both maps), `Rules.keyEvent` on
+  blocks. `Bar` is a panel in the main map's layered pane (alignment 0/0 for Vassal's InsetLayout, wrapping text,
+  WrapLayout buttons), refreshed twice a second from the game properties; it offers only the legal choices and its
+  prompt is `Guide.next()`.
+- Tests and saved prefs: `CheckRules.views()` selects Flat before measuring, since headless tests read the real
+  Vassal prefs (the iMac had W200_View saved as a standing view).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

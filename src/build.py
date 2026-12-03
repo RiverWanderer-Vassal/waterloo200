@@ -218,6 +218,7 @@ V.global_properties(x, [
     ('Reorganized', '', 'Factions that have reorganized this turn'),
     ('Arriving', '', 'Reinforcements drawn and waiting to be placed'),
     ('Result', '', 'How the game ended'),
+    ('Mode', 'Enforced', 'How the rules apply: Enforced (only legal actions) or Free (checked and logged, never refused)'),
 ])
 
 # ---- main map

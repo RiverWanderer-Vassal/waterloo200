@@ -72,6 +72,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   @Override
   public void setup(boolean gameStarting) {
+    Bar.install(Game.main());
+    Bar.show(gameStarting);
     if (gameStarting) {
       for (String p : new String[] {"Control"}) {
         final MutableProperty mp = GameModule.getGameModule().getMutableProperty(p);
@@ -168,7 +170,46 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   static String other(String side) { return "French".equals(side) ? "Allies" : "French"; }
 
-  static Command check(String rule, String msg) { return Ops.log("Rules check (" + rule + "): " + msg); }
+  static Command check(String rule, String msg) {
+    FIRED.add(msg.substring(0, 1).toUpperCase() + msg.substring(1) + " (" + rule + ")");
+    return Ops.log("Rules check (" + rule + "): " + msg);
+  }
+
+  // ------------------------------------------------------------------ the rules-enforced mode
+
+  /** The rules checks made by the action under way (each also a "Rules check" line in the log). */
+  static final List<String> FIRED = new ArrayList<>();
+
+  /** True unless the game is in free play (Mode: the players' choice at setup; Mark, 2 Dec 2026). */
+  public static boolean enforced() { return !"Free".equals(Game.prop("Mode")); }
+
+  /**
+   * Rules enforced: an action that broke a rule (one or more rules checks) is taken back here and not sent; the
+   * reason goes to the prompt bar and to this player's chat. In free play the action stands, with its checks logged.
+   */
+  static Command vet(Command c) {
+    if (!enforced() || FIRED.isEmpty() || c == null) return c;
+    final List<String> why = new ArrayList<>(FIRED);
+    FIRED.clear();
+    final Command undo = c.getUndoCommand();
+    if (undo != null) undo.execute();
+    final String msg = String.join("; ", why) + ".";
+    Ops.tell("Not allowed (rules enforced): " + msg);
+    Bar.refused(msg);
+    if (Game.main() != null) Game.main().repaint();
+    return new NullCommand();
+  }
+
+  /** Whether a side may call Reinforcements now: its Strategic Leader in his General HQ Area, free of enemy (5.0). */
+  static boolean canReinforce(String side) {
+    for (String f : factions(side)) {
+      if ("Prussian".equals(f)) continue;
+      final Game.Block sl = Game.leader(f);
+      final Data.Area hq = Data.AREAS.get(HQ.get(f));
+      if (sl != null && hq.equals(sl.area()) && !Game.enemyIn(hq, sl.faction(), Game.byArea())) return true;
+    }
+    return false;
+  }
 
   // ------------------------------------------------------------------ the entry point (menu and tests)
 
@@ -176,6 +217,19 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   public Command act(String action, String... a) {
     Data.load();
     switch (action) {
+    case "view": case "next": case "tutorial": case "options": case "control": case "mode":
+      return doAct(action, a);
+    default:
+      FIRED.clear();
+      final Command c = vet(doAct(action, a));
+      FIRED.clear();
+      return c;
+    }
+  }
+
+  Command doAct(String action, String... a) {
+    switch (action) {
+    case "mode": return mode(a[0]);
     case "deploy": return deploy();
     case "impulse": return startImpulse(a[0]);
     case "battle": return battle(Data.AREAS.get(a[0]), a.length > 1 && !a[1].isEmpty() ? Arrays.asList(a[1].split(",")) : new ArrayList<>());
@@ -190,6 +244,16 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "options": return options(new LinkedHashSet<>(Arrays.asList(a.length > 0 ? a[0].split(",") : new String[0])));
     default: throw new IllegalArgumentException(action);
     }
+  }
+
+  /** Rules enforced or free play, logged (a game may leave the enforced mode at any time; Mark, 2 Dec 2026). */
+  Command mode(String m) {
+    final String to = "Free".equals(m) ? "Free" : "Enforced";
+    if (to.equals(Game.prop("Mode"))) return new NullCommand();
+    final String who = mySide().isEmpty() ? "" : mySide() + ": ";
+    return Game.set("Mode", to).append(Ops.log(who + ("Free".equals(to)
+        ? "the game is in free play: the rules are checked and logged, never enforced."
+        : "the rules are enforced: only legal actions are allowed.")));
   }
 
   // ------------------------------------------------------------------ setup (4.0, 4.1)
@@ -1032,7 +1096,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   // ------------------------------------------------------------------ dialogs (the menu's)
 
-  private void battleDialog() {
+  void battleDialog() {
     final List<String> titles = new ArrayList<>();
     for (String id : Game.contestedNow()) titles.add(Data.AREAS.get(id).title);
     if (titles.isEmpty()) { Ops.tell("No Area is contested: there is no battle to fight."); return; }
@@ -1126,8 +1190,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Move m = before(p);
     final Data.Area a = Data.AREAS.get(areaId);
     final Game.Block b = Game.block(p);
+    FIRED.clear();
     Command c = Ops.place(b, a, Ops.spotFor(a, b.faction()));
-    return c.append(moved(Arrays.asList(m)));
+    c = vet(c.append(moved(Arrays.asList(m))));
+    FIRED.clear();
+    return c;
   }
 
   /** For RulesMover: where each dragged block was before the move. */

@@ -17,6 +17,7 @@ public class RulesMover extends PieceMover {
   public Command movePieces(Map map, Point p) {
     final List<Engine.Move> moves = new ArrayList<>();
     final List<GamePiece> dragged = new ArrayList<>(DragBuffer.getBuffer().asList());
+    Engine.FIRED.clear();
     if (Engine.instance() != null && map == Game.main()) {
       for (GamePiece g : DragBuffer.getBuffer().asList()) {
         for (GamePiece q : g instanceof Stack ? ((Stack) g).asList() : java.util.Arrays.asList(g)) {
@@ -33,6 +34,9 @@ public class RulesMover extends PieceMover {
       final Command r = Engine.instance().moved(moves);
       c = c == null ? r : c.append(r);
     }
+    // rules enforced: a drag that breaks a rule is put back (Mark: hand dragging allowed, but rules enforced)
+    c = Engine.vet(c);
+    Engine.FIRED.clear();
     return c;
   }
 }
