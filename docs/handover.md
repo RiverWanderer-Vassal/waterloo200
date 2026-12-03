@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
-Status on 2 December 2026 (evening):
-- **Version:** v0.2.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+Status on 3 December 2026:
+- **Version:** v0.5.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -85,6 +85,25 @@ Status on 2 December 2026 (evening):
   the tilt, raised by its 8 mm thickness with the near edge showing; `componentToMap` finds lying pieces at the
   board point.
 
+- 2026-12-03: Mark asked for solitaire bots: "One for the French designed to attack, and one for the British and
+  allies designed largely to defend (except for Cavalry) until the Prussians arrive and the French start to waver -
+  then the British attack". No published automaton for Waterloo 200 was found, so `Bot` is designed from the Rules
+  Manual (design posted to Mark in the bots thread). Global property `Bot` (French, Allies, both) and `BotAllies`
+  (Defend, then Attack). The bot plays through the same entry points as a player (`Engine.act`, `Engine.moveTo`, a
+  reveal through `Engine.vet`), with `Engine.mySide()` answering "Solitaire" while it acts (`Bot.acting`), so it runs
+  in the Vassal of whoever plays against it. It sees only its side's view (a concealed enemy block counts 3). Each
+  candidate is scored, swung about 20% at random, and picked among the best three; a posture roll per Impulse shifts
+  the margin it wants (French +1, Prussians +1, British +2; bold -1, cautious +1). Allied switch: Prussians on the map
+  and `Bot.WAVER` (4) French units eliminated; a counter-attack on lost Victory Areas whenever the French hold more of
+  them. Moves are checked again just before each step (room, LOC at the destination as `Engine.movementChecks` does,
+  Tactical Range and MP), so a plan overtaken by its own earlier moves skips a step rather than break a rule.
+  Engine additions: actions `bot`, `botStep` (tests), `skipReorg` (a faction may decline to reorganize, 6.4);
+  `Bot.beforeBattle` calls the Chemin Creux reserve when a bot plays. Fixed on the way: a Strategic Action for
+  Reinforcements by the Allies before Blücher arrives was refused in the enforced mode (the Prussian draw fired a
+  check): each Faction whose Strategic Leader is at his HQ now draws, the others are skipped.
+  Bot-against-bot, 60 games (`W200_BOT_GAMES=30 ./build.sh`): no step refused; Allies won 37, French 23; games end
+  from turn 1 to turn 5, most by a Morale collapse.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
@@ -107,7 +126,8 @@ Status on 2 December 2026 (evening):
   views), `LastMoved` (last-moved highlight in every view), `Overlay` (control cubes,
   contested rings and the Area mouse-over panel, `Overlay.describe(area)`), `Guide` (What next? from the game state,
   and the Tutorial: a scripted first turn played through `Engine.act`/`moveTo`; units are found at run time as
-  deployment is random), `W200CommandEncoder`.
+  deployment is random), `Bot` (the solitaire bots: plan per Impulse, one step a tick, `Bot.Planner`),
+  `W200CommandEncoder`.
   State is in global properties (Turn, Initiative, ImpulseSide, Impulse, Phase, Passes, Control, ContestedStart,
   Activated, ActivatedArt, Moved, Battles, Options, Deployed, Prussians, Reorganized, Arriving, Result).
 - **Toolbar:** the "Waterloo 200" menu (see `help/index.html`), Player Aids, Pools, Notes.
@@ -126,6 +146,9 @@ Status on 2 December 2026 (evening):
   whole Tutorial from a new game (each step logged, none breaking a rule, What next? at four points), then starts
   a new game for the rest. The checks run on the Swing
   event thread (Vassal's piece index is updated there; off it, the tests were flaky).
+- `CheckBot`: a whole bot-against-bot game in the enforced mode (no step refused, no error, the log written to
+  `out/bot-game.log`), then the player's French against the Allied bot through the British switch to the attack and
+  the bar while the bot plays. `W200_BOT_GAMES=n ./build.sh` plays n more games and prints who won.
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
 
 ## Open items

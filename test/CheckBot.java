@@ -1,0 +1,148 @@
+import VASSAL.build.GameModule;
+import VASSAL.counters.GamePiece;
+
+import java.awt.event.KeyEvent;
+import java.util.List;
+
+/**
+ * Checks of the solitaire bots (Bot.java): a whole game with the bot playing both sides, in the rules-enforced mode,
+ * none of its steps refused; then a player's French against the Allied bot, through the British switch to the attack.
+ */
+public class CheckBot extends VassalTest {
+
+  static Object bot(String field) throws Exception {
+    final Class<?> c = CheckRules.engine.getClass().getClassLoader().loadClass("waterloo200.Bot");
+    final java.lang.reflect.Field f = c.getDeclaredField(field);
+    f.setAccessible(true);
+    return f.get(null);
+  }
+
+  static String prop(String n) { return CheckRules.prop(n); }
+
+  static void newGame(GameModule gm) throws Exception {
+    gm.getGameState().setModified(false);
+    gm.getGameState().setup(false);
+    gm.getGameState().setup(true, false);
+    expect("new game: not deployed", prop("Deployed"), "false");
+  }
+
+  static void run(GameModule gm) throws Exception {
+    CheckRules.find(gm);
+    // ---- the bot plays both sides: whole games (the dice may end one in the first turn: then another, up to 5)
+    final StringBuilder all = new StringBuilder();
+    int n = 0;
+    long t0 = 0;
+    for (int game = 0; game < 5; game++) {
+      newGame(gm);
+      Check.side("Solitaire");
+      CheckRules.act("mode", "Enforced");
+      CheckRules.act("deploy");
+      logged("bot set", CheckRules.act("bot", "French,Allies"), "The bot plays both sides");
+      all.setLength(0);
+      n = 0;
+      t0 = System.currentTimeMillis();
+      while (n < 4000 && !"Over".equals(prop("Phase"))) {
+        all.append(CheckRules.act("botStep")).append('\n');
+        n++;
+      }
+      if (Integer.parseInt(prop("Turn")) >= 2) break;
+    }
+    final String log = all.toString();
+    java.nio.file.Files.write(java.nio.file.Paths.get("out", "bot-game.log"), log.getBytes("UTF-8"));
+    System.out.println("bot game: " + n + " steps in " + (System.currentTimeMillis() - t0) / 1000 + " s; turn " + prop("Turn")
+                       + "; " + prop("Result"));
+    int battles = 0, tactical = 0, passes = 0;
+    for (String l : log.split("\n")) {
+      if (l.contains("attacks in ")) battles++;
+      if (l.contains("plays a Tactical Action")) tactical++;
+      if (l.contains(", passes")) passes++;
+    }
+    System.out.println("bot game: " + tactical + " Tactical Actions, " + passes + " passes, " + battles + " attacks");
+    expect("bot game ends", prop("Phase"), "Over");
+    final List<?> refused = (List<?>) bot("REFUSED");
+    if (!refused.isEmpty()) System.out.println("refused: " + refused);
+    expect("no bot step refused by the rules", refused.size(), 0);
+    expect("no bot error", log.contains("something went wrong") || log.contains("it is paused"), false);
+    logged("the French bot attacks", log, "Bot (French): ");
+    logged("the French bot plays Tactical Actions", log, "plays a Tactical Action");
+    logged("the bots fight", log, "attacks in ");
+    logged("the Allied bot plays", log, "Bot (Allies): ");
+    logged("the bots reorganize", log, "reorganizes the");
+    expect("bot game reaches turn 2", Integer.parseInt(prop("Turn")) >= 2, true);
+
+    // more games for the statistics, when asked (W200_BOT_GAMES=n)
+    final int more = System.getenv("W200_BOT_GAMES") == null ? 0 : Integer.parseInt(System.getenv("W200_BOT_GAMES"));
+    final java.util.Map<String, Integer> results = new java.util.TreeMap<>();
+    for (int g = 0; g < more; g++) {
+      newGame(gm);
+      CheckRules.act("deploy");
+      CheckRules.act("bot", "French,Allies");
+      int k = 0;
+      final StringBuilder gl = new StringBuilder();
+      while (k < 4000 && !"Over".equals(prop("Phase"))) { gl.append(CheckRules.act("botStep")).append('\n'); k++; }
+      final String r = prop("Result").replaceAll("[^:]*: ", "").replaceAll("\\..*", "") + " (turn " + prop("Turn") + ")";
+      int at = 0; for (String l : gl.toString().split("\n")) if (l.contains("attacks in ")) at++;
+      System.out.println("bot game " + (g + 1) + ": " + prop("Result") + " turn " + prop("Turn") + ", " + at + " attacks, " + k + " steps");
+      results.merge((prop("Result").contains("for the French") ? "French win" : "Allied win") + " turn " + prop("Turn"), 1, Integer::sum);
+    }
+    if (more > 0) System.out.println("bot games: " + results + "; refused " + ((List<?>) bot("REFUSED")).size());
+
+    // ---- the player's French against the Allied bot: the British go over to the attack
+    newGame(gm);
+    Check.side("French");
+    CheckRules.act("deploy");
+    CheckRules.act("bot", "Allies");
+    expect("the Allied bot starts in defence", prop("BotAllies"), "Defend");
+    // the switch: 4 French units lost and the Prussians on the map
+    int lost = 0;
+    for (GamePiece p : Check.blocks()) {
+      if (lost < 4 && "French".equals(p.getProperty("Faction")) && Check.where(p).startsWith("Main Map: Area")
+          && !"TL".equals(p.getProperty("UnitType")) && !"SL".equals(p.getProperty("UnitType"))) {
+        key(p, KeyEvent.VK_E);
+        lost++;
+      }
+    }
+    CheckRules.put(Check.block("Blücher"), "Area 50 (Bois de Paris)", 0);
+    final StringBuilder l2 = new StringBuilder();
+    for (int i = 0; i < 400 && !prop("BotAllies").equals("Attack") && !"Over".equals(prop("Phase")); i++) {
+      l2.append(french()).append('\n');
+      l2.append(CheckRules.act("botStep")).append('\n');
+    }
+    logged("the British switch to the attack", l2.toString(), "the British go over to the attack");
+    // the bar while the Allied bot is due
+    for (int i = 0; i < 40 && !"Allies".equals(dueSide()) && !"Over".equals(prop("Phase")); i++) french();
+    if ("Allies".equals(dueSide())) {
+      logged("bar: the bot is playing", CheckRules.barPrompt(), "The Allies bot is playing");
+      expect("bar: the player can pause the bot", CheckRules.barLabels().contains("Pause the bot"), true);
+    }
+    expect("Allied bot in attack", prop("BotAllies"), "Attack");
+    final List<?> refused2 = (List<?>) bot("REFUSED");
+    if (!refused2.isEmpty()) System.out.println("refused: " + refused2);
+    expect("no Allied bot step refused (playing for the Allies from the French player's Vassal)", refused2.size(), 0);
+    CheckRules.act("bot", "");
+    Check.side("Solitaire");
+  }
+
+  static String dueSide() throws Exception {
+    final java.lang.reflect.Method m = CheckRules.engine.getClass().getClassLoader().loadClass("waterloo200.Bot").getDeclaredMethod("due");
+    m.setAccessible(true);
+    return (String) m.invoke(null);
+  }
+
+  /** The player's French: pass every Impulse, never reorganize, end the turn when due. */
+  static String french() throws Exception {
+    final String phase = prop("Phase");
+    final String imp = prop("Impulse");
+    if ("Over".equals(phase)) return "";
+    if ("Reorganization".equals(phase)) {
+      if (!prop("Reorganized").contains("French")) return CheckRules.act("skipReorg", "French");
+      return "";
+    }
+    if (imp.isEmpty() || "None".equals(imp)) {
+      final String last = prop("ImpulseSide");
+      final String next = last.isEmpty() ? prop("Initiative") : ("French".equals(last) ? "Allies" : "French");
+      if ("French".equals(next)) return CheckRules.act("impulse", "Pass") + CheckRules.act("endImpulse");
+    }
+    return "";
+  }
+}
