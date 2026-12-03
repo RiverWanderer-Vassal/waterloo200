@@ -1,3 +1,15 @@
+v0.22.0
+- Game logs: the .vlog of each game now holds every action. Until now, from the log's second save on, each earlier
+  action kept only its first part, so deployment, reveals, activations and battle losses were missing and the log
+  replayed a different game (the chat file beside it was complete).
+- Stacking (1.3): units may overstack during movement, but not at its end. The prompt bar now says when an Area is
+  over its limit while you move, and the first Battle is refused until it is put right. The End of the Impulse no
+  longer stops on stacking once a Battle has been fought, as nothing could then be moved to clear it.
+- Rules enforced: a block can no longer lose or regain a step or be eliminated by hand (3.5, 3.6); that is done by
+  Battles, Deactivation and Reorganization. Free play still allows it, to correct the board.
+- A block eliminated by hand is logged with the Area it left ("eliminated in Area 44 (Papelotte)"), not "(Tracks)".
+- A check made by a Battle (a second Battle in one Area, more Battles than allowed) could be lost during the Battle's
+  own steps, so the enforced mode let it through; it is now refused.
 v0.21.0
 - Help > How to use this module opens in your Vassal language (Danish, Dutch, French, German, Italian, Japanese,
   Korean, Polish, Spanish, Chinese). Each translation links to the English page, the original, and the English page

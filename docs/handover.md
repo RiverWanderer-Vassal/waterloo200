@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.21.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.22.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -347,6 +347,30 @@ Status on 3 December 2026:
   itself with folder entries (Vassal 3.8.0 does not create the folders; core's `V.help_zips` writes no folder entries:
   worth fixing in core) and says which translations have fewer or more sections than the English. When the English
   page changes, update the translations. Still English: rule checks' reasons, vmcore texts, the shared chat log.
+
+- 2026-12-03: Mark's first game log checked (v0.21.0, "W200-MarkBVsMarkB-26120301", turn 1, his French vs the
+  Allied bot; his comments: "Need more walkthrough game help - like how leaders are activate" and "The 'not allowed'
+  stop at turn end seems impossible to clear"). Found and fixed (v0.22.0):
+  **The .vlog lost most of the game.** VASSAL's `BasicLogger.LogCommand` constructor strips the subcommands of the
+  command it wraps (`stripSubCommands`); VASSAL writes a log once, but `vmcore.LogSaver` writes after every step, so
+  from the second write every earlier action kept only its first part (deployment, reveals, activations, battle
+  losses gone; the log replayed a different game). `LogSaver.keepParts` notes each command's `seq` list (reflection)
+  before the log is made and puts them back after, in `write` and `writeNow`. cc-ue-core's LogSaver has the same code
+  (told the coordinator). Check: `CheckVmcore`, a two-part action kept after two writes.
+  **The stop at the end of the Impulse** was right on the rules (Areas 54 and 58 held 5 French units each, Leaders and
+  Artillery count as units, 3.0; Papelotte and La Haie Sainte 3 each, limit 2) but came after the Battles, when
+  nothing may move. 6.2.2: "Units can overstack during movement, but not at the end." Now: the bar lists the Areas
+  over the limit while moving (`Engine.overLimit`, keys `guide.overArea`/`guide.overstack`); the first Battle of an
+  Impulse is the end of movement and checks stacking (`Engine.overstacked`, refused when enforced); `endImpulse`
+  checks stacking only if no Battle was fought. Mark had eliminated Nogues, Domon and Huber by hand to get past it:
+  with the rules enforced, `Rules.blockKey` now refuses a step lost/regained or an elimination by hand once deployed
+  (3.5, 3.6; free play allows it). The elimination report names the Area left (`$OldZone$`), not "(Tracks)".
+  Found on the way: `Rules.keyEvent` cleared `Engine.FIRED` when the rules code itself pressed a key on a block
+  mid-action (a battle: shift-ctrl-F12 on a block), so the battle's own checks never refused it; it now puts the
+  outer checks back. Checked and right: every Battle's OF, DF, FR, losses and hit allocation (6.2.3.1.4 to .8), the
+  limit of 4 Tactical Leaders (6.2.1), engagements per leader. Not changed: Milhaud revealed, concealed and revealed
+  again logs "is activated" twice (counted once). The "stacking counts cubes or dead blocks" report: not seen; the
+  checks counted only blocks in Areas.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

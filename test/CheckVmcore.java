@@ -65,6 +65,16 @@ public class CheckVmcore extends VassalTest {
     try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f)) {
       expect("vmcore logs: a Vassal saved game inside", z.getEntry("savedGame") != null, true);
     }
+    // an action of several parts keeps them all, however often the log is written (Mark's game of 3 Dec 2026: from
+    // the second write on, VASSAL's LogCommand had stripped every earlier action down to its first part)
+    gm.sendAndLog(new VASSAL.build.module.Chatter.DisplayText(gm.getChatter(), "- part one")
+        .append(new VASSAL.build.module.Chatter.DisplayText(gm.getChatter(), "- part two")));
+    gl.getMethod("writeNow").invoke(logs);
+    gm.sendAndLog(new VASSAL.build.module.Chatter.DisplayText(gm.getChatter(), "- a later line"));
+    gl.getMethod("writeNow").invoke(logs);
+    final String saved = savedGame(f);
+    expect("vmcore logs: every part of an action kept after two writes",
+           saved.contains("part one") && saved.contains("part two") && saved.contains("a later line"), true);
     final File chat = (File) gl.getMethod("chatFile", File.class).invoke(null, f);
     expect("vmcore logs: the chat saved beside the log", chat.isFile(), true);
     if (chat.isFile()) {
@@ -76,6 +86,15 @@ public class CheckVmcore extends VassalTest {
     call(logs, "end");
     expect("vmcore logs: let go when the game closes", gl.getMethod("current").invoke(logs) == null, true);
     return f;
+  }
+
+  /** The text of a log's saved game (VASSAL compresses it with xz inside the zip, as LogSaver does). */
+  static String savedGame(File f) throws Exception {
+    try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f)) {
+      try (java.io.InputStream in = new org.tukaani.xz.XZInputStream(z.getInputStream(z.getEntry("savedGame")))) {
+        return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+      }
+    }
   }
 
   /**
