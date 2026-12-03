@@ -25,7 +25,8 @@ public final class View {
   public static final String TAB = "Waterloo 200";
   public static final String PVIEW = "W200_View", PELEV = "W200_Elevation", PINFO = "W200_AreaInfo", PHINTS = "W200_Hints",
                              PCOACH = "W200_Coach", PSIDE = "W200_SeenFrom",
-                             PPOINTLOG = "W200_PointerInLogs";
+                             PPOINTLOG = "W200_PointerInLogs", PSOUND = "W200_Sounds", PCB = "W200_ColourBlind",
+                             PINTRO = "W200_IntroSeen";
   public static final String[] VIEWS = {"Flat", "Standing, perspective", "Standing, isometric"};
   /** Which side of the table the board is seen from (Mark, v0.5.1: "Can I have Allies view if I am playing allies?"). */
   /** Pointer flashes kept in a log, when stepping through it (cc-ue-core standards.md, "The pointer"). */
@@ -42,6 +43,9 @@ public final class View {
                                     Tilt.DEFAULT_ELEVATION));
     add(prefs, new BooleanConfigurer(PINFO, "Show Area information on mouse-over", Boolean.TRUE));
     add(prefs, new BooleanConfigurer(PHINTS, "After each Waterloo 200 menu action, say what comes next", Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PSOUND, "Wooden-piece sounds when a block is picked up, set down or removed", Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PCB, "Colour-blind friendly colours (British orange and striped; lit places yellow)", Boolean.FALSE));
+    add(prefs, new BooleanConfigurer(PINTRO, "Welcome window already seen (untick to see it again at the next start)", Boolean.FALSE));
     add(prefs, new BooleanConfigurer(PCOACH, "Beginner help in the bar: what each step means, what to do and why", Boolean.TRUE));
     if (prefs.getValue(PVIEW) == null || "".equals(prefs.getValue(PVIEW))) prefs.setValue(PVIEW, VIEWS[0]);
     if (prefs.getValue(PPOINTLOG) == null || "".equals(prefs.getValue(PPOINTLOG))) prefs.setValue(PPOINTLOG, POINTLOGS[0]);
@@ -115,6 +119,17 @@ public final class View {
   }
 
   public static boolean areaInfo() { return !Boolean.FALSE.equals(pref(PINFO)); }
+
+  /** The colour-blind friendly colours (Mark, 3 Dec 2026: "colour blindness support options under an acessibliity menu"). */
+  public static boolean colourBlind() { return Boolean.TRUE.equals(pref(PCB)); }
+
+  /** The British colour: scarlet (Mark, 3 Dec 2026: "a more scarlet red would be nice"); orange for colour blindness. */
+  public static final Color SCARLET = new Color(212, 33, 26), CB_BRITISH = new Color(232, 128, 16);
+  public static Color british() { return colourBlind() ? CB_BRITISH : SCARLET; }
+
+  /** The lit places' fill and edge (Moves): green; yellow with a dark keyline for colour blindness. */
+  static Color litFill() { return colourBlind() ? new Color(250, 235, 60, 80) : new Color(120, 220, 120, 70); }
+  static Color litEdge() { return colourBlind() ? new Color(250, 225, 40, 240) : new Color(30, 140, 50, 230); }
 
   /** A dark outline along a piece's edges. */
   static void drawOutline(Graphics2D g, Shape[] shapes, double zoom) {

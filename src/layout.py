@@ -110,7 +110,7 @@ DISC_FACES = ('France-026.png', 'British-034.png')   # the Initiative Disc: Fren
 TURN_MARKER = 'turn_cube.png'          # a yellow cube on the Turn Track (Mark, 3 Dec 2026)
 TURN_CUBE = 42
 CUBES = {'French': 'cube_french.png', 'British': 'cube_british.png', 'Prussian': 'cube_prussian.png'}
-SIDE_COLOURS = {'French': (38, 70, 160), 'British': (190, 30, 30), 'Prussian': (30, 30, 30)}
+SIDE_COLOURS = {'French': (38, 70, 160), 'British': (212, 33, 26), 'Prussian': (30, 30, 30)}
 
 ICONS = {'icon_turn.png': 'turn', 'icon_notes.png': 'notes', 'icon_rules.png': 'rules', 'icon_aid.png': 'aid'}
 AIDS = ['aid-1.jpg', 'aid-2.jpg']            # the publisher's player aid pages (art-private)

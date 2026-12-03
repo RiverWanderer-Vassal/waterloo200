@@ -69,7 +69,7 @@ final class Solid {
 
   /** The wood colour of each faction's blocks (Game Components: blue, red and black blocks). */
   static Color wood(String faction) {
-    return "French".equals(faction) ? new Color(40, 75, 170) : ("British".equals(faction) ? new Color(175, 30, 30)
+    return "French".equals(faction) ? new Color(40, 75, 170) : ("British".equals(faction) ? View.british()
                                                                                               : new Color(45, 45, 45));
   }
 }

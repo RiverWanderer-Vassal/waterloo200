@@ -1,3 +1,23 @@
+v0.11.0
+- Moving a block: click it and the Areas it may reach now are lit. Click one to move it there, or drag it. While you
+  drag, a no-entry sign follows the pointer over a place it may not go. Signs on a lit Area: Stop (it engages and must
+  stop there), No Battle (from there it could take part in no Battle this Impulse), and No Activation (Artillery with
+  no MP left to reveal, or a Leader where enemy units are). Setting up works the same way from your hand: the lit
+  places are the free icons of the block's colour and type.
+- Setting up by hand is now checked (rule 4.0), and so are Reinforcements placed from your hand (rule 5.0); before,
+  those placements were not checked at all.
+- With rules enforced, the Initiative Disc, the Turn cube and the control cubes are moved by the game; in free play
+  you can drag them like everything else.
+- The Area panel opens only over an Area's numbered badge or its control cube, after half a second, and not while
+  you are moving a block. Hold Shift to see any Area's panel. Cubes are magnified on mouse-over like blocks.
+- The commander's portrait at the end of the board's left edge is greyed for the side without the Initiative Disc.
+- Buttons down the map's right edge: zoom in, zoom out, the whole board, save a picture, comment on the game (a
+  #comment line in the log), and the welcome window.
+- A welcome window for new players: what the game is, how to start, and how the module plays it. It opens the first
+  time you start a game, and from the Waterloo 200 menu and the map's "?" button.
+- British blocks and cubes are a brighter scarlet. Waterloo 200 menu, Accessibility: colour-blind friendly colours
+  (British orange and striped, lit places yellow) and the wooden-piece sounds on or off.
+- Wooden-piece sounds when you pick up a block, set it down and when one is removed.
 v0.10.0
 - Your hand: the blocks your side has still to place (your army before deployment, and the Reinforcements you draw)
   lie face up in a band along the bottom of the map window, Corps by Corps. Drag one onto the board to place it.

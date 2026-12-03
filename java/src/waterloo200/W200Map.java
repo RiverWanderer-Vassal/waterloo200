@@ -47,6 +47,68 @@ public class W200Map extends Map {
     // copying them left a row of cut-off copies (Mark, v0.3.0): the whole view is redrawn at each scroll instead
     scroll.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
     addDrawComponent(hand);
+    addDrawComponent(moves.under);
+    addDrawComponent(moves.over);
+    addDrawComponent(buttons);
+  }
+
+  /** The map's buttons down its right edge (zoom, whole board, picture, comment, welcome). */
+  final Buttons buttons = new Buttons(this);
+
+  @Override
+  public void mouseMoved(java.awt.event.MouseEvent e) {
+    buttons.hover(e.getPoint());
+    super.mouseMoved(e);
+  }
+
+  @Override
+  public void mouseExited(java.awt.event.MouseEvent e) {
+    buttons.hover(null);
+    super.mouseExited(e);
+  }
+
+  /** The last press was on one of the map's buttons (its release is theirs too). */
+  private boolean buttonPress;
+
+  /** Where a picked block may go: the lit Areas, their signs, a click to move (Mark, 3 Dec 2026). */
+  final Moves moves = new Moves(this);
+
+  @Override
+  public void mousePressed(java.awt.event.MouseEvent e) {
+    if (e.getButton() == java.awt.event.MouseEvent.BUTTON1 && buttons.press(e.getPoint())) { e.consume(); buttonPress = true; return; }
+    if (moves.press(e)) { e.consume(); return; }
+    final Game.Block before = moves.picked();
+    super.mousePressed(e);
+    final Game.Block now = moves.picked();
+    if (now != null && !now.equals(before)) Sounds.play(Sounds.PICK);   // a block picked up
+    else if (now != null && e.getButton() == java.awt.event.MouseEvent.BUTTON1 && findPiece(componentToMap(e.getPoint()),
+             VASSAL.counters.PieceFinder.MOVABLE) != null) Sounds.play(Sounds.PICK);
+  }
+
+  @Override
+  public void mouseReleased(java.awt.event.MouseEvent e) {
+    moves.dragEnd();
+    if (buttonPress) { buttonPress = false; e.consume(); return; }
+    if (moves.release(e)) { e.consume(); return; }
+    super.mouseReleased(e);
+  }
+
+  @Override
+  public void dragOver(java.awt.dnd.DropTargetDragEvent e) {
+    if (!isNotPieceDrag(e.getTransferable())) moves.dragOver(e.getLocation());
+    super.dragOver(e);
+  }
+
+  @Override
+  public void dragExit(java.awt.dnd.DropTargetEvent e) {
+    moves.dragEnd();
+    super.dragExit(e);
+  }
+
+  @Override
+  public void drop(java.awt.dnd.DropTargetDropEvent e) {
+    moves.dragEnd();
+    super.drop(e);
   }
 
   /** The hand band along the bottom of the window: the blocks this screen's side has still to place. */
@@ -137,11 +199,15 @@ public class W200Map extends Map {
     e.consume();
     final double rot = e.getPreciseWheelRotation();
     if (rot == 0) return;
+    zoomTo(getZoom() * Math.pow(1.12, -rot), e.getPoint());
+  }
+
+  /** Zooms to z (kept in range), the board point under the window point mouse staying under it. */
+  void zoomTo(double target, Point mouse) {
     final java.util.List<VASSAL.build.module.map.Zoomer> zs = getComponentsOf(VASSAL.build.module.map.Zoomer.class);
     if (zs.isEmpty()) return;
-    final double z0 = getZoom(), z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z0 * Math.pow(1.12, -rot)));
+    final double z0 = getZoom(), z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, target));
     if (Math.abs(z - z0) < 1e-6) return;
-    final Point mouse = e.getPoint();
     final Point at = boardPoint(mouse);
     final Point onScreen = SwingUtilities.convertPoint(theMap, mouse, scroll.getViewport());
     zs.get(0).setZoomFactor(z);
@@ -152,6 +218,22 @@ public class W200Map extends Map {
     final int maxX = Math.max(0, theMap.getWidth() - vp.getExtentSize().width);
     final int maxY = Math.max(0, theMap.getHeight() - vp.getExtentSize().height);
     vp.setViewPosition(new Point(Math.max(0, Math.min(maxX, now.x - onScreen.x)), Math.max(0, Math.min(maxY, now.y - onScreen.y))));
+  }
+
+  /** The map's buttons (Buttons): zoom in or out about the middle of the window, or the whole board in the window. */
+  void zoomStep(int dir) {
+    final Rectangle r = theMap.getVisibleRect();
+    zoomTo(getZoom() * (dir > 0 ? 1.25 : 0.8), new Point(r.x + r.width / 2, r.y + r.height / 2));
+  }
+
+  void zoomFit() {
+    final javax.swing.JViewport vp = scroll.getViewport();
+    final Dimension ext = vp.getExtentSize();
+    final double z0 = getZoom();
+    final double w = theMap.getWidth() / z0, h = theMap.getHeight() / z0;
+    if (w <= 0 || h <= 0) return;
+    final Rectangle r = theMap.getVisibleRect();
+    zoomTo(Math.min(ext.width / w, ext.height / h), new Point(r.x + r.width / 2, r.y + r.height / 2));
   }
 
   /** Only this map's wheel handling: Vassal's Zoomer adds its own, which would zoom in steps and scroll as well. */

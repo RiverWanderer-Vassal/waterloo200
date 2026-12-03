@@ -25,13 +25,18 @@ import java.util.List;
  * every Area that has changed hands; a ring round the circle of each contested Area; and, while the mouse is over
  * an Area, a panel in the corner of the view with everything about that Area (terrain, MP, Terrain Bonus,
  * stacking, specials, control, units, icons, neighbours). The panel can be turned off in Preferences.
+ *
+ * <p>The panel opens only over an Area's badge (its numbered circle) or its control cube, or anywhere with Shift held,
+ * after half a second; never while a block is dragged or picked with its places lit (Mark, 3 Dec 2026: "reduce
+ * mouseover so that it is activiated only on blocks (including cubes) and terrain badges", and the refinements he
+ * agreed: a short delay, quiet while acting, Shift for everything).
  */
 public class Overlay extends AbstractConfigurable implements Drawable {
   private Map map;
   private Data.Area hover;
   private Point mouse = new Point();
 
-  static final Color FRENCH = new Color(38, 70, 160), BRITISH = new Color(190, 30, 30), PRUSSIAN = new Color(30, 30, 30);
+  static final Color FRENCH = new Color(38, 70, 160), BRITISH = View.SCARLET, PRUSSIAN = new Color(30, 30, 30);
 
   @Override public String[] getAttributeNames() { return new String[0]; }
   @Override public String[] getAttributeDescriptions() { return new String[0]; }
@@ -51,15 +56,65 @@ public class Overlay extends AbstractConfigurable implements Drawable {
       @Override public void draw(Graphics g, Map m) { if (standing(m)) marks(g, m); }
     });
     map.getView().addMouseMotionListener(new MouseMotionAdapter() {
-      @Override public void mouseMoved(MouseEvent e) { hover(map.componentToMap(e.getPoint())); }
-      @Override public void mouseDragged(MouseEvent e) { hover(map.componentToMap(e.getPoint())); }
+      @Override public void mouseMoved(MouseEvent e) { hover(e.getPoint(), e.isShiftDown()); }
+      @Override public void mouseDragged(MouseEvent e) { quiet(); }
+    });
+    map.getView().addMouseListener(new java.awt.event.MouseAdapter() {
+      @Override public void mousePressed(MouseEvent e) { quiet(); }
+      @Override public void mouseExited(MouseEvent e) { quiet(); }
+    });
+    map.getView().addKeyListener(new java.awt.event.KeyAdapter() {
+      @Override public void keyPressed(java.awt.event.KeyEvent e) { if (e.getKeyCode() == java.awt.event.KeyEvent.VK_SHIFT) hover(last, true); }
+      @Override public void keyReleased(java.awt.event.KeyEvent e) { if (e.getKeyCode() == java.awt.event.KeyEvent.VK_SHIFT) hover(last, false); }
     });
   }
 
-  private void hover(Point p) {
+  /** The Area whose panel is waiting for the delay, and the last window point of the mouse. */
+  private Data.Area pending;
+  private Point last = new Point();
+  /** How long the mouse rests before the panel opens. */
+  static final int DELAY_MS = 500;
+  private final javax.swing.Timer timer = new javax.swing.Timer(DELAY_MS, e -> show());
+  { timer.setRepeats(false); }
+
+  private void hover(Point c, boolean shift) {
+    if (c == null) return;
+    last = c;
+    final Point p = map instanceof W200Map ? ((W200Map) map).boardPoint(c) : map.componentToMap(c);
     mouse = p;
-    final Data.Area a = Data.AREAS.isEmpty() ? null : Game.areaAt(p);
-    if (a != hover) { hover = a; map.repaint(); }
+    final Data.Area a = Data.AREAS.isEmpty() || busy() ? null : (shift ? Game.areaAt(p) : badgeAt(p));
+    if (a == hover && a == pending) return;
+    pending = a;
+    if (hover != null && a != hover) { hover = null; map.repaint(); }
+    if (a == null) timer.stop(); else timer.restart();
+  }
+
+  private void show() {
+    if (busy()) { pending = null; return; }
+    if (pending != hover) { hover = pending; map.repaint(); }
+  }
+
+  private void quiet() {
+    pending = null;
+    timer.stop();
+    if (hover != null) { hover = null; map.repaint(); }
+  }
+
+  /** A block is being dragged, or picked with its places lit: no panel over them. */
+  private boolean busy() {
+    return map instanceof W200Map && ((W200Map) map).moves.picked() != null;
+  }
+
+  /** The Area whose badge (its numbered circle) or control cube is at this map point, or null. */
+  static Data.Area badgeAt(Point p) {
+    final java.util.Map<String, Character> st = Game.stored();
+    for (Data.Area a : Data.AREAS.values()) {
+      final long dx = p.x - a.x, dy = p.y - a.y;
+      if (dx * dx + dy * dy <= 52L * 52L) return a;
+      final char now = st.getOrDefault(a.id, a.start);
+      if (now != a.start && new Rectangle(a.x + 26, a.y - 68, 42, 42).contains(p)) return a;
+    }
+    return null;
   }
 
   @Override
@@ -87,6 +142,7 @@ public class Overlay extends AbstractConfigurable implements Drawable {
     final Graphics2D g2 = (Graphics2D) g;
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     final double os = g2.getDeviceConfiguration().getDefaultTransform().getScaleX();
+    initiative(g2, m, os);
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     final java.util.Map<String, Character> st = Game.stored();
     for (Data.Area a : Data.AREAS.values()) {
@@ -105,7 +161,7 @@ public class Overlay extends AbstractConfigurable implements Drawable {
       final char now = st.getOrDefault(a.id, a.start);
       if (now == a.start) continue;
       final int x = c.x + (int) Math.round(30 * z), y = c.y - (int) Math.round(64 * z);
-      final Color cc = now == 'F' ? FRENCH : (now == 'B' ? BRITISH : PRUSSIAN);
+      final Color cc = now == 'F' ? FRENCH : (now == 'B' ? View.british() : PRUSSIAN);
       if (standing(m)) {
         // the standing views: a solid cube, seen as the blocks are (Solid)
         Solid.cube(g2, x, y, size, cc);
@@ -117,6 +173,23 @@ public class Overlay extends AbstractConfigurable implements Drawable {
       g2.setStroke(new BasicStroke((float) Math.max(1, 2 * z)));
       g2.drawRoundRect(x, y, size, size, size / 4, size / 4);
     }
+  }
+
+  /** The commanders' portraits printed at the two ends of the board's left edge: Wellington (north), Napoleon (south). */
+  static final int[] PORTRAIT_ALLIES = {123, 103, 50}, PORTRAIT_FRENCH = {125, 3449, 54};
+
+  /**
+   * The side without the Initiative Disc has its commander's portrait greyed (Mark, 3 Dec 2026: "it is hard to see who
+   * has got initiative, so how about grey out the board icon that doesn't have the counter"). A grey veil drawn over
+   * the board; the board's art is unchanged.
+   */
+  static void initiative(Graphics2D g, Map m, double os) {
+    final String holder = Game.prop("Initiative");
+    if (!"French".equals(holder) && !"Allies".equals(holder)) return;
+    final int[] c = "French".equals(holder) ? PORTRAIT_ALLIES : PORTRAIT_FRENCH;
+    final Rectangle r = m.mapToDrawing(new Rectangle(c[0] - c[2], c[1] - c[2], 2 * c[2], 2 * c[2]), os);
+    g.setColor(new Color(70, 70, 70, 190));
+    g.fillOval(r.x, r.y, r.width, r.height);
   }
 
   static final String[] HQ_OF = {"100", "Napoleon", "3", "Wellington", "50", "Blücher"};
@@ -206,7 +279,8 @@ public class Overlay extends AbstractConfigurable implements Drawable {
     int h = 2 * pad;
     for (Font f : fonts) h += g.getFontMetrics(f).getHeight();
     final boolean left = m.mapToDrawing(mouse, os).x > vis.x + vis.width / 2;
-    final int x = left ? vis.x + pad : vis.x + vis.width - width - pad, y = vis.y + pad;    // the map shows below the bar
+    // clear of the map's buttons down the right edge (Buttons)
+    final int x = left ? vis.x + pad : vis.x + vis.width - width - pad - (int) Math.round(Buttons.width() * os), y = vis.y + pad;    // the map shows below the bar
     g.setColor(new Color(250, 246, 232, 235));
     g.fillRoundRect(x, y, width, h, pad, pad);
     g.setColor(new Color(90, 75, 50));
