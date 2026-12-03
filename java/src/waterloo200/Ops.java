@@ -193,7 +193,7 @@ public final class Ops {
     return 0;
   }
 
-  /** Reinforcements wait in the faction's box on the Pools board until placed (5.0). */
+  /** Reinforcements wait in the faction's "not yet deployed" box beside the board until placed (5.0). */
   public static Command toArrivals(Game.Block b) {
     final Map m = Game.pools();
     final String box = "French".equals(b.u.faction) ? "French Army, not yet deployed" : "British Army, not yet deployed";

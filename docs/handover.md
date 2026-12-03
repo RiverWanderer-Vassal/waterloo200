@@ -144,14 +144,26 @@ Status on 3 December 2026:
   prompt and the map (below it since v0.5.1) moved with it. `Bar.layout` keeps the tallest height for the width and
   help setting; `W200Map.topInset` scrolls by the change so the board stays put. Check: "the map stays put".
 
+- 2026-12-03: Mark: "initiative disc is an on board thing (space at each end on the track) ... the pieces and draw bag
+  for reinforcements on the main screen to the side of the table and stacks of prussians on or near their turn
+  track entry places ? no separate window" (v0.8.0). The board picture is now `table.png` (art.py `table`): Map.jpg's
+  pixels pasted unchanged into a lossless PNG with the table drawn to its right (about 22 MB; Map.jpg itself is not
+  in the module). layout.py: `SIDE_BOXES` (absolute map units, x from `BOARD_W`), `PRUSSIAN_CORPS_TURN` and
+  `PRUSSIAN_WAIT_X`, `DISC_AT`. The "Pools and Losses" map is gone; the Reserve Pool decks are on the main map;
+  `Game.pools()` returns the main map. `Game.Block.onMap()` now means on the board: not `Game.offBoard` (x >=
+  `Game.BOARD_W`, or the Prussians' waiting rectangle by the Turn Track). `Engine.discTo` moves the disc in
+  `passDisc` (regions "Initiative Disc, French end" / "Allies end" in the Tracks zone). `W200Map` draws a Deck as
+  one piece lying on the table. Old saved games do not load. Checks: `Check` (Pirch, Zieten, one map),
+  `CheckRules.disc`.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
   type, Corps, MP, language, strength and hit colour per edge, top-right-bottom-left). The build writes them into
   the module as `w200/areas.txt` and `w200/units.csv` for the rules code, with two block spots per Area.
 - **Maps:** Main Map (the mapboard; one Zone per Area named "Area 52 (Château de Goumont)"; a Tracks zone with
-  the Morale and Turn boxes) and "Pools and Losses" (the three Reserve Pools as decks, the not-yet-deployed boxes,
-  Prussian Eliminated, the Initiative Disc). Map quirks: no Areas 98 and 99, Area 117 exists, "104" printed twice
+  the Morale and Turn boxes); since v0.8.0 the Reserve Pools, the not-yet-deployed boxes, Prussian Eliminated and
+  reminders are on the table beside the board on the same map (formerly a second map, "Pools and Losses"). Map quirks: no Areas 98 and 99, Area 117 exists, "104" printed twice
   (the Bois de Chantelet is `104B`).
 - **Blocks:** traits outermost first: the rules trait (custom), Report Actions (reduce, restore, reveal, eliminate,
   to pool), Calculated Properties (LogName, Shown, Strength), Restricted (owning sides), Trigger (Ctrl+V to the

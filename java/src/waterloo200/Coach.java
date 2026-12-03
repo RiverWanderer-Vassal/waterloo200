@@ -183,8 +183,8 @@ final class Coach {
 
   private static String reinforcements(String side) {
     return para("a Strategic Action calling Reinforcements (6.1 B, 5.0): units drawn at random from your Reserve Pool, as "
-                + "many as your Strategic Value, now wait in the \"not yet deployed\" box on the Pools board.",
-                "open the Pools window and drag each waiting block onto the map, onto an icon of its type and Corps "
+                + "many as your Strategic Value, now wait in the \"not yet deployed\" box on the table beside the board.",
+                "drag each waiting block from that box onto the board, onto an icon of its type and Corps "
                 + "colour in an Area you control (one unit per icon, without going over the Area's stacking limit). No "
                 + "battle is allowed. Then " + press("End the Impulse") + ": blocks not placed go back to the Reserve "
                 + "Pool, and the Initiative Disc goes to the enemy.",
@@ -218,7 +218,7 @@ final class Coach {
                 + "and free of enemy units. He then restores reduced Tactical Leaders, one step for each point of his "
                 + "Strategic Value (only leaders with a Line of Communication), and the same number of Reinforcements "
                 + "is drawn from the Reserve Pool. You may also choose not to reorganize.",
-                (todo.isEmpty() ? "" : String.join(". ", todo) + ". ") + "Reinforcements drawn wait on the Pools board: "
+                (todo.isEmpty() ? "" : String.join(". ", todo) + ". ") + "Reinforcements drawn wait in their \"not yet deployed\" box on the table beside the board: "
                 + "drag each onto an icon of its type and Corps colour in an Area you control. When both sides are done, "
                 + press("End the Turn") + ".",
                 "this is how tired leaders recover and losses are replaced; the Strategic Leader is reduced one step "

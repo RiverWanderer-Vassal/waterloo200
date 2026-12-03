@@ -89,13 +89,20 @@ def cube(path, rgb, s=None):
     im.save(path)
 
 
-def pools_board(path):
-    im = Image.new('RGB', (L.SIDE_W, L.SIDE_H), (222, 212, 184))
+def table(out):
+    """The board and the table beside it as one picture (Mark, 3 Dec 2026: "no separate window"): the board's pixels
+    copied unchanged into a lossless PNG, the table to its right with the Reserve Pools, the armies not yet deployed,
+    the Prussian losses and the reminders. The board image itself is then not needed in the module."""
+    board = os.path.join(out, L.BOARD_IMAGE)
+    with Image.open(board) as b:
+        im = Image.new('RGB', (L.TABLE_W, L.TABLE_H), L.TABLE_RGB)
+        im.paste(b.convert('RGB'), (0, 0))
     d = ImageDraw.Draw(im)
     for key, (title, (x0, y0, x1, y1)) in L.SIDE_BOXES.items():
-        d.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=(242, 236, 216), outline=(95, 80, 55), width=3)
-        centred(d, (x0 + 8, y0 + 4, x1 - 8, y0 + 42), title, 22, (60, 45, 30))
-    im.save(path)
+        d.rounded_rectangle([x0, y0, x1, y1], radius=14, fill=(222, 212, 184), outline=(240, 228, 196), width=4)
+        centred(d, (x0 + 8, y0 + 4, x1 - 8, y0 + 46), title, 26, (60, 45, 30))
+    im.save(os.path.join(out, L.TABLE_IMAGE), compress_level=6)
+    os.remove(board)
 
 
 def icon(path, kind):
@@ -207,7 +214,7 @@ def main(out, assets, art_dir=None):
     masked_overlay(os.path.join(out, L.MASKED))
     for side, img in L.CUBES.items():
         cube(os.path.join(out, img), L.SIDE_COLOURS[side])
-    pools_board(os.path.join(out, L.SIDE_BOARD))
+    table(out)
     for name, kind in L.ICONS.items():
         icon(os.path.join(out, name), kind)
     if missing:
