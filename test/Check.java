@@ -18,6 +18,8 @@ public class Check extends VassalTest {
   public static void main(String[] a) {
     System.setProperty("VASSAL.discord", "false");  // a test run never changes the Discord status of whoever runs it
     System.setProperty("w200.test", "true");       // no welcome window, no sounds
+    // the games' logs go under out/, never into the player's Documents (core rule: tests never write the player's files)
+    System.setProperty("vmcore.logs", new java.io.File("out/logs").getAbsolutePath());
     VassalTest.main(a, Check::run);
   }
 
@@ -203,7 +205,8 @@ public class Check extends VassalTest {
     final boolean custom = gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
       .anyMatch(c -> c.getClass().getName().endsWith(".Engine"));
     expect("custom code loaded from the module", custom, !"false".equals(System.getProperty("expect.custom")));
-    if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); CheckDiscord.run(gm); CheckRuleBooks.run(gm); }
+    if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); CheckDiscord.run(gm); CheckRuleBooks.run(gm);
+      CheckVmcore.run(gm, CheckRules.engine.getClass().getClassLoader()); }
     CheckI18n.run(gm);
   }
 }

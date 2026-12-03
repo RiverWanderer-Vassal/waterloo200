@@ -61,6 +61,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     DiscordStatus.start();
     RuleBooks.install();
     About.install();
+    // every game logged, its chat indexed and saved beside it (C&C UE standard; Mark, 3 Dec 2026)
+    vmcore.GameLogs.install(new vmcore.GameLogs.Setup("Waterloo 200", "W200", View.TAB, Engine::position, Engine::players));
     GameModule.getGameModule().getGameState().addGameComponent(this);
     button = new JButton("Waterloo 200");
     button.setToolTipText("Waterloo 200 rules: Impulses, battles, reorganization, reports");
@@ -85,6 +87,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     Bar.show(gameStarting);
     Bot.install();
     if (gameStarting) Intro.atStart();
+    // the chat below the map, beside it, in its own window or down to its typing line (C&C UE standard; Mark, 3 Dec
+    // 2026): once Vassal has docked its map in the main window, and again after it lays the map out for a game
+    javax.swing.SwingUtilities.invokeLater(() -> vmcore.ChatDock.install("W200", View.TAB));
     if (gameStarting) {
       for (String p : new String[] {"Control"}) {
         final MutableProperty mp = GameModule.getGameModule().getMutableProperty(p);
@@ -94,6 +99,36 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   }
 
   @Override public Command getRestoreCommand() { return null; }
+
+  /** The phases in order, for the chat index. */
+  static final java.util.List<String> PHASES = java.util.Arrays.asList("Setup", "Impulse", "Combat", "Reorganization", "Over");
+
+  /**
+   * The game's position for the chat index (cc-ue-core ChatLog: t&lt;a&gt;.&lt;b&gt;.&lt;c&gt;): t&lt;Turn&gt;.&lt;phase: 0
+   * Setup, 1 Impulse, 2 Combat, 3 Reorganization, 4 Over&gt;.&lt;step of the game's log&gt;; null with no game.
+   */
+  static String position() {
+    if (!GameModule.getGameModule().getGameState().isGameStarted()) return null;
+    final String t = Game.prop("Turn");
+    final int ph = PHASES.indexOf(Game.prop("Phase"));
+    final vmcore.GameLogs g = vmcore.GameLogs.get();
+    return "t" + (t.matches("\\d+") ? t : "0") + "." + Math.max(0, ph) + "." + (g == null ? 0 : g.steps());
+  }
+
+  /** The two players for a log's name: the French player, then the Allied (one name twice when one plays both). */
+  static String[] players() {
+    String fr = null, al = null;
+    final PlayerRoster r = GameModule.getGameModule().getPlayerRoster();
+    if (r != null) {
+      for (PlayerRoster.PlayerInfo p : r.getPlayers()) {
+        final String side = p.getSide();
+        if ("French".equals(side)) fr = p.playerName;
+        else if ("Solitaire".equals(side)) { fr = p.playerName; al = p.playerName; }
+        else if (side != null && !side.isEmpty() && al == null) al = p.playerName;
+      }
+    }
+    return new String[] {fr, al};
+  }
 
   private JPopupMenu menu() {
     final JPopupMenu m = new JPopupMenu();

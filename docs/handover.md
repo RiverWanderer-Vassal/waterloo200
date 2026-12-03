@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.14.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.15.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -288,6 +288,26 @@ Status on 3 December 2026:
   Publisher's website button opens https://ventonuovo.net/ (checked 3 Dec 2026). Keys `about.*` in all 11 tables.
   `CheckI18n.about` checks the names, Italian, the URL, the picture, and saves `out/about-en.png`/`about-ja.png`.
 
+- Pick sound softened (v0.12.1; Mark, 3 Dec 2026: "the click on block sounds is too harsh. soften it off"):
+  `src/sounds.py` pick is now ~1 kHz (was 2.35 kHz), 3.5 ms onset, darker contact noise, peak 0.22 (was 0.45).
+  place.wav and remove.wav unchanged.
+- Wheel scrolling fixed (v0.12.1; Mark, 3 Dec 2026: "scroll wheel is not working for the map"): since v0.7.0 the map
+  removes Vassal's wheel listeners and handed plain wheel events on to the viewport, where they were lost. `W200Map.pan`
+  now moves the viewport itself (36 px a notch, as CCN UE; Shift across). Test: CheckRules `zoom()`, "wheel, <view>".
+- **Game logs, indexed chat, where the chat sits** (v0.15.0; Mark, 3 Dec 2026: "add UE logfile an video functions.
+  detach chat/battle notes"; the C&C UE standard, cc-ue-core docs/standards.md "Games logged one folder each", "Chat
+  index and saved chat", "Where the chat sits"). In `java/src/vmcore`, a package with nothing of Waterloo in it, so
+  that vassal-module-core can take it whole once Mark is happy with it in play (the core thread's ask, 3 Dec 2026):
+  `GameLogs` (every game logged to `<logs folder>/W200-<French>Vs<Allies>-<yymmdd><NN>/` with `... chat.txt` beside
+  it; written in the background a moment after each change, at once when the game closes; Preferences: Log every
+  game, Logs folder), `ChatLog` and `LogSaver` (from cc-ue-core, unchanged), `ChatDock` (takes Vassal's chat out of
+  the split pane above the map and hands it to `ChatPlace`, from cc-ue-core: below, right, left, own window, typing
+  line; kept on this computer; buttons on the chat's heading and Preferences > Waterloo 200). Chat index
+  `[t<Turn>.<phase 0-4>.<log step>]` (`Engine.position`). Default logs folder `Documents/Vassal Module Logs/Waterloo
+  200` (`GameLogs.PARENT`; Mark chose it, 3 Dec 2026, for all his non-C&C modules; the core thread records it). The tests log under
+  `out/logs` (`-Dvmcore.logs`). Tests: `CheckVmcore` (apart from the game's checks).
+  "Battle notes": Waterloo has no such window; read as the chat (where the battle reports land).
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
@@ -333,6 +353,8 @@ Status on 3 December 2026:
 - `CheckBot`: a whole bot-against-bot game in the enforced mode (no step refused, no error, the log written to
   `out/bot-game.log`), then the player's French against the Allied bot through the British switch to the attack and
   the bar while the bot plays. `W200_BOT_GAMES=n ./build.sh` plays n more games and prints who won.
+- `CheckVmcore`: a game logged to its own folder under `out/logs`, the log a Vassal saved game, the chat saved
+  beside it with each line's index, the log let go when the game closes; the chat in each of its five places.
 - `CheckDiscord`: the Discord status lines for each state and level, and one status sent through the transport to a
   stand-in Discord socket (handshake with the Vassal application id, then SET_ACTIVITY).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
@@ -343,9 +365,3 @@ Status on 3 December 2026:
   restore (the code restores the most reduced first); placing hits by player choice (the code places them by the
   strongest-first rule; correct by hand with Ctrl+R/Ctrl+T).
 - Permission from Vento Nuovo before any public release.
-- Pick sound softened (v0.12.1; Mark, 3 Dec 2026: "the click on block sounds is too harsh. soften it off"):
-  `src/sounds.py` pick is now ~1 kHz (was 2.35 kHz), 3.5 ms onset, darker contact noise, peak 0.22 (was 0.45).
-  place.wav and remove.wav unchanged.
-- Wheel scrolling fixed (v0.12.1; Mark, 3 Dec 2026: "scroll wheel is not working for the map"): since v0.7.0 the map
-  removes Vassal's wheel listeners and handed plain wheel events on to the viewport, where they were lost. `W200Map.pan`
-  now moves the viewport itself (36 px a notch, as CCN UE; Shift across). Test: CheckRules `zoom()`, "wheel, <view>".
