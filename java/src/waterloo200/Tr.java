@@ -42,6 +42,14 @@ public final class Tr {
     return s;
   }
 
+  /** The English text for this key, its {n} filled: for what every player reads alike (the shared chat log). */
+  public static String en(String key, Object... args) {
+    String s = table("en").getProperty(key);
+    if (s == null) s = key;
+    for (int i = 0; i < args.length; i++) s = s.replace("{" + i + "}", String.valueOf(args[i]));
+    return s;
+  }
+
   /** Whether the player's language has its own text for this key (else t gives the English). */
   static boolean has(String key) { return table(lang()).getProperty(key) != null; }
 

@@ -70,6 +70,16 @@ public class CheckI18n extends VassalTest {
       expect("what next: Italian differs from English", !itMenu.equals(enMenu), true);
       expect("what next: names the menu", itMenu.contains("Waterloo 200 >") || !enMenu.contains("Waterloo 200 >"), true);
       expect("what next: the bar does not name the menu", itBar.contains("Waterloo 200 >") || enBar.contains("Waterloo 200 >"), false);
+      // the tutorial and the Area mouse-over panel (part C)
+      expect("Italian: the tutorial's button", t.invoke(null, "tut.do", new Object[0]), "Esegui questo passo");
+      final Class<?> data = CheckDiscord.loader().loadClass("waterloo200.Data");
+      data.getMethod("load").invoke(null);
+      final Object papelotte = ((java.util.Map<?, ?>) data.getField("AREAS").get(null)).get("44");
+      final java.lang.reflect.Method describe = CheckDiscord.loader().loadClass("waterloo200.Overlay").getMethod("describe", papelotte.getClass());
+      @SuppressWarnings("unchecked") final java.util.List<String> itList = (java.util.List<String>) describe.invoke(null, papelotte);
+      final String itArea = String.join(" | ", itList);
+      System.out.println("Area panel, Italian: " + itArea);
+      expect("Italian: the Area panel", itArea.contains("Cerchio giallo") && itArea.contains("Area vittoria"), true);
       about(gm, forced);
       forced.set(null, "pt");
       expect("a language with no table: English", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");

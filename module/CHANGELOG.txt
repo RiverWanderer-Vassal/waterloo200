@@ -1,3 +1,7 @@
+v0.19.0
+- The Tutorial (its window, buttons and every step) and the Area panel shown on mouse-over now speak your Vassal
+  language too. The chat log's lines (including "Tutorial, step N") stay in English for now, so every player reads
+  the same log. Still in English: the dialogs and the Bot menu.
 v0.18.0
 - The prompt bar's instructions, the beginner help ("What it means / What to do now / Why"), "What next?" and the
   Waterloo 200 menu now speak your Vassal language too (Danish, Dutch, French, German, Italian, Japanese, Korean,

@@ -104,9 +104,15 @@ public final class Guide {
   // ------------------------------------------------------------------ the tutorial
 
   static final class Step {
-    final String title, text;
+    final String id;
     final Supplier<Command> act;
-    Step(String title, String text, Supplier<Command> act) { this.title = title; this.text = text; this.act = act; }
+    Step(String id, Supplier<Command> act) { this.id = id; this.act = act; }
+    /** The step's title in the player's language (the window) or in English (the shared log: part D decides). */
+    String title() { return Tr.t(key("title")); }
+    String titleEn() { return Tr.en(key("title")); }
+    String text() { return Tr.t(key("text")); }
+    /** tut.&lt;id&gt;.title or .text in data/i18n/ui (a key made here, so the build's key check skips it). */
+    String key(String part) { return String.join(".", "tut", id, part); }
   }
 
   private static int at = -1;
@@ -154,104 +160,40 @@ public final class Guide {
 
   static List<Step> steps() {
     final List<Step> l = new ArrayList<>();
-    l.add(new Step("Welcome",
-      "<p>This tutorial plays the first turn of Waterloo 200 with you, one step at a time. Each step says what happens, "
-      + "under which rule, and how you would do it yourself. Press <b>Do this step</b> and watch the map and the chat log, "
-      + "which reports every action.</p><p>You play both sides here, so take the <b>Solitaire</b> side. Point at any Area "
-      + "to see its details. At any time in a game, <b>Waterloo 200 &gt; What next?</b> tells you the next step.</p>",
-      () -> new NullCommand()));
-    l.add(new Step("Setup (4.0)",
-      "<p>Both armies deploy at random onto the icons printed on the map: one unit per icon, matched by type and Corps "
-      + "colour. Napoleon goes to Area 100 (Rossomme) and Wellington to Area 3 (Mont St. Jean). The units left over go to "
-      + "each side's Reserve Pool, as Reinforcements for later. The Prussians arrive from turn 3.</p><p>Blocks stand "
-      + "concealed: each side sees only its own (fog of war). The French hold the Initiative Disc and play first.</p>"
-      + "<p>Yourself: <b>Waterloo 200 &gt; Deploy the armies at random</b>.</p>",
-      () -> engine().act("deploy")));
-    l.add(new Step("The French Impulse: a Tactical Action (6.0, 6.2)",
-      "<p>In each Impulse a side plays a Tactical Action, a Strategic Action (only with the Initiative Disc) or a Pass. "
-      + "The French choose a Tactical Action: activate Tactical Leaders, move the units they command, then fight.</p>"
-      + "<p>Yourself: <b>Waterloo 200 &gt; Tactical Action</b>.</p>",
-      () -> engine().act("impulse", "Tactical")));
-    l.add(new Step("Activation: d'Erlon (6.2.1)",
-      "<p>d'Erlon, leader of the French I Corps (orange), is activated in Area 73. Activating a leader means revealing "
-      + "it, after an optional move. He commands only orange units, within his Tactical Range of 2 Areas, and each Tactical "
-      + "Leader activated allows one Battle.</p><p>Yourself: right-click the block &gt; Reveal (Ctrl+V).</p>",
-      () -> { final Game.Block b = Game.byId("France-002"); return Ops.reveal(b).append(engine().revealed(b)); }));
-    l.add(new Step("Movement: into Papelotte (6.2.2, 3.8)",
-      "<p>An orange infantry unit moves from Area 58 into Area 44 (Papelotte), held by a British unit. Infantry have "
-      + "2 MP, +1 for Movement Boosting as it starts in d'Erlon's range. Entering a yellow Area costs 2 MP and engaging "
-      + "enemy units +1 MP, so it can just reach, and must stop. The Area is now contested. Papelotte is one of "
-      + "the 7 Victory Areas.</p><p>Yourself: drag the "
-      + "block. The log reports the move and flags any breach of the rules.</p>",
-      () -> move("58", "44")));
-    l.add(new Step("Movement: a second unit (6.2.2, 1.3)",
-      "<p>The orange infantry in Area 59 joins the attack on Papelotte, the same way. A yellow Area holds 2 units per "
-      + "side, so the French are now at the limit. This is still one engagement (one new contested Area).</p>",
-      () -> move("59", "44")));
-    l.add(new Step("Combat: the Battle for Papelotte (6.2.3)",
-      "<p>Both sides reveal their units (Showdown). The attacker's Offensive Fire is the strength of its units, plus "
-      + "the Tactical Value of activated leaders next door and committed artillery. The defender's Defensive Fire is its "
-      + "units' strength plus the Area's Terrain Bonus (5 here). The difference is the Final Result, and the hits each "
-      + "side takes follow from it. Read the log: it shows every figure.</p><p>Yourself: <b>Waterloo 200 &gt; Resolve "
-      + "a Battle</b>, choose the Area and any artillery to commit.</p>",
-      () -> engine().act("battle", "44")));
-    l.add(new Step("Deactivation (6.2.4)",
-      "<p>At the end of the Impulse each activated Tactical Leader is reduced one step (rotated) and concealed again: "
-      + "leaders tire as they are used.</p><p>Yourself: <b>Waterloo 200 &gt; End the Impulse</b>.</p>",
-      () -> engine().act("endImpulse")));
-    l.add(new Step("The Allies pass (6.3)",
-      "<p>Now the Allies play their Impulse. They pass: one unit may move, without engaging. Impulses alternate until "
-      + "both sides pass in a row.</p><p>Yourself: <b>Waterloo 200 &gt; Pass</b>, then End the Impulse.</p>",
-      () -> engine().act("impulse", "Pass").append(engine().act("endImpulse"))));
-    l.add(new Step("The French pass too",
-      "<p>The French pass as well. Two passes in a row end the Impulses of the turn: the Reorganization Phase follows.</p>",
-      () -> engine().act("impulse", "Pass").append(engine().act("endImpulse"))));
-    l.add(new Step("Reorganization: the British (6.4, 5.0)",
-      "<p>The side without the Initiative Disc reorganizes first. Wellington is activated in his General HQ Area "
-      + "(Area 3): he restores reduced Tactical Leaders one step per point of his Strategic Value, and the same number of "
-      + "Reinforcements is drawn at random from the British Reserve Pool. They wait in the \"British Army, not yet "
-      + "deployed\" box. Wellington is then reduced and concealed.</p><p>Yourself: <b>Waterloo 200 &gt; Reorganize a "
-      + "Faction</b>, British.</p>",
-      () -> engine().act("reorganize", "British")));
-    l.add(new Step("Placing a Reinforcement (5.0)",
-      "<p>Reinforcements enter on a map icon of their type and Corps colour, in an Area their side controls, one per "
-      + "icon, without overstacking. Early in the game most icons still hold the units deployed on them, so often none "
-      + "is free: the tutorial places one if it can, or the log says why not. Any not placed by the end of the turn go "
-      + "back to the Reserve Pool.</p><p>Yourself: drag it from its \"not yet deployed\" box, on the table beside the board, onto the icon.</p>",
-      Guide::placeReinforcement));
-    l.add(new Step("Reorganization: the French",
-      "<p>Napoleon reorganizes the French from Area 100 (Rossomme): d'Erlon gets back the step he lost, and French "
-      + "Reinforcements are drawn.</p>",
-      () -> engine().act("reorganize", "French")));
-    l.add(new Step("End of the turn",
-      "<p>The turn ends: the Turn marker moves on, and Reinforcements not placed go back to their Reserve Pool. The "
-      + "game lasts 5 turns unless a Sudden Death ends it sooner: Napoleon or Wellington killed, ten French or ten "
-      + "British units eliminated (the Morale tracks), or one side holding all 7 Victory Areas.</p><p>Yourself: <b>Waterloo 200 &gt; End the Turn</b>.</p>",
-      () -> engine().act("endTurn")));
-    l.add(new Step("Over to you",
-      "<p>That is a turn of Waterloo 200. Carry on from here, or start a new game from the File menu. <b>Waterloo 200 "
-      + "&gt; What next?</b> tells you the next step at any time, and after each menu action a hint in the chat (only "
-      + "you see it) says what comes next. The full guide is in Help.</p>",
-      null));
+    l.add(new Step("welcome", () -> new NullCommand()));
+    l.add(new Step("setup", () -> engine().act("deploy")));
+    l.add(new Step("impulse", () -> engine().act("impulse", "Tactical")));
+    l.add(new Step("activation", () -> { final Game.Block b = Game.byId("France-002"); return Ops.reveal(b).append(engine().revealed(b)); }));
+    l.add(new Step("papelotte", () -> move("58", "44")));
+    l.add(new Step("second", () -> move("59", "44")));
+    l.add(new Step("combat", () -> engine().act("battle", "44")));
+    l.add(new Step("deactivation", () -> engine().act("endImpulse")));
+    l.add(new Step("alliesPass", () -> engine().act("impulse", "Pass").append(engine().act("endImpulse"))));
+    l.add(new Step("frenchPass", () -> engine().act("impulse", "Pass").append(engine().act("endImpulse"))));
+    l.add(new Step("reorgBritish", () -> engine().act("reorganize", "British")));
+    l.add(new Step("reinforcement", Guide::placeReinforcement));
+    l.add(new Step("reorgFrench", () -> engine().act("reorganize", "French")));
+    l.add(new Step("endTurn", () -> engine().act("endTurn")));
+    l.add(new Step("over", null));
     return l;
   }
 
   /** Opens the tutorial window (a new game is needed: the tutorial deploys the armies itself). */
   static void open() {
     if (at < 0 && "true".equals(Game.prop("Deployed"))) {
-      Ops.tell("The tutorial starts from a new game: File > New Game (take the Solitaire side), then Waterloo 200 > Tutorial.");
+      Ops.tell(Tr.t("tut.newGame"));
       return;
     }
     if (at < 0) at = 0;
     if (dialog == null) {
-      dialog = new JDialog(GameModule.getGameModule().getPlayerWindow(), "Waterloo 200 tutorial", false);
+      dialog = new JDialog(GameModule.getGameModule().getPlayerWindow(), Tr.t("tut.window"), false);
       pane = new JEditorPane("text/html", "");
       pane.setEditable(false);
       final JScrollPane sp = new JScrollPane(pane);
       sp.setPreferredSize(new Dimension(460, 300));
-      doIt = new JButton("Do this step");
+      doIt = new JButton(Tr.t("tut.do"));
       doIt.addActionListener(e -> GameModule.getGameModule().sendAndLog(step()));
-      final JButton close = new JButton("Close");
+      final JButton close = new JButton(Tr.t("tut.close"));
       close.addActionListener(e -> dialog.setVisible(false));
       final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
       buttons.add(doIt);
@@ -269,10 +211,10 @@ public final class Guide {
     if (pane == null) return;
     final List<Step> l = steps();
     final Step s = l.get(Math.min(at, l.size() - 1));
-    pane.setText("<html><body style='font-family:sans-serif'><h3>Step " + (at + 1) + " of " + l.size() + ": " + s.title + "</h3>"
-                 + s.text + "</body></html>");
+    pane.setText("<html><body style='font-family:sans-serif'><h3>" + Tr.t("tut.stepOf", at + 1, l.size(), s.title()) + "</h3>"
+                 + s.text() + "</body></html>");
     pane.setCaretPosition(0);
-    doIt.setText(s.act == null ? "Finish" : "Do this step");
+    doIt.setText(Tr.t(s.act == null ? "tut.finish" : "tut.do"));
   }
 
   /** Does the current step and moves on to the next; returns the step's Command (for the other players and the log). */
@@ -287,7 +229,7 @@ public final class Guide {
       if (dialog != null) dialog.setVisible(false);
       return c;
     }
-    c = c.append(Ops.log("Tutorial, step " + (at + 1) + ": " + s.title + "."));
+    c = c.append(Ops.log("Tutorial, step " + (at + 1) + ": " + s.titleEn() + "."));
     c = c.append(s.act.get());
     at++;
     show();
