@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.15.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.17.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -308,6 +308,21 @@ Status on 3 December 2026:
   `out/logs` (`-Dvmcore.logs`). Tests: `CheckVmcore` (apart from the game's checks).
   "Battle notes": Waterloo has no such window; read as the chat (where the battle reports land).
 
+- **Make a video of a game** (v0.17.0; Mark, 3 Dec 2026: "add UE ... video functions"; the C&C UE films: cc-ue-core
+  docs/standards.md "Films at 1440p", "Battle film title card", "A film carries its module and version"). In
+  `java/src/vmcore`: `FilmMaker` (menu item, log chooser, size and pace, the progress window, ffmpeg finder) starts
+  `VlogFilm` in a Java process of its own (Vassal's own classpath plus the .vmod, `-Dvmcore.film=true`), which loads
+  the module as Vassal does (its own temporary Vassal folders), opens the log, steps through it with Vassal's Step
+  forward, draws the whole main map into the frame after each step with the step's chat lines in a strip, and hands
+  the frames to `vmcore.film.FilmRun` (cc-ue-core's film running order, copied unchanged into `vmcore/film`: titles,
+  the game, result, credits, subtitles, sound, mux). The film sees both armies (side Solitaire) in the player's view;
+  the hand and the map buttons are not drawn in a film (`Hand`, `Buttons` check `vmcore.film`); GameLogs does not
+  log a film's replay. The game's words: `Engine.filmWords` (title, sides, players and date from the log's name,
+  result from the global property Result, credits, the move sound). **ffmpeg** comes from the player's computer:
+  the path chosen (kept in java.util.prefs `w200/film`), `-Dvmcore.ffmpeg`, the PATH, then Homebrew, /usr/local and
+  the usual places; Mark's Macs need `brew install ffmpeg` (the module says so when it is missing). Next steps if
+  Mark wants them: animations of the moves, a highlights cut, a battlefield tour, music.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
@@ -354,7 +369,8 @@ Status on 3 December 2026:
   `out/bot-game.log`), then the player's French against the Allied bot through the British switch to the attack and
   the bar while the bot plays. `W200_BOT_GAMES=n ./build.sh` plays n more games and prints who won.
 - `CheckVmcore`: a game logged to its own folder under `out/logs`, the log a Vassal saved game, the chat saved
-  beside it with each line's index, the log let go when the game closes; the chat in each of its five places.
+  beside it with each line's index, the log let go when the game closes; the chat in each of its five places; a
+  short film of that log made by `VlogFilm` in its own process (skipped where ffmpeg is missing).
 - `CheckDiscord`: the Discord status lines for each state and level, and one status sent through the transport to a
   stand-in Discord socket (handshake with the Vassal application id, then SET_ACTIVITY).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.

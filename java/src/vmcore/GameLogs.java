@@ -111,6 +111,7 @@ public final class GameLogs implements GameComponent {
 
   /** On unless the player turned it off in Preferences. */
   public boolean on() {
+    if (Boolean.getBoolean("vmcore.film")) return false;   // a film being made replays a log: nothing to log
     Object v = GameModule.getGameModule().getPrefs().getValue(setup.prefix + "_LogEveryGame");
     return !Boolean.FALSE.equals(v) && !"false".equals(String.valueOf(v));
   }

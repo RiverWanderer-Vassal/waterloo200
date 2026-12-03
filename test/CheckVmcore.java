@@ -33,12 +33,13 @@ public class CheckVmcore extends VassalTest {
 
   static void run(GameModule gm, ClassLoader loader) throws Exception {
     cl = loader;
-    logs(gm);
+    final File log = logs(gm);
     chat(gm);
+    film(gm, log);
   }
 
   /** A game is logged to its own folder under the logs folder, rewritten as it goes, with its chat beside it. */
-  static void logs(GameModule gm) throws Exception {
+  static File logs(GameModule gm) throws Exception {
     final Class<?> gl = k("GameLogs");
     final Object logs = gl.getMethod("get").invoke(null);
     expect("vmcore logs: installed", logs != null, true);
@@ -48,7 +49,7 @@ public class CheckVmcore extends VassalTest {
     call(logs, "begin");
     final File f = (File) gl.getMethod("current").invoke(logs);
     expect("vmcore logs: a game is being logged", f != null, true);
-    if (f == null) return;
+    if (f == null) return null;
     System.out.println("vmcore logs: " + f);
     expect("vmcore logs: one folder per game", f.getParentFile().getParentFile().equals(folder), true);
     expect("vmcore logs: the log is in a folder of its own name", f.getName().equals(f.getParentFile().getName() + ".vlog"), true);
@@ -74,6 +75,36 @@ public class CheckVmcore extends VassalTest {
     // the game closing writes it and lets it go; the next game has a log of its own
     call(logs, "end");
     expect("vmcore logs: let go when the game closes", gl.getMethod("current").invoke(logs) == null, true);
+    return f;
+  }
+
+  /**
+   * A short film of that log, made as the module makes one: VlogFilm in a Java process of its own, with the module's
+   * words. Needs ffmpeg (skipped without it, as the module greys nothing but tells the player how to get it).
+   */
+  static void film(GameModule gm, File log) throws Exception {
+    final Object ff = k("film.Ffmpeg").getConstructor(String.class, String.class).newInstance("vmcore-test/film", "vmcore.ffmpeg");
+    final String ffmpeg = (String) ff.getClass().getMethod("path").invoke(ff);
+    if (ffmpeg == null || log == null) { System.out.println("vmcore film: skipped (no ffmpeg on this computer)"); return; }
+    final java.util.Properties p = new java.util.Properties();
+    p.setProperty("height", "360");
+    p.setProperty("maxSteps", "4");
+    p.setProperty("opening.1", "T|A test film");
+    p.setProperty("credits.1", "H|The end");
+    final File props = new File("out/film-test.properties");
+    try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(props), StandardCharsets.UTF_8)) { p.store(w, null); }
+    final File base = new File(log.getParentFile(), log.getName().replaceFirst("\\.vlog$", "") + " film");
+    final String vmod = gm.getDataArchive().getName();
+    final Process pr = new ProcessBuilder(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(),
+        "-Dvmcore.film.test=true", "-cp", System.getProperty("java.class.path") + File.pathSeparator + vmod, "vmcore.VlogFilm",
+        vmod, log.getPath(), base.getPath(), ffmpeg, props.getPath()).redirectErrorStream(true).start();
+    final String out = new String(pr.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    pr.waitFor();
+    final String last = out.lines().filter(l -> l.startsWith("FILM ") || l.startsWith("FAILED ")).reduce("", (a, b) -> b);
+    System.out.println("vmcore film: " + last);
+    if (!last.startsWith("FILM ")) System.out.println(out.length() > 3000 ? out.substring(out.length() - 3000) : out);
+    final File mp4 = new File(base.getPath() + ".mp4");
+    expect("vmcore film: made beside the log", last.startsWith("FILM ") && mp4.isFile() && mp4.length() > 10_000, true);
   }
 
   /** The chat moves between its places, and the map keeps the rest of the window. */

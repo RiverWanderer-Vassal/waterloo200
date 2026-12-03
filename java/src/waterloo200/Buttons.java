@@ -97,6 +97,7 @@ final class Buttons implements Drawable {
 
   @Override
   public void draw(Graphics g0, Map m) {
+    if (Boolean.getBoolean("vmcore.film")) return;   // not in a film of the game (vmcore.VlogFilm)
     final Graphics2D g = (Graphics2D) g0.create();
     try {
       final double os = g.getDeviceConfiguration().getDefaultTransform().getScaleX();

@@ -117,6 +117,7 @@ final class Hand implements Drawable {
 
   @Override
   public void draw(Graphics g, Map m) {
+    if (Boolean.getBoolean("vmcore.film")) return;   // not in a film of the game (vmcore.VlogFilm)
     spots.clear();
     band = null;
     final String faction = whose(m);
