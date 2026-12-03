@@ -1,3 +1,11 @@
+v0.12.0
+- Help > Rules opens the publisher's Rules Manual (second edition, 2021) and Player Aid in your computer's PDF viewer,
+  to search, zoom or print. Each book is listed with its language; once translations are added, books in your
+  language come first and the original is always listed too.
+- The module speaks Vassal's languages: set Preferences > General > User Interface Language to Danish, Dutch,
+  French, German, Italian, Japanese, Korean, Polish, Spanish or Chinese and restart Vassal, and the toolbar
+  buttons, Player Aids tabs, Reserve Pool deck commands and block commands (Eliminate, Lose a step...) are in that
+  language. The prompt bar, beginner help, Tutorial and chat log are still in English: they come next.
 v0.11.0
 - Moving a block: click it and the Areas it may reach now are lit. Click one to move it there, or drag it. While you
   drag, a no-entry sign follows the pointer over a place it may not go. Signs on a lit Area: Stop (it engages and must
