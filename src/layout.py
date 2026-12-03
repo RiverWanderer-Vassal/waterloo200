@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ------------------------------------------------------------------ main map (the publisher's mapboard)
 BOARD_IMAGE = 'Map.jpg'
+BOARD_IMAGE_PNG = 'Map.png'                # the same board kept losslessly, used when Map.jpg is missing
 BOARD_W, BOARD_H = 4961, 3544
 ABOUT_IMAGE = 'splash.jpg'
 

@@ -94,7 +94,8 @@ def table(out):
     copied unchanged into a lossless PNG, the table to its right with the Reserve Pools, the armies not yet deployed,
     the Prussian losses and the reminders. The board image itself is then not needed in the module."""
     board = os.path.join(out, L.BOARD_IMAGE)
-    with Image.open(board) as b:
+    with Image.open(board) as b:              # a JPEG or a lossless PNG, by its content
+        assert b.size == (L.BOARD_W, L.BOARD_H), f'the board is {b.size}, not {(L.BOARD_W, L.BOARD_H)}'
         im = Image.new('RGB', (L.TABLE_W, L.TABLE_H), L.TABLE_RGB)
         im.paste(b.convert('RGB'), (0, 0))
     d = ImageDraw.Draw(im)
@@ -193,7 +194,12 @@ def main(out, assets, art_dir=None):
         return False
 
     missing = []
-    if not take(L.BOARD_IMAGE):
+    if take(L.BOARD_IMAGE):
+        pass
+    elif take(L.BOARD_IMAGE_PNG):
+        # the board kept losslessly as a PNG (the iMac, since v0.8.0, has no Map.jpg): used as it is, unchanged
+        os.replace(os.path.join(out, L.BOARD_IMAGE_PNG), os.path.join(out, L.BOARD_IMAGE))
+    else:
         placeholder_map(os.path.join(out, L.BOARD_IMAGE)); missing.append(L.BOARD_IMAGE)
     if not take(L.ABOUT_IMAGE):
         placeholder_about(os.path.join(out, L.ABOUT_IMAGE)); missing.append(L.ABOUT_IMAGE)
