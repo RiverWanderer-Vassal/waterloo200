@@ -31,7 +31,13 @@ import java.util.Set;
  */
 public final class Game {
   public static final String MAIN = "Main Map";
-  public static final String POOLS = "Pools and Losses";
+  /**
+   * The board's width in map units: right of it lies the table, with the Reserve Pools, the armies not yet deployed
+   * and the Prussian losses (Mark, 3 Dec 2026: "no separate window"; src/layout.py BOARD_W and SIDE_BOXES).
+   */
+  public static final int BOARD_W = 4961;
+  /** The Prussians waiting by the Turn Track (layout.py PRUSSIAN_WAIT_X, the Turn Track boxes 3 to 5). */
+  static final java.awt.Rectangle PRUSSIANS_WAITING = new java.awt.Rectangle(0, 1700, 100, 360);
 
   private Game() { }
 
@@ -55,7 +61,8 @@ public final class Game {
     public boolean atMinimum() { return step() >= u.steps() - 1; }
     public boolean revealed() { return p.getProperty(VASSAL.counters.Obscurable.ID) == null; }
     public Data.Area area() { return areaOf(p); }
-    public boolean onMap() { return p.getMap() != null && MAIN.equals(p.getMap().getMapName()); }
+    /** On the board (an Area, or a track): not on the table beside it, nor waiting by the Turn Track. */
+    public boolean onMap() { return p.getMap() != null && MAIN.equals(p.getMap().getMapName()) && !offBoard(p.getPosition()); }
     public char faction() { return u.faction.charAt(0); }   // F, B, P
     public String side() { return u.side(); }
     public boolean is(String type) { return type.equals(u.type); }
@@ -68,7 +75,13 @@ public final class Game {
   }
 
   public static Map main() { return find(MAIN); }
-  public static Map pools() { return find(POOLS); }
+  /** The Reserve Pools and the boxes beside the board: on the main map since v0.8.0. */
+  public static Map pools() { return main(); }
+
+  /** A map point off the board: on the table beside it, or with the Prussians waiting by the Turn Track. */
+  public static boolean offBoard(Point pt) {
+    return pt != null && (pt.x >= BOARD_W || PRUSSIANS_WAITING.contains(pt));
+  }
 
   private static Map find(String name) {
     for (Map m : Map.getMapList()) if (name.equals(m.getMapName())) return m;

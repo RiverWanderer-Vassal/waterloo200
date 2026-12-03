@@ -36,8 +36,6 @@ custom = os.path.isdir(os.path.join(OUT, 'modcode', PKG))
 
 MAP = 'Main Map'
 BOARD = 'Waterloo'
-POOLS = 'Pools and Losses'
-POOLS_BOARD = 'Pools'
 CTRL = 130
 KEY_REDUCE, KEY_RESTORE, KEY_REVEAL, KEY_ELIM, KEY_POOL = 82, 84, 86, 69, 80     # R T V E P (with Ctrl)
 KEY_REVEAL_MASK = 72                                                            # H: the mask's own toggle
@@ -90,7 +88,7 @@ def block(u):
     if elim:
         elim_to = (MAP, first_free(elim, MAP))
     else:
-        elim_to = (POOLS, first_free([n for n, _, _ in L.box_slots('prussian_dead', 5, 2)], POOLS))
+        elim_to = (MAP, first_free([n for n, _, _ in L.box_slots('prussian_dead', 10, 2)], MAP))
     is_sl = u['type'] == 'SL'
     back = L.SL_BACKS[fac] if is_sl else L.BACKS[fac]
     props = {'Unit': 'Block', 'Faction': fac, 'Side': 'French' if fac == 'French' else 'Allies',
@@ -112,7 +110,7 @@ def block(u):
         restrict(OWNERS[fac]),
         trigger('Reveal or conceal', (KEY_REVEAL, CTRL), [(KEY_REVEAL_MASK, CTRL)], cmd='Reveal or conceal'),
         sendto('Eliminate', KEY_ELIM, *elim_to),
-        sendto('Return to the Reserve Pool', KEY_POOL, POOLS, f'{{"{pool_location(fac)}"}}'),
+        sendto('Return to the Reserve Pool', KEY_POOL, MAP, f'{{"{pool_location(fac)}"}}'),
         rotate4('Step', (KEY_RESTORE, CTRL), (KEY_REDUCE, CTRL), 'Regain a step', 'Lose a step'),
         mask((KEY_REVEAL_MASK, CTRL), back, L.MASKED, f'{fac} block', OWNERS[fac], cmd='',
              owner=MASK_OWNER[fac]),
@@ -146,32 +144,51 @@ CUBES = {side: simple(f'{side} control cube', img, {'Unit': 'Cube', 'Faction': s
 # Waterloo 200 toolbar deploys them at random onto the map's setup icons (rule 4.0); by hand, players do it.
 
 
-def corps_stacks(faction, key):
-    title, (x0, y0, x1, y1) = L.SIDE_BOXES[key]
+def corps_groups(faction):
     groups = {}
     for u in UNITS:
         if u['faction'] != faction:
             continue
         g = 'Brunswick' if u['image'] in BRUNSWICK else u['corps']
         groups.setdefault(g, []).append(u)
-    cols = 3
+    return groups
+
+
+def corps_stacks(faction, key, cols=5):
+    """The army not yet deployed, one stack per Corps, in its box on the table beside the board."""
+    title, (x0, y0, x1, y1) = L.SIDE_BOXES[key]
+    groups = corps_groups(faction)
     keys = sorted(groups, key=lambda g: (g == 'none', g))
     out = []
     for i, g in enumerate(keys):
         cx = x0 + (x1 - x0) * ((i % cols) + 0.5) / cols
-        cy = y0 + 110 + (i // cols) * 190
+        cy = y0 + 130 + (i // cols) * 200
         out.append((f'{title}: {g}', int(cx), int(cy), groups[g]))
     return out
 
 
+def prussian_zone(turn):
+    corps = next(k for k, t in L.PRUSSIAN_CORPS_TURN.items() if t == turn)
+    return f'Prussian {CORPS_NAMES["Prussian"][corps]}, arriving on turn {turn}'
+
+
+def turn_y(turn):
+    return L.TURN_TRACK[turn - 1][1]
+
+
 STACKS = []
-for fac, key in (('French', 'french_setup'), ('British', 'british_setup'), ('Prussian', 'prussian_setup')):
+for fac, key in (('French', 'french_setup'), ('British', 'british_setup')):
     for nm, x, y, us in corps_stacks(fac, key):
-        STACKS.append((POOLS_BOARD, nm, x, y, [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
-dx0, dy0, dx1, dy1 = L.SIDE_BOXES['disc'][1]
-STACKS.append((POOLS_BOARD, 'Initiative Disc', (dx0 + dx1) // 2, (dy0 + dy1) // 2 + 20,
-               [('Initiative Disc', DISC, L.DISC, L.DISC)]))
-STACKS_MAIN = [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1], [('Turn Marker', TURN, L.TURN_CUBE, L.TURN_CUBE)])]
+        STACKS.append((BOARD, nm, x, y, [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
+# the Prussians wait beside their Turn Track boxes (5.1); Blücher comes with IV Corps on turn 3
+pg = corps_groups('Prussian')
+for corps, turn in L.PRUSSIAN_CORPS_TURN.items():
+    us = pg[corps] + (pg.get('none', []) if turn == 3 else [])
+    STACKS.append((BOARD, prussian_zone(turn), L.PRUSSIAN_WAIT_X, turn_y(turn),
+                   [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
+STACKS.append((BOARD, 'Initiative Disc', *L.DISC_AT['French'], [('Initiative Disc', DISC, L.DISC, L.DISC)]))
+STACKS_MAIN = STACKS + [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1],
+                         [('Turn Marker', TURN, L.TURN_CUBE, L.TURN_CUBE)])]
 
 # ------------------------------------------------------------------ buildFile
 x = V.XML()
@@ -258,9 +275,21 @@ zones = []
 for a in AREAS:
     path = ';'.join(f'{px},{py}' for px, py in a['poly'])
     zones.append((L.area_title(a), path, [], None))
+# the Prussians waiting by the Turn Track (before the Tracks zone, which they lie over)
+for turn in L.PRUSSIAN_CORPS_TURN.values():
+    zones.insert(0, (prussian_zone(turn), V.rect(0, turn_y(turn) - 58, L.PRUSSIAN_WAIT_X + 46, turn_y(turn) + 58), [], None))
 track = [(n, L.TRACK_X, y) for n, y in L.BRITISH_MORALE + L.FRENCH_MORALE + L.TURN_TRACK]
+track += [(f'Initiative Disc, {side} end', dx, dy) for side, (dx, dy) in L.DISC_AT.items()]
 zones.append(('Tracks', V.rect(0, 0, 250, L.BOARD_H), track, None))
-area_board(x, BOARD, L.BOARD_IMAGE, zones)
+# the table beside the board: the Reserve Pools (draw bags), the armies not yet deployed, the Prussian losses
+for key, (title, box) in L.SIDE_BOXES.items():
+    regions = []
+    if key.endswith('_pool'):
+        regions = [(title, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + 20)]
+    elif key == 'prussian_dead':
+        regions = L.box_slots(key, 10, 2)
+    zones.append((title, V.rect(*box), regions, None))
+area_board(x, BOARD, L.TABLE_IMAGE, zones)
 x.leaf(V.MAPP + 'StackMetrics', bottom=40, color='', disabled='false', downDistance=-6, exSepX=40, exSepY=40,
        unexSepX=8, unexSepY=8, top=38)
 for cls in ('ForwardToKeyBuffer', 'Scroller', 'ForwardToChatter', 'MenuDisplayer', 'MapCenterer',
@@ -284,38 +313,19 @@ x.leaf(V.MAPP + 'CounterDetailViewer', borderWidth=0, centerAll='false', centerT
        unrotatePieces='false', version=4, verticalOffset=0, verticalTopText=5, zoomlevel=1.0)
 if custom:
     x.leaf(f'{PKG}.Overlay')         # Area control cubes and highlights drawn by the rules code
-for brd, name, px, py, slots in STACKS_MAIN:
-    V.setup_stack(x, brd, name, px, py, slots)
-x.close(MAP_CLASS)
-
-# ---- pools and holding boxes
-V.open_map(x, POOLS, button='Pools', launch='false')
-pz = []
-for key, (title, box) in L.SIDE_BOXES.items():
-    regions = []
-    if key.endswith('_pool'):
-        regions = [(title, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + 20)]
-    elif key == 'prussian_dead':
-        regions = L.box_slots(key, 5, 2)
-    pz.append((title, V.rect(*box), regions, None))
-area_board(x, POOLS_BOARD, L.SIDE_BOARD, pz)
-V.map_furniture(x, zoom_levels='0.4,0.6,0.8,1.0', zoom_start=3, detail_filter='{Unit=="Block"}')
-if custom:
-    # the rules mover here too, for the Reserve Pool mask of blocks drawn or put back by hand (Ops.poolMasks)
-    i = max(n for n, l in enumerate(x.lines) if l.startswith('<' + V.MAPP + 'PieceMover'))
-    x.lines[i] = x.lines[i].replace(V.MAPP + 'PieceMover', f'{PKG}.RulesMover', 1)
+# the Reserve Pools: draw bags (decks) on the table beside the board
 for key in ('french_pool', 'british_pool', 'prussian_pool'):
     title, (bx0, by0, bx1, by1) = L.SIDE_BOXES[key]
-    x.leaf(V.MAPP + 'DrawPile', name=title, owningBoard=POOLS_BOARD, x=(bx0 + bx1) // 2, y=(by0 + by1) // 2 + 20,
+    x.leaf(V.MAPP + 'DrawPile', name=title, owningBoard=BOARD, x=(bx0 + bx1) // 2, y=(by0 + by1) // 2 + 20,
            width=L.BLOCK + 10, height=L.BLOCK + 10, allowMultiple='false', allowSelect='false', faceDown='Never',
            drawFaceUp='false', shuffle='Always', reversible='false', draw='true', color='0,0,0',
            reshufflable='false', reportFormat='', canSave='false', maxStack=10, expressionCounting='false',
            countExpressions='', hotkeyOnEmpty='false', emptyHotkey='', restrictOption='false',
            restrictExpression='', deckRestrictAccess='false', deckOwners='',
            shuffleFormat='$playerSide$ shuffles $deckName$', shuffleCommand='Shuffle', shuffleHotkey='')
-for brd, name, px, py, slots in STACKS:
+for brd, name, px, py, slots in STACKS_MAIN:
     V.setup_stack(x, brd, name, px, py, slots)
-x.close('VASSAL.build.module.Map')
+x.close(MAP_CLASS)
 
 # ---- markers window: control cubes, for play by hand
 x.open(V.P + 'PieceWindow', hidden='false', hotkey='', icon='', name='Markers', scale=1.0, text='Markers',

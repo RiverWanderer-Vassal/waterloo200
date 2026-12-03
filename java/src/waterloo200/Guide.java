@@ -231,7 +231,7 @@ public final class Guide {
       "<p>Reinforcements enter on a map icon of their type and Corps colour, in an Area their side controls, one per "
       + "icon, without overstacking. Early in the game most icons still hold the units deployed on them, so often none "
       + "is free: the tutorial places one if it can, or the log says why not. Any not placed by the end of the turn go "
-      + "back to the Reserve Pool.</p><p>Yourself: drag it from the Pools window onto the icon.</p>",
+      + "back to the Reserve Pool.</p><p>Yourself: drag it from its \"not yet deployed\" box, on the table beside the board, onto the icon.</p>",
       Guide::placeReinforcement));
     l.add(new Step("Reorganization: the French",
       "<p>Napoleon reorganizes the French from Area 100 (Rossomme): d'Erlon gets back the step he lost, and French "

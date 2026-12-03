@@ -2,6 +2,7 @@ package waterloo200;
 
 import VASSAL.build.module.Map;
 import VASSAL.build.module.map.boardPicker.Board;
+import VASSAL.counters.Deck;
 import VASSAL.counters.GamePiece;
 import VASSAL.counters.Properties;
 import VASSAL.counters.Stack;
@@ -220,6 +221,7 @@ public class W200Map extends Map {
   }
 
   private boolean hit(GamePiece p, double dx, double dy) {
+    if (p instanceof Deck) return p.getShape().contains(dx, dy);   // a Reserve Pool's draw bag, as a whole
     if (p instanceof Stack) {
       final Stack s = (Stack) p;
       final Point[] rel = new Point[s.getPieceCount()];
@@ -305,7 +307,7 @@ public class W200Map extends Map {
     for (GamePiece p : depthOrder()) {
       if (!standing || !lying(p)) continue;
       final Point pos = p.getPosition();
-      if (p instanceof Stack) {
+      if (p instanceof Stack && !(p instanceof Deck)) {
         final Stack s = (Stack) p;
         final Point[] rel = new Point[s.getPieceCount()];
         getStackMetrics().getContents(s, rel, null, null, 0, 0);
@@ -320,7 +322,7 @@ public class W200Map extends Map {
       final Point pos = p.getPosition();
       final Point2D.Double at = t.toTilt(pos.x, pos.y);
       final double k = t.scaleAt(pos.x, pos.y), pz = dz * k;
-      if (p instanceof Stack) {
+      if (p instanceof Stack && !(p instanceof Deck)) {
         final Stack s = (Stack) p;
         final Point[] rel = new Point[s.getPieceCount()];
         getStackMetrics().getContents(s, rel, null, null, 0, 0);
@@ -343,6 +345,7 @@ public class W200Map extends Map {
    * like it, as 8 mm thick blocks lying there.
    */
   public static boolean lying(GamePiece p) {
+    if (p instanceof Deck) return true;   // a Reserve Pool's draw bag lies on the table beside the board
     final GamePiece q = p instanceof Stack ? ((Stack) p).topPiece() : p;
     return q != null && "Block".equals(q.getProperty("Unit")) && Game.areaOf(q) == null;
   }

@@ -29,21 +29,40 @@ TURN_TRACK = [('Turn 1 (11:00 to 13:00)', 1522), ('Turn 2 (13:00 to 15:00)', 164
 TRACK_W = 210          # the track strip is x 20..230
 BOX_H = 104
 
-# ------------------------------------------------------------------ the second map: pools and holding boxes
-SIDE_BOARD = 'pools.png'
-SIDE_W, SIDE_H = 1500, 1280
-# key -> (title, (x0, y0, x1, y1))
+# ------------------------------------------------------------------ the table beside the board
+# Mark, 3 Dec 2026: "no separate window": the Reserve Pools (the draw bags), the armies not yet deployed, the
+# Prussian losses and the reminders lie on the table to the right of the board, on the main map. The board and the
+# table are one picture (TABLE_IMAGE, lossless PNG): the board's pixels unchanged, the table drawn beside it.
+TABLE_IMAGE = 'table.png'
+SIDE_X = BOARD_W                         # the table starts at the board's right edge
+SIDE_W = 1140
+TABLE_W, TABLE_H = BOARD_W + SIDE_W, BOARD_H
+TABLE_RGB = (58, 52, 44)                 # the table round the board (W200Map.TABLE)
+
+
+def _box(x0, y0, x1, y1):
+    return (SIDE_X + x0, y0, SIDE_X + x1, y1)
+
+
+# key -> (title, (x0, y0, x1, y1)) in map units; the Allies' things at the north end, the French at the south
 SIDE_BOXES = {
-    'french_pool': ('French Reserve Pool', (20, 20, 490, 300)),
-    'british_pool': ('British Reserve Pool', (510, 20, 990, 300)),
-    'prussian_pool': ('Prussian Reserve Pool', (1010, 20, 1480, 300)),
-    'french_setup': ('French Army, not yet deployed', (20, 320, 490, 1000)),
-    'british_setup': ('British Army, not yet deployed', (510, 320, 990, 1000)),
-    'prussian_setup': ('Prussian Army, arriving from turn 3', (1010, 320, 1480, 1000)),
-    'prussian_dead': ('Prussian Eliminated', (1010, 1020, 1480, 1260)),
-    'disc': ('Initiative Disc', (20, 1020, 490, 1260)),
-    'notes': ('Reminders', (510, 1020, 990, 1260)),
+    'british_pool': ('British Reserve Pool', _box(40, 40, 560, 340)),
+    'prussian_pool': ('Prussian Reserve Pool', _box(580, 40, 1100, 340)),
+    'british_setup': ('British Army, not yet deployed', _box(40, 380, 1100, 1060)),
+    'prussian_dead': ('Prussian Eliminated', _box(40, 1100, 1100, 1400)),
+    'notes': ('Reminders', _box(40, 1440, 1100, 1700)),
+    'french_setup': ('French Army, not yet deployed', _box(40, 2440, 1100, 3120)),
+    'french_pool': ('French Reserve Pool', _box(40, 3160, 560, 3500)),
 }
+
+# the Prussian corps wait beside their Turn Track boxes (rules 5.1: IV Corps turn 3, II Corps turn 4, I Corps turn 5),
+# on the Prussian leaders printed there
+PRUSSIAN_WAIT_X = 52
+PRUSSIAN_CORPS_TURN = {'red': 3, 'green': 4, 'blue': 5}
+
+# the Initiative Disc sits in the space at its holder's end of the Turn Track (Mark, 3 Dec 2026): the Allied end
+# (north, by the British Morale track) or the French end (south, by the French one)
+DISC_AT = {'Allies': (TRACK_X, 1399), 'French': (TRACK_X, 2147)}
 
 # ------------------------------------------------------------------ pieces
 BLOCK = 82                                   # face images are 82 x 80-82

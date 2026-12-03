@@ -12,6 +12,7 @@ import VASSAL.command.NullCommand;
 import VASSAL.counters.GamePiece;
 import VASSAL.counters.Stack;
 
+import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -470,6 +471,19 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return c;
   }
 
+  /** The Initiative Disc's place: the space at its holder's end of the Turn Track (layout.py DISC_AT). */
+  static final Point DISC_ALLIES = new Point(125, 1399), DISC_FRENCH = new Point(125, 2147);
+
+  /** Moves the disc to the space at its new holder's end of the Turn Track (Mark, 3 Dec 2026). */
+  static Command discTo(GamePiece disc, String to) {
+    final VASSAL.build.module.Map m = Game.main();
+    if (m == null) return new NullCommand();
+    final Point at = "French".equals(to) ? DISC_FRENCH : DISC_ALLIES;
+    final GamePiece top = disc.getParent() != null ? disc.getParent() : disc;
+    if (disc.getMap() == m && at.equals(top.getPosition())) return new NullCommand();
+    return m.placeOrMerge(disc, new Point(at));
+  }
+
   Command passDisc(String to) {
     Command c = Game.set("Initiative", to);
     for (VASSAL.build.module.Map m : VASSAL.build.module.Map.getMapList()) {
@@ -478,6 +492,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
           if ("Disc".equals(q.getProperty("Unit"))) {
             final String shows = String.valueOf(q.getProperty("DiscSide"));
             if (!shows.startsWith("French".equals(to) ? "French" : "Allied")) c = c.append(q.keyEvent(Ops.ctrl(73)));
+            c = c.append(discTo(q, to));
           }
         }
       }
@@ -839,7 +854,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (n == 0) return c.append(Ops.log("The " + faction + " Reserve Pool is empty: no Reinforcements."));
     if ("Prussian".equals(faction)) return c.append(Ops.log(n + " Prussian Reinforcements arrive in their Black Areas (" + rule + ")."));
     return c.append(Ops.log(n + " " + faction + " Reinforcement" + (n == 1 ? "" : "s") + " drawn at random (" + rule
-                            + "): they wait on the Pools board; place each on an icon of its Corps colour and type in an Area the "
+                            + "): they wait in the \"not yet deployed\" box on the table beside the board; place each on an icon of its Corps colour and type in an Area the "
                             + faction + " control. Any not placed go back to the pool."));
   }
 

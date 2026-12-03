@@ -65,10 +65,10 @@ public class Check extends VassalTest {
   }
 
   static void home(GamePiece p, String box) {
-    final Map m = mapNamed("Pools and Losses");
+    final Map m = mapNamed("Main Map");
     final java.awt.Rectangle r = m.findZone(box).getBounds();
     m.placeOrMerge(p, new Point(r.x + r.width / 2, r.y + r.height / 2));
-    expect(p.getProperty("UnitName") + " back in its box", where(p), "Pools and Losses: " + box);
+    expect(p.getProperty("UnitName") + " back in its box", where(p), "Main Map: " + box);
   }
 
   /** Plays as this side from now on (the tests have no side-picking dialog). */
@@ -119,7 +119,7 @@ public class Check extends VassalTest {
     expect("Prussian blocks", p, 20);
 
     final GamePiece well = block("Wellington");
-    expect("Wellington starts", where(well), "Pools and Losses: British Army, not yet deployed");
+    expect("Wellington starts", where(well), "Main Map: British Army, not yet deployed");
     expect("Wellington starts concealed", well.getProperty("ObscuredToOthers"), true);
     expect("concealed name in logs", well.getProperty("LogName"), "a British block");
     expect("Wellington full strength", well.getProperty("Strength"), "full strength");
@@ -143,12 +143,16 @@ public class Check extends VassalTest {
     expect("the next goes to the next box", where(pon), "Main Map: British Morale 9");
 
     final GamePiece pr = block("Blücher");
-    expect("Blücher starts", where(pr), "Pools and Losses: Prussian Army, arriving from turn 3");
+    expect("Blücher starts", where(pr), "Main Map: Prussian IV Corps (red), arriving on turn 3");
+    // everything on the main map (Mark, 3 Dec 2026: "no separate window")
+    expect("Pirch waits by turn 4", where(block("Pirch")), "Main Map: Prussian II Corps (green), arriving on turn 4");
+    expect("Zieten waits by turn 5", where(block("Zieten")), "Main Map: Prussian I Corps (blue), arriving on turn 5");
+    expect("no separate pools window", Map.getMapList().size(), 1);
 
     final GamePiece fr = block("Napoleon");
     log = key(fr, KeyEvent.VK_P);
     logged("to the pool", log, "a French block goes to the French Reserve Pool");
-    expect("in the pool", where(fr).startsWith("Pools and Losses: French Reserve Pool"), true);
+    expect("in the pool", where(fr).startsWith("Main Map: French Reserve Pool"), true);
 
     // back where they started, for the rules checks' game
     for (String n : new String[] {"Somerset", "Ponsonby"}) home(block(n), "British Army, not yet deployed");

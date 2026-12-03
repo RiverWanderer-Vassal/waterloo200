@@ -41,7 +41,7 @@ public class CheckRules extends VassalTest {
   static String area(GamePiece p) { return Check.where(p); }
 
   static int poolSize(String faction) {
-    for (GamePiece p : Check.mapNamed("Pools and Losses").getAllPieces()) {
+    for (GamePiece p : Check.mapNamed("Main Map").getAllPieces()) {
       if (p instanceof Deck && (faction + " Reserve Pool").equals(((Deck) p).getDeckName())) return ((Deck) p).getPieceCount();
     }
     return -1;
@@ -202,6 +202,7 @@ public class CheckRules extends VassalTest {
 
     views();
     pointer();
+    disc();
     zoom();
 
     // a step lost at minimum strength eliminates (3.6)
@@ -486,6 +487,27 @@ public class CheckRules extends VassalTest {
     m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0).setZoomFactor(z0);
   }
 
+  /** The Initiative Disc lies at its holder's end of the Turn Track and moves when it changes hands (Mark, 3 Dec 2026). */
+  static void disc() throws Exception {
+    GamePiece disc = null;
+    for (GamePiece p : Check.mapNamed("Main Map").getAllPieces()) {
+      for (GamePiece q : p instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) p).asList() : java.util.Arrays.asList(p)) {
+        if ("Disc".equals(q.getProperty("Unit"))) disc = q;
+      }
+    }
+    expect("the Initiative Disc is on the main map", disc != null, true);
+    final String holder = prop("Initiative");
+    expect("the disc at its holder's end", Check.where(disc), "Main Map: Initiative Disc, " + holder + " end");
+    final Method pass = engine.getClass().getDeclaredMethod("passDisc", String.class);
+    pass.setAccessible(true);
+    final String other = "French".equals(holder) ? "Allies" : "French";
+    chat((Command) pass.invoke(engine, other), new StringBuilder());
+    expect("the disc goes to the other end", Check.where(disc), "Main Map: Initiative Disc, " + other + " end");
+    expect("the disc shows the other side", String.valueOf(disc.getProperty("DiscSide")).startsWith("French".equals(other) ? "French" : "Allied"), true);
+    chat((Command) pass.invoke(engine, holder), new StringBuilder());
+    expect("and back", Check.where(disc), "Main Map: Initiative Disc, " + holder + " end");
+  }
+
   static Object bar(String field) throws Exception {
     final java.lang.reflect.Field f = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredField(field);
     f.setAccessible(true);
@@ -589,11 +611,11 @@ public class CheckRules extends VassalTest {
     final Deck d = pool("British");
     final GamePiece top = d.getPieceAt(d.getPieceCount() - 1);
     for (GamePiece p : d.asList()) expect("in the pool, hidden from its owner too", p.getName().contains("in the Reserve Pool"), true);
-    // drawn by hand onto the Pools board
-    final Map pm = Check.mapNamed("Pools and Losses");
+    // drawn by hand into its box on the table beside the board
+    final Map pm = Check.mapNamed("Main Map");
     final java.awt.Rectangle box = pm.findZone("British Army, not yet deployed").getBounds();
     final VASSAL.build.module.map.PieceMover mover = pm.getComponentsOf(VASSAL.build.module.map.PieceMover.class).get(0);
-    expect("pools map uses the rules mover", mover.getClass().getName(), "waterloo200.RulesMover");
+    expect("the main map uses the rules mover", mover.getClass().getName(), "waterloo200.RulesMover");
     VASSAL.counters.DragBuffer.getBuffer().clear();
     VASSAL.counters.DragBuffer.getBuffer().add(top);
     mover.movePieces(pm, new java.awt.Point(box.x + box.width / 2, box.y + box.height / 2));
@@ -609,7 +631,7 @@ public class CheckRules extends VassalTest {
   }
 
   static Deck pool(String faction) {
-    for (GamePiece p : Check.mapNamed("Pools and Losses").getAllPieces()) {
+    for (GamePiece p : Check.mapNamed("Main Map").getAllPieces()) {
       if (p instanceof Deck && (faction + " Reserve Pool").equals(((Deck) p).getDeckName())) return (Deck) p;
     }
     return null;

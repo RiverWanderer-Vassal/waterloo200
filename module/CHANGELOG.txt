@@ -1,3 +1,11 @@
+v0.8.0
+- Everything is on the main map; the separate Pools window is gone. On the table to the right of the board: the
+  three Reserve Pools (draw bags), the British and French armies not yet deployed (where Reinforcements drawn wait to
+  be placed), the Prussian Eliminated box and a box for reminders.
+- The Prussian corps wait beside their Turn Track boxes: IV Corps and Blücher by turn 3, II Corps by 4, I Corps by 5.
+- The Initiative Disc lies in the space at its holder's end of the Turn Track (the Allied end by the British Morale
+  track, the French end by the French one) and moves when it changes hands.
+- Games saved with earlier versions do not load into this one (the Pools map is gone): start a new game.
 v0.7.0
 - The pointer of the UE modules: Alt + click (Option + click on a Mac) turns your pointer on; the other players see a
   hand with your name follow your mouse over the map and the main window, reaching from your own edge of the board
