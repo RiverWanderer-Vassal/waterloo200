@@ -294,7 +294,7 @@ final class Bar {
         choices.add(new Choice("Pass", () -> act("impulse", "Pass")));
       }
       else {
-        if ("Tactical".equals(impulse) || "Strategic".equals(impulse)) {
+        if (("Tactical".equals(impulse) || "Strategic".equals(impulse)) && !Engine.battleAreas().isEmpty()) {
           choices.add(new Choice("Resolve a Battle...", () -> { Engine.instance().battleDialog(); return null; }));
         }
         choices.add(new Choice("End the Impulse", () -> act("endImpulse")));

@@ -1,3 +1,8 @@
+v0.11.1
+- A Battle lasts one round (rule 6.2.3.1.10): an Area that has fought this Impulse is no longer offered in Resolve a
+  Battle, and the bar offers Resolve a Battle only while an Area is left to fight.
+- A control cube shows only when its Area is empty or contested: an Area holding only one side's units is that
+  side's by definition (rule 1.5).
 v0.11.0
 - Moving a block: click it and the Areas it may reach now are lit. Click one to move it there, or drag it. While you
   drag, a no-entry sign follows the pointer over a place it may not go. Signs on a lit Area: Stop (it engages and must

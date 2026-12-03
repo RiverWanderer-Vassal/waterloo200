@@ -196,6 +196,10 @@ public class CheckRules extends VassalTest {
     expect("Somerset on the British Morale track", area(id("British-004")), "Main Map: British Morale 10");
     expect("Somerset face up", id("British-004").getProperty("ObscuredToOthers"), false);
     expect("committed artillery reduced", id("France-003").getProperty("Step_Facing"), 4);
+    // one round only (6.2.3.1.10): Area 57 is no longer offered for a Battle this Impulse
+    final Method ba = engine.getClass().getDeclaredMethod("battleAreas");
+    ba.setAccessible(true);
+    expect("one round: Area 57 not offered again", ((java.util.List<?>) ba.invoke(null)).contains("57"), false);
 
     // the Area mouse-over panel (Overlay.describe): what it says of Area 57 after the battle, and of some specials
     final String a57 = describe("57");

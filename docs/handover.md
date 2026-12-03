@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.11.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.11.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -194,6 +194,15 @@ Status on 3 December 2026:
   (`Engine.moveTo`). Only the viewer's own blocks (`Moves.mine`). Found on the way: since the Pools board went onto
   the main map, a block placed from beside the board skipped every check (`Move.off` now marks it): Reinforcements
   were not checked and "Arriving" never emptied; hand placements at setup had no check at all.
+- 2026-12-03: Mark: "Battles - you seem to allow multiple rounds of battle. is that correct?" No: 6.2.3.1.10 "Battle
+  lasts for 1 round only". The rules code already refused a second battle in an Area (FIRED 6.2.3.1.10) but the
+  dialog still offered it; `Engine.battleAreas()` (contested, not in "Battles") now feeds the dialog and the bar
+  (v0.11.1). Control cubes: 1.5 "A player controls an Area if he is the only player to have units in the Area";
+  1.5.2 places a cube "when an Area switches control". `Overlay.marks` now draws a cube only on an empty or contested
+  Area (Mark: an Area with one side's units is controlled by definition); stored control is unchanged. His "end of
+  impulse capacity check seems to include cubes or dead blocks": `stackingChecks` counts only blocks standing in
+  each Area's zone (no cubes; Morale tracks and the strip are not Areas; checked no Area zone covers the tracks);
+  asked Mark for the Area and the log line.
 - 2026-12-03: Mark, the same day: mouse-over only on blocks, cubes and Area badges, with six refinements he agreed
   (delay 0.5 s, quiet while acting, hidden blocks stay hidden, Shift for any Area, panel clear of the pointer, the
   bars and the buttons, the hover reveals of the strip kept). `Overlay.badgeAt` (circle 52 px, the control cube);
