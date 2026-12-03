@@ -55,7 +55,21 @@ public class CheckI18n extends VassalTest {
       expect("Italian: End the Turn", t.invoke(null, "bar.endTurn", new Object[0]), "Fine del turno");
       expect("Italian: a filled text", t.invoke(null, "bar.reorganize", new Object[] {side.invoke(null, "Prussian")}), "Riorganizza i Prussiani");
       expect("Italian: the hand", t.invoke(null, "hand.caption", new Object[] {side.invoke(null, "French"), 12}),
-        "Mano dei Francesi: 12 blocchi da piazzare. Trascina un blocco sulla mappa.");
+        "Mano (Francesi): 12 blocchi da piazzare. Trascina un blocco sulla mappa.");
+      expect("Italian: a menu item", t.invoke(null, "menu.tactical", new Object[0]), "Azione tattica (6.2)");
+      expect("Italian: a Corps colour", t.invoke(null, "colour.lblue", new Object[0]), "azzurro");
+      // what next and the beginner help, in the player's language (part B): the same step reads differently in Italian,
+      // and on the bar the menu is not named
+      final Class<?> guide = CheckDiscord.loader().loadClass("waterloo200.Guide");
+      final java.lang.reflect.Method next = guide.getMethod("next", boolean.class);
+      forced.set(null, "en");
+      final String enMenu = (String) next.invoke(null, false), enBar = (String) next.invoke(null, true);
+      forced.set(null, "it");
+      final String itMenu = (String) next.invoke(null, false), itBar = (String) next.invoke(null, true);
+      System.out.println("what next, Italian: " + itMenu);
+      expect("what next: Italian differs from English", !itMenu.equals(enMenu), true);
+      expect("what next: names the menu", itMenu.contains("Waterloo 200 >") || !enMenu.contains("Waterloo 200 >"), true);
+      expect("what next: the bar does not name the menu", itBar.contains("Waterloo 200 >") || enBar.contains("Waterloo 200 >"), false);
       about(gm, forced);
       forced.set(null, "pt");
       expect("a language with no table: English", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");
