@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.18.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.19.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -329,6 +329,12 @@ Status on 3 December 2026:
   with the side (Italian, German, Polish). Strategic Values read "as many as your Strategic Value (4 British, 4
   Prussian)". Still English: Tutorial steps, Overlay, dialogs, Bot menu, vmcore (GameLogs' chat lines, ChatPlace
   labels via its Strings hook), chat log lines (parts C and D).
+- 2026-12-03: translations stage 2, part C (v0.19.0): the Tutorial (`Guide.Step` holds
+  an id; title and text are keys `tut.<id>.title` / `.text`, the window `tut.*`) and the Area mouse-over panel
+  (`Overlay.describe` and `icon`, keys `area.*`; `area.icon` takes {0} side, {1} colour, {2} type so each language
+  orders them). Shared log lines stay English: `Tr.en(key)` gives the English for the "Tutorial, step N" line.
+  Keys built at run time (tut.<id>, area.<type>) are made outside `Tr.t(...)`, because build.py's key check reads
+  only literal keys. Still English: dialogs, Bot menu, vmcore texts, chat log lines (part D); Help page (part E).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

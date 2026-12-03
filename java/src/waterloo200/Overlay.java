@@ -202,44 +202,43 @@ public class Overlay extends AbstractConfigurable implements Drawable {
     final List<String> l = new ArrayList<>();
     l.add(a.title);
     switch (a.terrain) {
-    case 'G': l.add("Green circle: clear terrain, 1 MP to enter (1.2)"); break;
-    case 'Y': l.add("Yellow circle: rough terrain, 2 MP to enter (1.2)"); break;
-    case 'R': l.add("Red circle: rough terrain, 2 MP to enter (1.2)"); break;
-    default: l.add("Black Area: Prussian deployment, closed to the French and British; Prussians who leave may not re-enter (1.4)");
+    case 'G': l.add(Tr.t("area.green")); break;
+    case 'Y': l.add(Tr.t("area.yellow")); break;
+    case 'R': l.add(Tr.t("area.red")); break;
+    default: l.add(Tr.t("area.black"));
     }
     if (!a.black()) {
-      l.add("Terrain Bonus " + a.bonus + " (added to the defender's fire)");
-      l.add("Stacking: " + a.stack + (a.stack == 1 ? " unit" : " units") + " per side (1.3)");
+      l.add(Tr.t("area.bonus", a.bonus));
+      l.add(Tr.t(a.stack == 1 ? "area.stack1" : "area.stack", a.stack));
     }
-    else l.add("Stacking: unlimited Prussians");
-    if (a.victory) l.add("Victory Area (1.6)");
-    if (!a.chemin.isEmpty()) l.add("Chemin Creux: if the French attack here while it is British and was uncontested at the start of the Impulse, a random "
-                                   + ("orange".equals(a.chemin) ? "orange" : "light blue") + " British unit from the Reserve Pool may join the defence (6.2.3.1.2)");
-    for (int i = 0; i < HQ_OF.length; i += 2) if (HQ_OF[i].equals(a.id)) l.add("General HQ Area of " + HQ_OF[i + 1] + " (6.4)");
-    if ("13".equals(a.id)) l.add("Brunswick: the cavalry and one infantry deploy here; the other infantry may arrive only here (4.1)");
+    else l.add(Tr.t("area.stackPrussians"));
+    if (a.victory) l.add(Tr.t("area.victory"));
+    if (!a.chemin.isEmpty()) l.add(Tr.t("area.chemin", Coach.colour("orange".equals(a.chemin) ? "orange" : "lblue")));
+    for (int i = 0; i < HQ_OF.length; i += 2) if (HQ_OF[i].equals(a.id)) l.add(Tr.t("area.hq", HQ_OF[i + 1]));
+    if ("13".equals(a.id)) l.add(Tr.t("area.brunswick"));
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     final java.util.Map<String, Character> st = Game.stored();
     final char c = Game.control(a, where, st);
     if (Game.contested(a, where)) {
-      String s = "Contested; held by the " + Game.factionName(c) + " (1.5)";
-      if (!Game.setProp("Battles").contains(a.id) && !Game.setProp("ContestedStart").contains(a.id) && !"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) s += "; newly engaged: a battle is mandatory";
+      String s = Tr.t("area.contested", Tr.side(Game.factionName(c)));
+      if (!Game.setProp("Battles").contains(a.id) && !Game.setProp("ContestedStart").contains(a.id) && !"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) s += Tr.t("area.mandatory");
       l.add(s);
     }
-    else l.add("Controlled by the " + Game.factionName(c) + (c == a.start ? "" : " (taken during play)"));
-    if (Game.setProp("Battles").contains(a.id)) l.add("A battle has been fought here this Impulse");
+    else l.add(Tr.t(c == a.start ? "area.controlled" : "area.taken", Tr.side(Game.factionName(c))));
+    if (Game.setProp("Battles").contains(a.id)) l.add(Tr.t("area.fought"));
     int f = 0, b = 0, p = 0;
     for (Game.Block x : where.getOrDefault(a.id, new ArrayList<>())) { if (x.faction() == 'F') f++; else if (x.faction() == 'B') b++; else p++; }
     final List<String> u = new ArrayList<>();
-    if (f > 0) u.add(f + " French");
-    if (b > 0) u.add(b + " British");
-    if (p > 0) u.add(p + " Prussian");
-    l.add(u.isEmpty() ? "No units" : "Units: " + String.join(", ", u));
+    if (f > 0) u.add(f + " " + Tr.side("French"));
+    if (b > 0) u.add(b + " " + Tr.side("British"));
+    if (p > 0) u.add(p + " " + Tr.side("Prussian"));
+    l.add(u.isEmpty() ? Tr.t("area.noUnits") : Tr.t("area.units", String.join(", ", u)));
     if (!a.icons.isEmpty()) {
       final List<String> ic = new ArrayList<>();
       for (String i : a.icons) ic.add(icon(i));
-      l.add("Map icons (setup and reinforcements): " + String.join(", ", ic));
+      l.add(Tr.t("area.icons", String.join(", ", ic)));
     }
-    l.add("Next to Areas " + String.join(", ", labels(a.adj)));
+    l.add(Tr.t("area.next", String.join(", ", labels(a.adj))));
     return l;
   }
 
@@ -255,14 +254,14 @@ public class Overlay extends AbstractConfigurable implements Drawable {
       final String n = key.substring(3);
       return "blucher".equals(n) ? "Blücher" : Character.toUpperCase(n.charAt(0)) + n.substring(1);
     }
-    String side = "British ", rest = key;
-    if (key.startsWith("F")) { side = "French "; rest = key.substring(1); }
-    else if (key.startsWith("p")) { side = "Prussian "; rest = key.substring(1); }
+    String side = "British", rest = key;
+    if (key.startsWith("F")) { side = "French"; rest = key.substring(1); }
+    else if (key.startsWith("p")) { side = "Prussian"; rest = key.substring(1); }
     final String[] parts = rest.split("-");
-    final String colour = "lblue".equals(parts[0]) ? "light blue" : parts[0];
-    final String type = "INF".equals(parts[1]) ? "infantry" : ("CAV".equals(parts[1]) ? "cavalry"
-                        : ("ART".equals(parts[1]) ? "artillery" : "Tactical Leader"));
-    return "brunswick".equals(parts[0]) ? "Brunswick " + type : side + colour + " " + type;
+    final String typeKey = "INF".equals(parts[1]) ? "area.inf" : ("CAV".equals(parts[1]) ? "area.cav"
+                           : ("ART".equals(parts[1]) ? "area.art" : "area.tl"));
+    final String type = Tr.t(typeKey);
+    return "brunswick".equals(parts[0]) ? Tr.t("area.iconBrunswick", type) : Tr.t("area.icon", Tr.side(side), Coach.colour(parts[0]), type);
   }
 
   /** The panel, in the top corner of the visible map away from the mouse, every line wrapped to fit (never cut off). */
