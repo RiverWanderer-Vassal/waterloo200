@@ -10,6 +10,8 @@ Vassal and still plays by hand.
 
 This file is the module. Edit it (and layout.py), rebuild, never hand-edit buildFile.xml.
 """
+import glob
+import re
 import json
 import math
 import os
@@ -451,6 +453,56 @@ for i, lang in enumerate(I18N_LANGS):
             lines.append(prop_escape(k, True) + '=' + prop_escape(w[i]))
     open(os.path.join(WORK, f'Module_{lang}.properties'), 'w', encoding='latin-1').write('\n'.join(lines) + '\n')
 print(f'translations: {", ".join(I18N_LANGS)}; {sum(1 for k, en in keys if en in words)} of {len(keys)} texts')
+
+# the rules code's own words (Tr.java): data/i18n/ui/<lang>.properties (UTF-8) packed as w200/i18n/<lang>.properties.
+# Checked here: every key the code asks for is in en.properties; every other language has only English's keys, each
+# with the same {n} placeholders. A key a language lacks is shown in English (counted, not refused).
+def read_props(path):
+    out, key, val = {}, None, None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.rstrip('\n')
+        if key is None:
+            t = line.lstrip()
+            if not t or t[0] in '#!':
+                continue
+            m = re.match(r'([^=:\s]+)\s*[=:]\s*(.*)$', t)
+            if not m:
+                raise SystemExit(f'{path}: cannot read line: {line}')
+            key, val = m.group(1), m.group(2)
+        else:
+            val += line.lstrip()
+        if val.endswith('\\') and not val.endswith('\\\\'):
+            val = val[:-1]
+            continue
+        out[key] = val
+        key = None
+    return out
+
+
+UI = os.path.join(ROOT, 'data', 'i18n', 'ui')
+ui_en = read_props(os.path.join(UI, 'en.properties'))
+used = set()
+for jf in glob.glob(os.path.join(ROOT, 'java', 'src', PKG, '*.java')):
+    used |= set(re.findall(r'Tr\.t\("([^"]+)"', open(jf, encoding='utf-8').read()))
+missing_en = sorted(k for k in used if k not in ui_en)
+if missing_en:
+    raise SystemExit('Tr.t keys with no English in data/i18n/ui/en.properties: ' + ', '.join(missing_en))
+os.makedirs(os.path.join(WORK, 'w200', 'i18n'), exist_ok=True)
+cover = []
+for f in sorted(os.listdir(UI)):
+    if not f.endswith('.properties'):
+        continue
+    lang = f[:-len('.properties')]
+    tr = read_props(os.path.join(UI, f))
+    for k, v in tr.items():
+        if k not in ui_en:
+            raise SystemExit(f'data/i18n/ui/{f}: {k} is not in en.properties')
+        if sorted(set(re.findall(r'\{\d+\}', v))) != sorted(set(re.findall(r'\{\d+\}', ui_en[k]))):
+            raise SystemExit(f'data/i18n/ui/{f}: {k} has other {{n}} placeholders than the English')
+    shutil.copyfile(os.path.join(UI, f), os.path.join(WORK, 'w200', 'i18n', f))
+    if lang != 'en':
+        cover.append(f'{lang} {len(tr)}')
+print(f'module words: {len(ui_en)} in English; ' + ', '.join(cover))
 
 # the rule books (Help > Rules, RuleBooks.java): the publisher's PDFs from $ART_DIR/rules, copied byte for byte into
 # rules/ (not images/, which Vassal cuts into tiles); w200/rulebooks.txt lists the ones carried

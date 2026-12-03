@@ -270,6 +270,15 @@ Status on 3 December 2026:
   the rules code's words (Waterloo 200 menu, prompt bar, beginner help, Tutorial, Help page, chat log lines, the
   Rules menu's title) through a string table keyed by Vassal's language. Chat lines are sent as text, so each player
   reads the sender's language unless logs become keyed messages: decide that in stage 2.
+- 2026-12-03: translations stage 2, part A (v0.13.0): `Tr` (`Tr.t(key, args...)`, `Tr.side(name)`) reads
+  `w200/i18n/<lang>.properties` (UTF-8, from `data/i18n/ui/`) in Vassal's language; English in `en.properties`, a
+  missing key falls back to English. build.py refuses a `Tr.t` key with no English, a translation key English lacks,
+  or different `{n}` placeholders. Done: welcome window (`Intro`), the bar's buttons and set-up prompt, the hand's
+  caption, the map buttons' tips and comment dialog, the Preferences labels, Help > Rules. Preference choices (View,
+  Seen from, pointer flashes) stay English: they are stored values. Still English: `Guide.next()` (the bar's
+  prompt), `Coach`, the Tutorial, `Overlay`, the Waterloo 200 menu and dialogs (`Engine`, `Bot`), chat log lines.
+  `CheckI18n.code` checks Italian and the fallback through `Tr.forced`. Also: art-private needs `aid-1.jpg` and
+  `aid-2.jpg` (copies of "AID page-001/002.jpg") or the build draws placeholder aids.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

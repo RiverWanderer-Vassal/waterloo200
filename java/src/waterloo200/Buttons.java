@@ -27,8 +27,9 @@ import java.awt.geom.AffineTransform;
  */
 final class Buttons implements Drawable {
   static final int ZOOM_IN = 0, ZOOM_OUT = 1, FIT = 2, PHOTO = 3, COMMENT = 4, WELCOME = 5, COUNT = 6;
-  static final String[] TIPS = {"Zoom in", "Zoom out", "The whole board", "Save a picture of the map",
-                                "Comment on the game (goes in the log, for the test report)", "Welcome: how this module works"};
+  static final String[] TIP_KEYS = {"buttons.zoomIn", "buttons.zoomOut", "buttons.fit", "buttons.save", "buttons.comment",
+                                    "buttons.welcome"};
+  static String tipText(int i) { return Tr.t(TIP_KEYS[i]); }
   static final Color FACE = new Color(255, 250, 235, 215), EDGE = new Color(0x8c7a52), INK = new Color(0x2a1d0a);
   static final int SIZE = 30, STEP = 36, MARGIN = 10;
 
@@ -82,8 +83,7 @@ final class Buttons implements Drawable {
   /** A comment on the game for the test report: a "#comment" line in the log, with the turn and the Impulse. */
   static void comment() {
     final String text = javax.swing.JOptionPane.showInputDialog(GameModule.getGameModule().getPlayerWindow(),
-        "Your comment on the game so far (a bug, the rules, the display, an idea).\nIt goes in the log for everyone, "
-        + "marked #comment.", "Comment on the game", javax.swing.JOptionPane.PLAIN_MESSAGE);
+        Tr.t("buttons.commentAsk"), Tr.t("buttons.commentTitle"), javax.swing.JOptionPane.PLAIN_MESSAGE);
     if (text == null || text.trim().isEmpty()) return;
     final String when = "Turn " + Game.prop("Turn") + (Game.prop("ImpulseSide").isEmpty() ? "" : ", " + Game.prop("ImpulseSide")
                         + " " + Game.prop("Impulse"));
@@ -113,7 +113,7 @@ final class Buttons implements Drawable {
         g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
         icon(g, i, r);
       }
-      if (hover >= 0) tip(g, at(hover), TIPS[hover]);
+      if (hover >= 0) tip(g, at(hover), tipText(hover));
     }
     finally { g.dispose(); }
   }

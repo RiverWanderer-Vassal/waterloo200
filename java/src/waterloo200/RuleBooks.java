@@ -42,7 +42,7 @@ public final class RuleBooks {
       String name = l.getDisplayLanguage(l);
       if (!name.isEmpty()) name = name.substring(0, 1).toUpperCase(l) + name.substring(1);
       return title + (edition.isEmpty() ? "" : ", " + edition) + " (" + name
-        + (original && anyTranslation ? ", original" : "") + ")";
+        + (original && anyTranslation ? ", " + Tr.t("rules.original") : "") + ")";
     }
   }
 
@@ -79,7 +79,7 @@ public final class RuleBooks {
     if (books.isEmpty() || menu != null) return;
     boolean translated = false;
     for (Book b : books) translated |= !b.original;
-    menu = new MenuProxy("Rules");
+    menu = new MenuProxy(Tr.t("rules.menu"));
     for (Book b : books) {
       final String label = b.label(translated);
       menu.add(new MenuItemProxy(new AbstractAction(label) {
@@ -104,7 +104,7 @@ public final class RuleBooks {
         else VASSAL.tools.BrowserSupport.openURL(f.toURI().toString());
       } catch (Exception e) {
         SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(),
-          "The rule book could not be opened: " + e.getMessage(), "Rules", JOptionPane.WARNING_MESSAGE));
+          Tr.t("rules.failed", e.getMessage()), Tr.t("rules.menu"), JOptionPane.WARNING_MESSAGE));
       }
     }, "w200-rulebook");
     th.setDaemon(true);

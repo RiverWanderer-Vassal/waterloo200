@@ -48,61 +48,30 @@ final class Intro {
   }
 
   private static JDialog build() {
-    final JDialog d = new JDialog(GameModule.getGameModule().getPlayerWindow(), "Welcome to Waterloo 200", false);
+    final JDialog d = new JDialog(GameModule.getGameModule().getPlayerWindow(), Tr.t("intro.title"), false);
     final JPanel body = new JPanel();
     body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
     body.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
     body.setBackground(new Color(250, 246, 232));
-    text(body, "<h2 style='margin:0'>Waterloo 200</h2>"
-        + "<p>The battle of 18 June 1815 in wooden blocks (Vento Nuovo Games). The French player has Napoleon's army; the "
-        + "Allied player has Wellington's British army, and Blücher's Prussians who arrive from the east on turns 3 to 5. "
-        + "Five turns, 11:00 to 21:00. Your blocks stand facing you, so the enemy sees only their backs until a battle "
-        + "or an activation reveals them. A side wins when the other's Morale runs out, when its commander falls, or on "
-        + "Victory Areas at the end.</p>");
-    text(body, "<h3>Starting a game</h3>"
-        + "<p>File, New Game, then take a side: French, Allies (British and Prussians), or Solitaire to play both. "
-        + "Choose <b>rules enforced</b> (the module checks every move and puts back one the rules don't allow, saying why) "
-        + "or <b>free play</b> (anything goes, and rules checks are only noted in the log). "
-        + "New to the game? Waterloo 200 menu, <b>Tutorial</b>, plays a first turn with you step by step.</p>");
-    text(body, "<h3>Setting up</h3>"
-        + "<p>Your army waits in your <b>hand</b>, along the bottom of the map. Pick a block and the places it may go "
-        + "light up: click one, or drag the block there. Or let the module deploy both armies at random "
-        + "(Waterloo 200 menu, Deploy the armies at random).</p>");
-    text(body, "<h3>Playing</h3>"
-        + "<p>The <b>bar</b> across the top of the map says whose Impulse it is and offers the choices you have now as "
-        + "buttons: a Tactical Action, a Strategic Action, a Pass, a Battle, ending the Impulse. With beginner help on, "
-        + "it also says what each step means and why. Everything that happens is written in the log.</p>"
-        + "<p><b>Moving a block:</b> click it. The Areas it may reach now are lit; click one, or drag it there. While you "
-        + "drag, a no-entry sign follows the pointer over a place it may not go. Signs on a lit Area tell you more:</p>");
-    sign(body, 0, "<b>Stop:</b> it enters enemy units there and must stop (engaging, rule 3.8).");
-    sign(body, 1, "<b>No battle:</b> from there it could take part in no Battle this Impulse.");
-    sign(body, 2, "<b>No activation:</b> it could not be activated there (Artillery with no movement point left to "
-                  + "reveal, or a Leader in an Area with enemy units).");
-    sign(body, 3, "<b>No entry:</b> while dragging, a place the block may not go.");
-    text(body, "<h3>Seeing the board</h3>"
-        + "<p>Rest the pointer on a block or a cube to see it larger, or on an Area's numbered badge for everything about "
-        + "the Area (terrain, movement cost, stacking, who holds it, neighbours). Hold Shift to see any Area's panel. "
-        + "The commander's portrait at the end of the board's left edge is greyed for the side without the Initiative "
-        + "Disc.</p>"
-        + "<p>Waterloo 200 menu, <b>View</b>: the flat map, or the board tilted with the blocks standing up on it; and "
-        + "which side of the table you see it from. Zoom with Ctrl or Cmd and the mouse wheel (or two fingers on a "
-        + "trackpad); in the standing views Alt or Option and the wheel raise and lower the camera. The buttons down the "
-        + "map's right edge zoom, show the whole board, save a picture, add a comment to the log, and open this window.</p>");
-    text(body, "<h3>Accessibility</h3>"
-        + "<p>Waterloo 200 menu, <b>Accessibility</b>: colour-blind friendly colours (the British orange and striped, "
-        + "lit places yellow), and the wooden-piece sounds on or off.</p>");
-    text(body, "<h3>Learning more</h3>"
-        + "<p>The Tutorial (Waterloo 200 menu); <b>What next?</b> in the same menu; Help, Waterloo 200, for the module's "
-        + "pages and the player aids; and the publisher's Rules Manual (second edition), whose rule numbers the module "
-        + "quotes in the log.</p>");
+    text(body, Tr.t("intro.about"));
+    text(body, Tr.t("intro.starting"));
+    text(body, Tr.t("intro.setup"));
+    text(body, Tr.t("intro.playing"));
+    sign(body, 0, Tr.t("intro.stop"));
+    sign(body, 1, Tr.t("intro.noBattle"));
+    sign(body, 2, Tr.t("intro.noActivation"));
+    sign(body, 3, Tr.t("intro.noEntry"));
+    text(body, Tr.t("intro.seeing"));
+    text(body, Tr.t("intro.access"));
+    text(body, Tr.t("intro.more"));
     final JScrollPane sp = new JScrollPane(body);
     sp.getVerticalScrollBar().setUnitIncrement(16);
     sp.setPreferredSize(new Dimension(TEXT_W + 60, 560));
-    final JCheckBox again = new JCheckBox("Show this window when a game starts", !Boolean.TRUE.equals(View.pref(View.PINTRO)));
+    final JCheckBox again = new JCheckBox(Tr.t("intro.again"), !Boolean.TRUE.equals(View.pref(View.PINTRO)));
     again.addActionListener(e -> GameModule.getGameModule().getPrefs().setValue(View.PINTRO, !again.isSelected()));
-    final JButton tut = new JButton("Start the tutorial");
+    final JButton tut = new JButton(Tr.t("intro.startTutorial"));
     tut.addActionListener(e -> { d.setVisible(false); Guide.open(); });
-    final JButton close = new JButton("Close");
+    final JButton close = new JButton(Tr.t("intro.close"));
     close.addActionListener(e -> {
       d.setVisible(false);
       GameModule.getGameModule().getPrefs().setValue(View.PINTRO, !again.isSelected());

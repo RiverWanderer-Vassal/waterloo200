@@ -36,17 +36,17 @@ public final class View {
   static void install() {
     final Prefs prefs = GameModule.getGameModule().getPrefs();
     if (prefs.getOption(PVIEW) != null) return;
-    add(prefs, new StringEnumConfigurer(PVIEW, "Map view (Flat; or the board tilted with the pieces standing up)", VIEWS));
-    add(prefs, new StringEnumConfigurer(PSIDE, "Map seen from (the board turned half round for the Allied side)", SIDES));
-    add(prefs, new StringEnumConfigurer(PPOINTLOG, "Show pointer flashes when stepping through a log", POINTLOGS));
-    add(prefs, new DoubleConfigurer(PELEV, "Camera height of the standing views, in degrees (22 to 80; Alt or Option + mouse wheel)",
+    add(prefs, new StringEnumConfigurer(PVIEW, Tr.t("prefs.view"), VIEWS));
+    add(prefs, new StringEnumConfigurer(PSIDE, Tr.t("prefs.side"), SIDES));
+    add(prefs, new StringEnumConfigurer(PPOINTLOG, Tr.t("prefs.pointLog"), POINTLOGS));
+    add(prefs, new DoubleConfigurer(PELEV, Tr.t("prefs.elevation"),
                                     Tilt.DEFAULT_ELEVATION));
-    add(prefs, new BooleanConfigurer(PINFO, "Show Area information on mouse-over", Boolean.TRUE));
-    add(prefs, new BooleanConfigurer(PHINTS, "After each Waterloo 200 menu action, say what comes next", Boolean.TRUE));
-    add(prefs, new BooleanConfigurer(PSOUND, "Wooden-piece sounds when a block is picked up, set down or removed", Boolean.TRUE));
-    add(prefs, new BooleanConfigurer(PCB, "Colour-blind friendly colours (British orange and striped; lit places yellow)", Boolean.FALSE));
-    add(prefs, new BooleanConfigurer(PINTRO, "Welcome window already seen (untick to see it again at the next start)", Boolean.FALSE));
-    add(prefs, new BooleanConfigurer(PCOACH, "Beginner help in the bar: what each step means, what to do and why", Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PINFO, Tr.t("prefs.info"), Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PHINTS, Tr.t("prefs.hints"), Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PSOUND, Tr.t("prefs.sound"), Boolean.TRUE));
+    add(prefs, new BooleanConfigurer(PCB, Tr.t("prefs.colourBlind"), Boolean.FALSE));
+    add(prefs, new BooleanConfigurer(PINTRO, Tr.t("prefs.intro"), Boolean.FALSE));
+    add(prefs, new BooleanConfigurer(PCOACH, Tr.t("prefs.coach"), Boolean.TRUE));
     if (prefs.getValue(PVIEW) == null || "".equals(prefs.getValue(PVIEW))) prefs.setValue(PVIEW, VIEWS[0]);
     if (prefs.getValue(PPOINTLOG) == null || "".equals(prefs.getValue(PPOINTLOG))) prefs.setValue(PPOINTLOG, POINTLOGS[0]);
     if (prefs.getValue(PSIDE) == null || "".equals(prefs.getValue(PSIDE))) prefs.setValue(PSIDE, SIDES[0]);
