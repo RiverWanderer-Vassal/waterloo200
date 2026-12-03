@@ -248,6 +248,7 @@ public class CheckRules extends VassalTest {
 
     // rules enforced: no step lost or block eliminated by hand (3.5, 3.6; Mark's game, 3 Dec 2026)
     final GamePiece bruno = id("France-004");
+    if (!area(bruno).startsWith("Main Map: Area")) put(bruno, "Area 72", 0);   // deployment is random: on the board
     final Object brunoStep = bruno.getProperty("Step_Facing");
     final String mode = prop("Mode");
     act("mode", "Enforced");
