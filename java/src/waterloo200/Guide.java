@@ -83,6 +83,13 @@ public final class Guide {
     final Set<String> fought = Game.setProp("Battles");
     for (String id : Engine.newEngagements()) if (!fought.contains(id)) due.add(Data.AREAS.get(id).title);
     if (!due.isEmpty()) s += " " + Tr.t("guide.battleDue", String.join(", ", due));
+    // still moving (no Battle yet): an Area left over its Stacking Limit must be put right before the first Battle
+    // or the end of the Impulse (1.3, 6.2.2; Mark's game, 3 Dec 2026)
+    if (fought.isEmpty()) {
+      final List<String> over = new ArrayList<>();
+      for (String[] o : Engine.overLimit(Game.prop("ImpulseSide"))) over.add(Tr.t("guide.overArea", o[0], o[1], o[2]));
+      if (!over.isEmpty()) s += " " + Tr.t("guide.overstack", String.join("; ", over));
+    }
     return s;
   }
 

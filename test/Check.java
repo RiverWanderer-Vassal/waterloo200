@@ -173,7 +173,7 @@ public class Check extends VassalTest {
     logged("restore", log, "regains a step in Area 52 (Château de Goumont) (now full strength)");
     expect("restored", som.getProperty("Step_Facing"), 1);
     log = key(som, KeyEvent.VK_E);
-    logged("elimination", log, "Somerset is eliminated");
+    logged("elimination", log, "Somerset is eliminated in Area 52 (Château de Goumont)");
     expect("eliminated British block goes to the morale track", where(som), "Main Map: British Morale 10");
     final GamePiece pon = block("Ponsonby");
     key(pon, KeyEvent.VK_E);

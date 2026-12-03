@@ -534,8 +534,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.value() > 0) ok = true; }
       if (!ok) c = c.append(check("6.2", "a Tactical Action needs at least one activated Tactical Leader above Heart Level."));
     }
-    // stacking at the end of movement (1.3, 2.0)
-    c = c.append(stackingChecks(where));
+    // stacking at the end of movement (1.3, 6.2.2: "Units can overstack during movement, but not at the end"). With a
+    // Battle fought, the Movement Phase ended at the first Battle and was checked there (battle()); nothing can be
+    // moved now to put it right, so it is not checked again (Mark's game, 3 Dec 2026: a stop at the end of the
+    // Impulse that nothing could clear)
+    if (Game.setProp("Battles").isEmpty()) c = c.append(stackingChecks(where));
     // Deactivation Phase (6.2.4): Tactical Leaders reduced (not at Heart Level) and concealed, Artillery concealed
     for (String id : Game.setProp("Activated")) {
       final Game.Block l = Game.byId(id);
@@ -570,16 +573,40 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   Command stackingChecks(java.util.Map<String, List<Game.Block>> where) {
     Command c = new NullCommand();
+    for (String[] o : overstacked(where)) c = c.append(check(o[0], o[1]));
+    return c;
+  }
+
+  /**
+   * The Areas breaking the Stacking Limit (1.3: Leaders and Artillery are units too, 3.0) or holding British and
+   * Prussians together (2.0), each as {rule, sentence}. Counts only: the names of concealed blocks are private.
+   */
+  static List<String[]> overstacked(java.util.Map<String, List<Game.Block>> where) {
+    final List<String[]> l = new ArrayList<>();
     for (Data.Area a : Data.AREAS.values()) {
       final List<Game.Block> bs = where.getOrDefault(a.id, new ArrayList<>());
       int f = 0, al = 0; boolean br = false, pr = false;
       for (Game.Block b : bs) { if (b.faction() == 'F') f++; else { al++; if (b.faction() == 'B') br = true; else pr = true; } }
-      if (!a.black() && (f > a.stack || al > a.stack)) {
-        c = c.append(check("1.3", a.title + " holds more than " + a.stack + " units of one Side."));
+      if (!a.black()) {
+        if (f > a.stack) l.add(new String[] {"1.3", a.title + " holds " + f + " French units; its Stacking Limit is " + a.stack + " per Side."});
+        if (al > a.stack) l.add(new String[] {"1.3", a.title + " holds " + al + " Allied units; its Stacking Limit is " + a.stack + " per Side."});
       }
-      if (br && pr) c = c.append(check("2.0", "British and Prussian units may not stack together, as they do in " + a.title + "."));
+      if (br && pr) l.add(new String[] {"2.0", "British and Prussian units may not stack together, as they do in " + a.title + "."});
     }
-    return c;
+    return l;
+  }
+
+  /** For the prompt bar: each Area over its Stacking Limit, as {Area, units, limit} for one Side (1.3). */
+  static List<String[]> overLimit(String side) {
+    final List<String[]> l = new ArrayList<>();
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    for (Data.Area a : Data.AREAS.values()) {
+      if (a.black()) continue;
+      int n = 0;
+      for (Game.Block b : where.getOrDefault(a.id, new ArrayList<>())) if (side.equals(b.side())) n++;
+      if (n > a.stack) l.add(new String[] {a.title, String.valueOf(n), String.valueOf(a.stack)});
+    }
+    return l;
   }
 
   /** The Initiative Disc's place: the space at its holder's end of the Turn Track (layout.py DISC_AT). */
@@ -1031,6 +1058,13 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       c = c.append(check("6.0", "Battles are fought only in a Tactical Action or a Strategic Action that moves units."));
     }
     final Set<String> fought = Game.setProp("Battles");
+    // the first Battle ends the Movement Phase: no Area may be left over its Stacking Limit (1.3, 6.2.2)
+    if (fought.isEmpty()) {
+      for (String[] o : overstacked(where)) {
+        c = c.append(check(o[0], o[1] + " Units may overstack during movement, but not at its end: move units out"
+                                + " before the first Battle."));
+      }
+    }
     if (fought.contains(a.id)) c = c.append(check("6.2.3.1.10", "a Battle lasts one round: " + a.title + " has already fought this Impulse."));
     fought.add(a.id);
     if (fought.size() > battleLimit()) {

@@ -185,6 +185,32 @@ public class CheckRules extends VassalTest {
     put(id("France-006"), "Area 57", -30);
     put(id("France-007"), "Area 57", -30);
     put(id("British-004"), "Area 57", 60);
+    // the first Battle ends the Movement Phase: while an Area is over its Stacking Limit (1.3, 6.2.2), the bar says
+    // so and the Battle is refused (Mark's game, 3 Dec 2026: a stop at the end of the Impulse nothing could clear)
+    {
+      final java.util.Map<GamePiece, java.awt.Point> back = new java.util.LinkedHashMap<>();
+      int n = 0;
+      for (GamePiece p : Check.blocks()) if ("Main Map: Area 57".equals(area(p)) && "French".equals(p.getProperty("Faction"))) n++;
+      for (GamePiece p : Check.blocks()) {
+        if (n > 4) break;
+        final Object b = p.getProperty("BlockId");
+        if ("French".equals(p.getProperty("Faction")) && "INF".equals(p.getProperty("UnitType")) && area(p).startsWith("Main Map: Area")
+            && !"Main Map: Area 57".equals(area(p)) && p != inf72 && !"France-006".equals(b) && !"France-007".equals(b)) {
+          back.put(p, new java.awt.Point(p.getPosition()));
+          put(p, "Area 57", 0);
+          n++;
+        }
+      }
+      logged("over the Stacking Limit: the bar says so", barPrompt(), "Over the Stacking Limit: Area 57 (5 units, limit 4)");
+      final String mode = prop("Mode");
+      act("mode", "Enforced");
+      log = act("battle", "57", "France-003");
+      act("mode", mode);
+      expect("over the Stacking Limit: the first Battle refused", prop("Battles"), "");
+      logged("over the Stacking Limit: the reason in the bar", (String) bar("refused"), "Area 57 holds 5 French units; its Stacking Limit is 4 per Side.");
+      for (java.util.Map.Entry<GamePiece, java.awt.Point> e : back.entrySet()) Check.mapNamed("Main Map").placeOrMerge(e.getKey(), e.getValue());
+      expect("over the Stacking Limit: nothing on the bar once put right", (barPrompt()).contains("Stacking Limit"), false);
+    }
     log = act("battle", "57", "France-003");
     logged("battle", log, "Battle in Area 57: the French attack the British");
     logged("battle", log, "Offensive Fire 15: units 8 (Charlet 4, Bourgeois 4); Tactical Leaders 4 (d'Erlon 4); committed Artillery 3");
@@ -220,11 +246,22 @@ public class CheckRules extends VassalTest {
     disc();
     zoom();
 
-    // a step lost at minimum strength eliminates (3.6)
+    // rules enforced: no step lost or block eliminated by hand (3.5, 3.6; Mark's game, 3 Dec 2026)
     final GamePiece bruno = id("France-004");
+    final Object brunoStep = bruno.getProperty("Step_Facing");
+    final String mode = prop("Mode");
+    act("mode", "Enforced");
+    key(bruno, KeyEvent.VK_R);
+    expect("rules enforced: no step lost by hand", bruno.getProperty("Step_Facing"), brunoStep);
+    key(bruno, KeyEvent.VK_E);
+    expect("rules enforced: no block eliminated by hand", area(bruno).startsWith("Main Map: French Morale"), false);
+    logged("rules enforced: the reason in the bar", (String) bar("refused"), "switch to free play");
+    // in free play: a step lost at minimum strength eliminates (3.6)
+    act("mode", "Free");
     key(bruno, KeyEvent.VK_R);
     log = key(bruno, KeyEvent.VK_R);
-    logged("elimination at minimum", log, "Bruno is eliminated");
+    act("mode", mode);
+    logged("elimination at minimum", log, "Bruno is eliminated in Area");
     expect("Bruno on the French Morale track", area(bruno), "Main Map: French Morale 10");
     final Method lying = Check.mapNamed("Main Map").getClass().getMethod("lying", GamePiece.class);
     expect("an eliminated block lies flat in the standing views", lying.invoke(null, bruno), true);

@@ -103,7 +103,7 @@ def block(u):
         report([KEY_RESTORE], '$PlayerSide$: $LogName$ regains a step in $CurrentZone$ (now $Strength$)',
                'Report restore'),
         report([KEY_REVEAL], '$PlayerSide$: $LogName$ is $Shown$ in $CurrentZone$', 'Report reveal'),
-        report([KEY_ELIM], '$PlayerSide$: $UnitName$ is eliminated ($CurrentZone$)', 'Report elimination'),
+        report([KEY_ELIM], '$PlayerSide$: $UnitName$ is eliminated in $OldZone$', 'Report elimination'),
         report([KEY_POOL], '$PlayerSide$: a $Faction$ block goes to the $Faction$ Reserve Pool', 'Report to pool'),
         calc_prop('LogName', '{ObscuredToOthers ? "a " + Faction + " block" : UnitName}'),
         calc_prop('Shown', '{ObscuredToOthers ? "concealed" : "revealed"}'),
