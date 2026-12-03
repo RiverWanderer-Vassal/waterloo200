@@ -496,6 +496,24 @@ public class CheckRules extends VassalTest {
         expect(n + ": the board point under the pointer stays", Math.abs(still.x - under.x) <= 6 && Math.abs(still.y - under.y) <= 6, true);
       }
     }
+    // the plain wheel (or a two-finger scroll) moves the map, Shift across, in every view (Mark, 3 Dec 2026: "scroll
+    // wheel is not working for the map")
+    for (int i = 0; i < names.length; i++) {
+      act("view", names[i]);
+      m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0).setZoomFactor(1.0);
+      final javax.swing.JViewport vp = (javax.swing.JViewport) v.getParent();
+      vp.setViewPosition(new java.awt.Point(200, 200));
+      for (int mask : new int[] {0, java.awt.event.InputEvent.SHIFT_DOWN_MASK}) {
+        final java.awt.Point p0 = vp.getViewPosition();
+        final java.awt.event.MouseWheelEvent e = new java.awt.event.MouseWheelEvent(v, java.awt.event.MouseEvent.MOUSE_WHEEL,
+            System.currentTimeMillis(), mask, 300, 300, 0, false, java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, 3);
+        for (java.awt.event.MouseWheelListener l : v.getMouseWheelListeners()) l.mouseWheelMoved(e);
+        final java.awt.Point p1 = vp.getViewPosition();
+        final String n = "wheel, " + names[i] + (mask == 0 ? ": down" : ", Shift: across");
+        System.out.println(n + ": " + p0 + " -> " + p1);
+        expect(n, mask == 0 ? p1.y > p0.y && p1.x == p0.x : p1.x > p0.x && p1.y == p0.y, true);
+      }
+    }
     // the map stays put on the screen when the bar above it grows or shrinks (Mark, v0.6.0: "jerking the map")
     m.getComponentsOf(VASSAL.build.module.map.Zoomer.class).get(0).setZoomFactor(0.7);
     act("view", names[0]);

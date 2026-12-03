@@ -329,3 +329,6 @@ Status on 3 December 2026:
 - Pick sound softened (v0.12.1; Mark, 3 Dec 2026: "the click on block sounds is too harsh. soften it off"):
   `src/sounds.py` pick is now ~1 kHz (was 2.35 kHz), 3.5 ms onset, darker contact noise, peak 0.22 (was 0.45).
   place.wav and remove.wav unchanged.
+- Wheel scrolling fixed (v0.12.1; Mark, 3 Dec 2026: "scroll wheel is not working for the map"): since v0.7.0 the map
+  removes Vassal's wheel listeners and handed plain wheel events on to the viewport, where they were lost. `W200Map.pan`
+  now moves the viewport itself (36 px a notch, as CCN UE; Shift across). Test: CheckRules `zoom()`, "wheel, <view>".

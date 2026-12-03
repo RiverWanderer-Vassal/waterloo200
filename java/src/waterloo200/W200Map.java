@@ -182,8 +182,28 @@ public class W200Map extends Map {
       e.consume();
       return;
     }
-    final Component up = theMap.getParent();
-    if (up != null) up.dispatchEvent(SwingUtilities.convertMouseEvent(theMap, e, up));
+    pan(e);
+  }
+
+  /** Pixels the map moves for one notch of the wheel (as CCN UE's BoardCanvas). */
+  static final double PAN_STEP = 36;
+
+  /**
+   * The plain wheel or a two-finger scroll moves the map (Shift, or a sideways swipe: across), as standard Vassal and the
+   * UE modules do (Mark, 3 Dec 2026: "scroll wheel is not working for the map"). Done here, on the viewport, rather than
+   * handed on to the scroll pane, which let the event drop.
+   */
+  private void pan(MouseWheelEvent e) {
+    e.consume();
+    final double d = e.getPreciseWheelRotation() * PAN_STEP;
+    if (d == 0) return;
+    final javax.swing.JViewport vp = scroll.getViewport();
+    final Point p = vp.getViewPosition();
+    final Dimension ext = vp.getExtentSize();
+    final int maxX = Math.max(0, theMap.getWidth() - ext.width), maxY = Math.max(0, theMap.getHeight() - ext.height);
+    if (e.isShiftDown()) p.x = (int) Math.round(Math.max(0, Math.min(maxX, p.x + d)));
+    else p.y = (int) Math.round(Math.max(0, Math.min(maxY, p.y + d)));
+    vp.setViewPosition(p);
   }
 
   /** The zoom range of the wheel (the Zoomer's own levels run 0.2 to 1.4). */
