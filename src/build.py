@@ -154,17 +154,30 @@ def corps_groups(faction):
     return groups
 
 
-def corps_stacks(faction, key, cols=5):
-    """The army not yet deployed, one stack per Corps, in its box on the table beside the board."""
-    title, (x0, y0, x1, y1) = L.SIDE_BOXES[key]
+def laid_out(groups, cols, slots):
+    """Lay the blocks out in rows, Corps by Corps: each Corps starts a new row unless it fits whole on the row so far,
+    one place apart from the Corps before it. Returns [(unit, (x, y))]."""
+    out, i = [], 0
+    for us in groups:
+        col = i % cols
+        if col and col + 1 + len(us) <= cols:
+            i += 1                                       # a gap between two Corps on one row
+        elif col:
+            i += cols - col                              # a new row
+        for u in us:
+            out.append((u, slots[i]))
+            i += 1
+    assert i <= len(slots), f'{i} blocks for {len(slots)} places'
+    return out
+
+
+def mat_stacks(faction, key):
+    """An army not yet deployed, each block lying on its own on its mat beside the board, in rows by Corps."""
+    title = L.SIDE_BOXES[key][0]
     groups = corps_groups(faction)
     keys = sorted(groups, key=lambda g: (g == 'none', g))
-    out = []
-    for i, g in enumerate(keys):
-        cx = x0 + (x1 - x0) * ((i % cols) + 0.5) / cols
-        cy = y0 + 130 + (i // cols) * 200
-        out.append((f'{title}: {g}', int(cx), int(cy), groups[g]))
-    return out
+    cols, slots = L.mat_slots(key)
+    return [(f'{title}: {u["name"]}', x, y, [u]) for u, (x, y) in laid_out([groups[g] for g in keys], cols, slots)]
 
 
 def prussian_zone(turn):
@@ -172,20 +185,21 @@ def prussian_zone(turn):
     return f'Prussian {CORPS_NAMES["Prussian"][corps]}, arriving on turn {turn}'
 
 
-def turn_y(turn):
-    return L.TURN_TRACK[turn - 1][1]
-
-
 STACKS = []
 for fac, key in (('French', 'french_setup'), ('British', 'british_setup')):
-    for nm, x, y, us in corps_stacks(fac, key):
+    for nm, x, y, us in mat_stacks(fac, key):
         STACKS.append((BOARD, nm, x, y, [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
-# the Prussians wait beside their Turn Track boxes (5.1); Blücher comes with IV Corps on turn 3
+# the Prussians wait on their mat, a row per corps by the turn it arrives (5.1); Blücher comes with IV Corps on turn 3
 pg = corps_groups('Prussian')
 for corps, turn in L.PRUSSIAN_CORPS_TURN.items():
-    us = pg[corps] + (pg.get('none', []) if turn == 3 else [])
-    STACKS.append((BOARD, prussian_zone(turn), L.PRUSSIAN_WAIT_X, turn_y(turn),
-                   [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
+    us = (pg.get('none', []) if turn == 3 else []) + pg[corps]
+    x0, y0, x1, y1 = L.prussian_row(turn)
+    cols = (x1 - x0) // L.SLOT
+    left = x0 + (x1 - x0 - cols * L.SLOT) // 2 + L.SLOT // 2
+    assert len(us) <= cols
+    for i, u in enumerate(us):
+        STACKS.append((BOARD, f'{prussian_zone(turn)}: {u["name"]}', left + i * L.SLOT, y0 + 56 + L.SLOT // 2,
+                       [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK)]))
 STACKS.append((BOARD, 'Initiative Disc', *L.DISC_AT['French'], [('Initiative Disc', DISC, L.DISC, L.DISC)]))
 STACKS_MAIN = STACKS + [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1],
                          [('Turn Marker', TURN, L.TURN_CUBE, L.TURN_CUBE)])]
@@ -275,9 +289,6 @@ zones = []
 for a in AREAS:
     path = ';'.join(f'{px},{py}' for px, py in a['poly'])
     zones.append((L.area_title(a), path, [], None))
-# the Prussians waiting by the Turn Track (before the Tracks zone, which they lie over)
-for turn in L.PRUSSIAN_CORPS_TURN.values():
-    zones.insert(0, (prussian_zone(turn), V.rect(0, turn_y(turn) - 58, L.PRUSSIAN_WAIT_X + 46, turn_y(turn) + 58), [], None))
 track = [(n, L.TRACK_X, y) for n, y in L.BRITISH_MORALE + L.FRENCH_MORALE + L.TURN_TRACK]
 track += [(f'Initiative Disc, {side} end', dx, dy) for side, (dx, dy) in L.DISC_AT.items()]
 zones.append(('Tracks', V.rect(0, 0, 250, L.BOARD_H), track, None))
@@ -288,6 +299,9 @@ for key, (title, box) in L.SIDE_BOXES.items():
         regions = [(title, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + 20)]
     elif key == 'prussian_dead':
         regions = L.box_slots(key, 10, 2)
+    if key == 'prussian_setup':                          # a row for each corps, by the turn it arrives
+        for turn in sorted(L.PRUSSIAN_CORPS_TURN.values()):
+            zones.append((prussian_zone(turn), V.rect(*L.prussian_row(turn)), [], None))
     zones.append((title, V.rect(*box), regions, None))
 area_board(x, BOARD, L.TABLE_IMAGE, zones)
 x.leaf(V.MAPP + 'StackMetrics', bottom=40, color='', disabled='false', downDistance=-6, exSepX=40, exSepY=40,

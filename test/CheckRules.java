@@ -325,6 +325,18 @@ public class CheckRules extends VassalTest {
       final GamePiece dead = id("British-004");
       final GamePiece hd = m.findPiece(m.componentToMap(m.mapToComponent(dead.getPosition())), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
       expect(names[i] + ": a click on a block lying on a track finds it", hd != null && "British-004".equals(hd.getProperty("BlockId")), true);
+      // the Prussians waiting on their mat lie each on its own: a click on a block's top face finds it
+      if (i > 0) {
+        final GamePiece zi = Check.block("Zieten");
+        final GamePiece pile = zi.getParent() != null ? zi.getParent() : zi;
+        final int n2 = pile instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) pile).getPieceCount() : 1;
+        final java.awt.Point pc = m.mapToComponent(pile.getPosition());
+        final double lift = 8 * 82 / 16.0 * Math.cos(Math.toRadians(45)) * m.getZoom() * (Double) scaleAt.invoke(m, pile.getPosition());
+        final java.awt.Point topAt = new java.awt.Point(pc.x, pc.y - (int) Math.round((n2 - 1) * lift + lift));
+        final GamePiece hp = m.findPiece(m.componentToMap(topAt), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+        expect(names[i] + ": a click on the top of a waiting Prussian block finds it (" + n2 + " in its stack)",
+               hp != null && "Prussian".equals(hp.getProperty("Faction")), true);
+      }
       final double kn = (Double) scaleAt.invoke(m, near), kf = (Double) scaleAt.invoke(m, far);
       if (i == 0) expect("Flat: the ordinary map size", m.getPreferredSize(), flat);
       if (i == 1) expect("perspective: the near side bigger than the far side", kn > kf * 1.1, true);

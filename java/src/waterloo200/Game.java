@@ -36,8 +36,6 @@ public final class Game {
    * and the Prussian losses (Mark, 3 Dec 2026: "no separate window"; src/layout.py BOARD_W and SIDE_BOXES).
    */
   public static final int BOARD_W = 4961;
-  /** The Prussians waiting by the Turn Track (layout.py PRUSSIAN_WAIT_X, the Turn Track boxes 3 to 5). */
-  static final java.awt.Rectangle PRUSSIANS_WAITING = new java.awt.Rectangle(0, 1700, 100, 360);
 
   private Game() { }
 
@@ -78,9 +76,9 @@ public final class Game {
   /** The Reserve Pools and the boxes beside the board: on the main map since v0.8.0. */
   public static Map pools() { return main(); }
 
-  /** A map point off the board: on the table beside it, or with the Prussians waiting by the Turn Track. */
+  /** A map point off the board: on the table beside it (the mats: pools, armies waiting, Prussian losses). */
   public static boolean offBoard(Point pt) {
-    return pt != null && (pt.x >= BOARD_W || PRUSSIANS_WAITING.contains(pt));
+    return pt != null && pt.x >= BOARD_W;
   }
 
   private static Map find(String name) {
