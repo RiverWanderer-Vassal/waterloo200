@@ -56,11 +56,52 @@ public class CheckI18n extends VassalTest {
       expect("Italian: a filled text", t.invoke(null, "bar.reorganize", new Object[] {side.invoke(null, "Prussian")}), "Riorganizza i Prussiani");
       expect("Italian: the hand", t.invoke(null, "hand.caption", new Object[] {side.invoke(null, "French"), 12}),
         "Mano dei Francesi: 12 blocchi da piazzare. Trascina un blocco sulla mappa.");
+      about(gm, forced);
       forced.set(null, "pt");
       expect("a language with no table: English", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");
       expect("an unknown key shows itself", t.invoke(null, "no.such.key", new Object[0]), "no.such.key");
     } finally {
       forced.set(null, null);
     }
+  }
+
+  /** Help > About (About.java): the credits and the module's history in the player's language, the publisher's
+   *  website, the box picture carried, and no Vassal AboutScreen beside it. */
+  static void about(GameModule gm, java.lang.reflect.Field forced) throws Exception {
+    final Class<?> a = CheckDiscord.loader().loadClass("waterloo200.About");
+    final java.lang.reflect.Method sections = a.getDeclaredMethod("sections");
+    sections.setAccessible(true);
+    forced.set(null, "en");
+    String all = String.join(" ", (String[]) sections.invoke(null));
+    for (String w : new String[] {"Emanuele Santandrea", "Vento Nuovo Games", "second edition", "Filip Labarque", "Waterloo v1.0.0",
+                                  "Jim O'Neill", "Mark Benson", "Waterloo 200 v" + gm.getGameVersion(), "unofficial"})
+      expect("About names " + w, all.contains(w), true);
+    forced.set(null, "it");
+    all = String.join(" ", (String[]) sections.invoke(null));
+    expect("About in Italian", all.contains("Il modulo Vassal") && all.contains("Filip Labarque"), true);
+    final java.lang.reflect.Field url = a.getDeclaredField("PUBLISHER_URL");
+    url.setAccessible(true);
+    expect("About: the publisher's website", url.get(null), "https://ventonuovo.net/");
+    final java.lang.reflect.Field img = a.getDeclaredField("IMAGE");
+    img.setAccessible(true);
+    boolean pic;
+    try (InputStream in = gm.getDataArchive().getInputStream("images/" + img.get(null))) { pic = in != null; } catch (Exception e) { pic = false; }
+    expect("About: the box picture is carried", pic, true);
+    if (!java.awt.GraphicsEnvironment.isHeadless()) {   // a picture of the page, English and Japanese, to look at
+      final java.lang.reflect.Method build = a.getDeclaredMethod("build");
+      build.setAccessible(true);
+      for (String lang : new String[] {"en", "ja"}) {
+        forced.set(null, lang);
+        final javax.swing.JDialog d = (javax.swing.JDialog) build.invoke(null);
+        final java.awt.Container c = d.getContentPane();
+        final java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(c.getWidth(), c.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        final java.awt.Graphics2D g = im.createGraphics(); c.printAll(g); g.dispose();
+        javax.imageio.ImageIO.write(im, "png", new java.io.File("out/about-" + lang + ".png"));
+        System.out.println("About page " + lang + ": " + c.getWidth() + "x" + c.getHeight());
+        d.dispose();
+      }
+    }
+    expect("About: no Vassal AboutScreen beside it",
+      gm.getAllDescendantComponentsOf(VASSAL.build.module.documentation.AboutScreen.class).size(), 0);
   }
 }
