@@ -1,3 +1,11 @@
+v0.17.0
+- Make a video of a game (Waterloo 200 menu): choose a game's log (this game's by default), the size (1440p or
+  1080p) and the pace (every line held long enough to read, brisk, or quick). The video opens with the battle's
+  title, who played and when, shows the whole board after each step with the step's lines in a strip under it (and
+  as subtitles), sounds the wooden pieces as they move, and ends with the result and the credits. It is made in the
+  background, so you can play on, and saved beside the log as "<log name> film.mp4". Videos need ffmpeg, a free
+  program: if it is not on your computer, the module says how to get it (on a Mac: brew install ffmpeg).
+- Where the chat sits is also in the Waterloo 200 menu.
 v0.15.0
 - Every game is logged without asking, as in the C&C Ultimate Edition modules: each game gets its own folder in
   Documents/Vassal Module Logs/Waterloo 200, named for the players and the day, holding the Vassal log (open it with

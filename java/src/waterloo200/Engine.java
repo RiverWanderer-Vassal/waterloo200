@@ -63,6 +63,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     About.install();
     // every game logged, its chat indexed and saved beside it (C&C UE standard; Mark, 3 Dec 2026)
     vmcore.GameLogs.install(new vmcore.GameLogs.Setup("Waterloo 200", "W200", View.TAB, Engine::position, Engine::players));
+    vmcore.FilmMaker.install("W200", Engine::filmWords);
     GameModule.getGameModule().getGameState().addGameComponent(this);
     button = new JButton("Waterloo 200");
     button.setToolTipText("Waterloo 200 rules: Impulses, battles, reorganization, reports");
@@ -113,6 +114,39 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final int ph = PHASES.indexOf(Game.prop("Phase"));
     final vmcore.GameLogs g = vmcore.GameLogs.get();
     return "t" + (t.matches("\\d+") ? t : "0") + "." + Math.max(0, ph) + "." + (g == null ? 0 : g.steps());
+  }
+
+  /**
+   * A film's words for a game's log (vmcore.VlogFilm; cc-ue-core "Battle film title card": the battle and its date, the
+   * sides, then who played and when, coming in late). The film sees both armies unmasked (Solitaire), in the player's
+   * own view.
+   */
+  static java.util.Properties filmWords(java.io.File vlog) {
+    final java.util.Properties p = new java.util.Properties();
+    p.setProperty("side", "Solitaire");
+    p.setProperty("mark", "w200");
+    p.setProperty("title", "Waterloo, 18 June 1815");
+    p.setProperty("opening.1", "T|Waterloo, 18 June 1815");
+    p.setProperty("opening.2", "D|French v Allies");
+    final java.util.regex.Matcher m = java.util.regex.Pattern.compile("W200-(.+)Vs(.+)-(\\d\\d)(\\d\\d)(\\d\\d)\\d\\d+\\.vlog").matcher(vlog.getName());
+    if (m.matches()) {
+      final String[] months = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+      final int mo = Integer.parseInt(m.group(4));
+      final String who = m.group(1).equals(m.group(2)) ? m.group(1) + " (both sides)" : m.group(1) + " (French) v " + m.group(2) + " (Allies)";
+      p.setProperty("opening.3", "G||late");
+      p.setProperty("opening.4", "S|" + who + ", " + Integer.parseInt(m.group(5)) + " " + (mo >= 1 && mo <= 12 ? months[mo - 1] : "") + " 20" + m.group(3) + "|late");
+    }
+    p.setProperty("result.1", "H|Waterloo, 18 June 1815");
+    p.setProperty("resultProperty", "Result");
+    p.setProperty("unfinished", "The game was left before its end");
+    p.setProperty("credits.1", "H|Waterloo 200");
+    p.setProperty("credits.2", "B|Designed by Emanuele Santandrea, published by Vento Nuovo Games");
+    p.setProperty("credits.3", "G|");
+    p.setProperty("credits.4", "S|Module by Mark Benson");
+    p.setProperty("sound.move", "sounds/place.wav");
+    p.setProperty("pref." + View.PVIEW, View.VIEWS[View.mode()]);
+    p.setProperty("pref." + View.PCB, String.valueOf(View.colourBlind()));
+    return p;
   }
 
   /** The two players for a log's name: the French player, then the Allied (one name twice when one plays both). */
@@ -220,6 +254,13 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final JMenuItem o = new JMenuItem("Optional rules...");
     o.addActionListener(e -> optionsDialog());
     m.add(o);
+    m.addSeparator();
+    // a video of a game from its log (C&C UE standard; Mark, 3 Dec 2026: "add UE logfile an video functions")
+    final JMenuItem fv = new JMenuItem("Make a video of a game...");
+    fv.addActionListener(e -> vmcore.FilmMaker.open());
+    m.add(fv);
+    // where the chat sits, also here (the chat's heading has the same choice)
+    m.add(vmcore.ChatPlace.submenu());
     if ("Over".equals(phase)) m.insert(new JLabel("<html><body style='width:300px'>The game is over: " + Game.prop("Result") + "</body></html>"), 0);
     return m;
   }
