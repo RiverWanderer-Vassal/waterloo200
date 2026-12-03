@@ -1,3 +1,12 @@
+v0.7.0
+- The pointer of the UE modules: Alt + click (Option + click on a Mac) turns your pointer on; the other players see a
+  hand with your name follow your mouse over the map and the main window, reaching from your own edge of the board
+  in your side's colour, at the same place whatever their zoom, view or side. Hold Alt to flash it; Alt + click
+  again or any plain click turns it off. Flashes go in the log (shown when stepping through a game by email).
+- Zoom: Ctrl or Cmd + mouse wheel, or + two-finger scroll on a trackpad, zooms smoothly about the pointer in every
+  view (Vassal's own wheel zoom, Cmd only on a Mac and in steps, is replaced).
+- The map no longer jumps between actions: the bar keeps its tallest height, and the map stays put on the screen
+  when the bar changes.
 v0.6.0
 - The board can be seen from the Allied side: Waterloo 200 > View > "From the Allied side (north)" turns it half
   round, in Flat and both Standing views. By default the board is seen from the side you play, so a player who

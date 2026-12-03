@@ -128,6 +128,22 @@ Status on 3 December 2026:
   viewer; depth order reverses; blocks lying on the tracks turn with the board. The map is redrawn when the side
   played changes. Check: `CheckRules.views`, each view from the Allied side.
 
+- 2026-12-03: Mark: "the pointer and orientation standards from CCUE core and CCN UE would be useful". Source:
+  cc-ue-core `docs/standards.md` ("The pointer"; "the player's own side is always at the bottom", done in v0.6.0).
+  `Pointer.java` is a copy of cc-ue-core `ccue.ui.Pointer` (package and property names changed only; keep it in step);
+  `PointerLink` wires it to Vassal: a command sent to the others (never logged) for the live pointer, a logged one
+  for each flash (with whether another player was connected; pref `W200_PointerInLogs`), the board as fractions of
+  the map through the map's camera, the hand's edge from the side (French south, Allies north, against
+  `View.turned()`), its outline the side's wood colour. A candidate for vassal-module-core (raised with the
+  coordinator). Check: `CheckRules.pointer`.
+- 2026-12-03: Mark: "trackpad / mouse zoom controls should work - right? They do not." Vassal's Zoomer zooms on the
+  wheel with Cmd only on a Mac, in steps, and scrolls too. `W200Map.zoomAt`: Ctrl or Cmd + wheel zooms smoothly
+  (x1.12 a notch, 0.2 to 1.4) about the pointer; `ownWheel` takes the Zoomer's listener off the map. Check:
+  `CheckRules.zoom`.
+- 2026-12-03: Mark: "jerking the map between turns or actions is very annoying". The bar's height changed with each
+  prompt and the map (below it since v0.5.1) moved with it. `Bar.layout` keeps the tallest height for the width and
+  help setting; `W200Map.topInset` scrolls by the change so the board stays put. Check: "the map stays put".
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
