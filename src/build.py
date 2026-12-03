@@ -480,6 +480,9 @@ for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
         shutil.copy(p, os.path.join(WORK, f))
 if custom:
     shutil.copytree(os.path.join(OUT, 'modcode', PKG), os.path.join(WORK, PKG))
+    # the shared pieces (java/src/vmcore: logs, chat place, films), made to move into vassal-module-core whole
+    if os.path.isdir(os.path.join(OUT, 'modcode', 'vmcore')):
+        shutil.copytree(os.path.join(OUT, 'modcode', 'vmcore'), os.path.join(WORK, 'vmcore'))
 
 vmod_name = f"{NAME.replace(' ', '')}_v{VERSION}.vmod"
 dist = os.path.join(ROOT, 'dist', vmod_name)
