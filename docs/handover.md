@@ -215,6 +215,23 @@ Status on 3 December 2026:
   intro and player aids, a fan translation of the 2015 rules by "tostador" (labsk.net topic 154441, files on Box). The
   2015 box listed English, German, French, Spanish and Italian, but no German or French files were found online.
   Not bundled: waiting for Mark (permission from Vento Nuovo and the translator).
+- 2026-12-03: translations, Mark's choice "Everything, in stages" (decision card). Stage 1 (done): Vassal's own
+  translation (Preferences > General > User Interface Language) in Vassal's ten languages (da de es fr it ja ko nl pl
+  zh): `VASSAL.i18n.Language` with one `Translation` per language, `Module_<lang>.properties` written by build.py from
+  `data/i18n/strings.tsv` (English and its ten translations, one row per text; Vassal's own wording reused for the deck
+  and zoom commands) and `data/i18n/keys.tsv` (the keys players may read, made by `test/I18nKeys.java`: run
+  `java -cp "out/test:$LIB/*" I18nKeys dist/<vmod> data/i18n/keys.tsv` after changing the buildFile's buttons, windows
+  or piece commands). Translated: toolbar buttons and tooltips, Player Aids tabs, About, Notes, Markers, the Retire
+  button, the Reserve Pool deck commands, zoom, the map's move lines, block commands (Eliminate, Lose/Regain a step,
+  Return to the Reserve Pool, Reveal or conceal, Rotate), the disc, Turn Marker, control cubes and hidden block names.
+  Never translated: names Vassal or the rules code look things up by (maps, zones, regions, decks, windows, leaders'
+  names) and the Report Action log formats (they mix in English values such as the faction; stage 2). Vassal applies
+  a translation at load in the Player only (Launcher calls `Localization.translate()`; the headless tests don't):
+  `CheckI18n` checks every key exists and sample words; a scratch run with `Locale=it` in the test prefs and
+  `Localization.translate()` showed the toolbar in Italian. Stage 2 (to do, after the bots thread's PR #23 merges):
+  the rules code's words (Waterloo 200 menu, prompt bar, beginner help, Tutorial, Help page, chat log lines, the
+  Rules menu's title) through a string table keyed by Vassal's language. Chat lines are sent as text, so each player
+  reads the sender's language unless logs become keyed messages: decide that in stage 2.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

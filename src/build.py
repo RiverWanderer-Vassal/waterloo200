@@ -195,6 +195,15 @@ x.leaf(V.P + 'documentation.AboutScreen', fileName=L.ABOUT_IMAGE, title=f'About 
 x.leaf(V.P + 'documentation.BrowserHelpFile', contents='help', startingPage='index.html',
        title='How to use this module')
 x.close()
+# Vassal's own translation (Preferences > General > User Interface Language): one Translation per language in
+# data/i18n/strings.tsv, its words in Module_<lang>.properties (written below)
+I18N = [l.rstrip('\n').split('\t') for l in open(os.path.join(ROOT, 'data', 'i18n', 'strings.tsv'), encoding='utf-8')
+        if l.strip() and not l.startswith('#')]
+I18N_LANGS = I18N[0][1:]
+x.open('VASSAL.i18n.Language')
+for lang in I18N_LANGS:
+    x.leaf('VASSAL.i18n.Translation', locale=f'{lang},')
+x.close()
 V.roster(x, SIDES)
 V.global_options(x, centerOnMove='Never')
 x.leaf('VASSAL.build.module.Chatter')
@@ -418,6 +427,30 @@ with open(os.path.join(WORK, 'w200', 'areas.txt'), 'w', encoding='utf-8') as f:
                           f'{s1[0]},{s1[1]};{s2[0]},{s2[1]}',
                           ';'.join(f'{x},{y}' for x, y in slots(a)) or f'{s1[0]},{s1[1]}']) + '\n')
 shutil.copy(os.path.join(ROOT, 'data', 'units.csv'), os.path.join(WORK, 'w200', 'units.csv'))
+
+# the translations: for each key players may read (data/i18n/keys.tsv, from test/I18nKeys.java) whose English is in
+# strings.tsv, its words in that language; Vassal reads Module_<lang>.properties (ISO 8859-1 with \\u escapes)
+def prop_escape(t, key=False):
+    out = []
+    for i, ch in enumerate(t):
+        if ch == '\\': out.append('\\\\')
+        elif ch in ':=#!' or (key and ch == ' ') or (ch == ' ' and i == 0): out.append('\\' + ch)
+        elif ord(ch) > 126 or ord(ch) < 32: out.append('\\u%04x' % ord(ch) if ord(ch) < 0x10000 else ch)
+        else: out.append(ch)
+    return ''.join(out)
+
+
+words = {row[0]: row[1:] for row in I18N[1:]}
+keys = [l.rstrip('\n').split('\t', 1) for l in open(os.path.join(ROOT, 'data', 'i18n', 'keys.tsv'), encoding='utf-8')
+        if l.strip() and not l.startswith('#')]
+for i, lang in enumerate(I18N_LANGS):
+    lines = [f'# Waterloo 200: {lang} (src/build.py from data/i18n)']
+    for k, en in keys:
+        w = words.get(en.replace('\\n', '\n'))
+        if w and i < len(w) and w[i]:
+            lines.append(prop_escape(k, True) + '=' + prop_escape(w[i]))
+    open(os.path.join(WORK, f'Module_{lang}.properties'), 'w', encoding='latin-1').write('\n'.join(lines) + '\n')
+print(f'translations: {", ".join(I18N_LANGS)}; {sum(1 for k, en in keys if en in words)} of {len(keys)} texts')
 
 # the rule books (Help > Rules, RuleBooks.java): the publisher's PDFs from $ART_DIR/rules, copied byte for byte into
 # rules/ (not images/, which Vassal cuts into tiles); w200/rulebooks.txt lists the ones carried

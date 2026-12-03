@@ -203,5 +203,6 @@ public class Check extends VassalTest {
       .anyMatch(c -> c.getClass().getName().endsWith(".Engine"));
     expect("custom code loaded from the module", custom, !"false".equals(System.getProperty("expect.custom")));
     if (custom) { CheckRules.tutorial(gm); CheckRules.run(gm); CheckBot.run(gm); CheckDiscord.run(gm); CheckRuleBooks.run(gm); }
+    CheckI18n.run(gm);
   }
 }
