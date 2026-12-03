@@ -238,8 +238,7 @@ final class Bar {
     if (Engine.instance() == null) { prompt = ""; return; }
     final String me = Engine.mySide();
     final boolean solo = "Solitaire".equals(me);
-    final String next = Guide.next().replace("Choose from the Waterloo 200 menu: ", "Choose ")
-                                    .replace("Waterloo 200 > ", "");
+    final String next = Guide.next(true);
     if (!"true".equals(Game.prop("Deployed"))) {
       prompt = Tr.t("bar.setup");
       for (String side : new String[] {"French", "Allies"}) choices.add(new Choice(Bot.label(side), () -> Bot.toggle(side)));
@@ -249,7 +248,7 @@ final class Bar {
       return;
     }
     final String phase = Game.prop("Phase");
-    if ("Over".equals(phase)) { prompt = "The game is over: " + Game.prop("Result") + "."; return; }
+    if ("Over".equals(phase)) { prompt = Tr.t("guide.over", Game.prop("Result")); return; }
     final String bot = Bot.due();
     if (bot != null && !me.isEmpty()) {
       prompt = Bot.prompt(bot);

@@ -1,3 +1,8 @@
+v0.18.0
+- The prompt bar's instructions, the beginner help ("What it means / What to do now / Why"), "What next?" and the
+  Waterloo 200 menu now speak your Vassal language too (Danish, Dutch, French, German, Italian, Japanese, Korean,
+  Polish, Spanish, Chinese). Still in English: the Tutorial, the mouse-over panels, the dialogs, the Bot menu and the
+  chat log.
 v0.17.0
 - Make a video of a game (Waterloo 200 menu): choose a game's log (this game's by default), the size (1440p or
   1080p) and the pace (every line held long enough to read, brisk, or quick). The video opens with the battle's

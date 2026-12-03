@@ -167,44 +167,44 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   private JPopupMenu menu() {
     final JPopupMenu m = new JPopupMenu();
     final String phase = Game.prop("Phase");
-    final JMenuItem nx = new JMenuItem("What next? (only you see it)");
-    nx.addActionListener(e -> Ops.tell("Next: " + Guide.next()));
+    final JMenuItem nx = new JMenuItem(Tr.t("menu.next"));
+    nx.addActionListener(e -> Ops.tell(Tr.t("guide.next", Guide.next())));
     m.add(nx);
-    final JMenuItem tu = new JMenuItem("Tutorial: play a first turn step by step...");
+    final JMenuItem tu = new JMenuItem(Tr.t("menu.tutorial"));
     tu.addActionListener(e -> Guide.open());
     m.add(tu);
     m.addSeparator();
-    if (!"true".equals(Game.prop("Deployed"))) item(m, "Deploy the armies at random (rule 4.0)", "deploy");
-    item(m, "Tactical Action (6.2)", "impulse", "Tactical");
-    item(m, "Strategic Action: move units (6.1 A)", "impulse", "Strategic");
-    item(m, "Strategic Action: call Reinforcements (6.1 B)", "impulse", "Reinforcements");
-    item(m, "Pass (6.3)", "impulse", "Pass");
+    if (!"true".equals(Game.prop("Deployed"))) item(m, Tr.t("menu.deploy"), "deploy");
+    item(m, Tr.t("menu.tactical"), "impulse", "Tactical");
+    item(m, Tr.t("menu.strategicMove"), "impulse", "Strategic");
+    item(m, Tr.t("menu.strategicReinf"), "impulse", "Reinforcements");
+    item(m, Tr.t("menu.pass"), "impulse", "Pass");
     m.addSeparator();
-    final JMenuItem b = new JMenuItem("Resolve a Battle...");
+    final JMenuItem b = new JMenuItem(Tr.t("menu.battle"));
     b.addActionListener(e -> battleDialog());
     m.add(b);
-    final JMenuItem cc = new JMenuItem("Chemin Creux: add a British reserve unit...");
+    final JMenuItem cc = new JMenuItem(Tr.t("menu.chemin"));
     cc.addActionListener(e -> cheminDialog());
     m.add(cc);
-    item(m, "End the Impulse (Deactivation)", "endImpulse");
+    item(m, Tr.t("menu.endImpulse"), "endImpulse");
     m.addSeparator();
-    final JMenuItem r = new JMenuItem("Reorganize a Faction (6.4)...");
+    final JMenuItem r = new JMenuItem(Tr.t("menu.reorganize"));
     r.addActionListener(e -> reorganizeDialog());
     m.add(r);
-    item(m, "End the Turn", "endTurn");
+    item(m, Tr.t("menu.endTurn"), "endTurn");
     m.addSeparator();
     m.add(Bot.menu());
     m.addSeparator();
-    final JMenuItem s = new JMenuItem("Situation report (only you see it)");
+    final JMenuItem s = new JMenuItem(Tr.t("menu.situation"));
     s.addActionListener(e -> Ops.tell(situation()));
     m.add(s);
-    final JMenuItem l = new JMenuItem("Isolated units of my side (only you see it)");
+    final JMenuItem l = new JMenuItem(Tr.t("menu.isolated"));
     l.addActionListener(e -> Ops.tell(isolatedReport(mySide())));
     m.add(l);
-    final JMenuItem c = new JMenuItem("Set an Area's control...");
+    final JMenuItem c = new JMenuItem(Tr.t("menu.control"));
     c.addActionListener(e -> controlDialog());
     m.add(c);
-    final javax.swing.JMenu v = new javax.swing.JMenu("View");
+    final javax.swing.JMenu v = new javax.swing.JMenu(Tr.t("menu.view"));
     final javax.swing.ButtonGroup vg = new javax.swing.ButtonGroup();
     for (String name : View.VIEWS) {
       final javax.swing.JRadioButtonMenuItem rv = new javax.swing.JRadioButtonMenuItem(name, name.equals(View.VIEWS[View.mode()]));
@@ -222,46 +222,46 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       v.add(rs);
     }
     v.addSeparator();
-    final JMenuItem cu = new JMenuItem("Raise the camera (or Alt / Option + mouse wheel)");
+    final JMenuItem cu = new JMenuItem(Tr.t("menu.cameraUp"));
     cu.addActionListener(e -> View.setElevation(View.elevation() + 5));
     cu.setEnabled(View.mode() != 0);
     v.add(cu);
-    final JMenuItem cd = new JMenuItem("Lower the camera");
+    final JMenuItem cd = new JMenuItem(Tr.t("menu.cameraDown"));
     cd.addActionListener(e -> View.setElevation(View.elevation() - 5));
     cd.setEnabled(View.mode() != 0);
     v.add(cd);
     v.addSeparator();
-    final javax.swing.JCheckBoxMenuItem vi = new javax.swing.JCheckBoxMenuItem("Area information on mouse-over", View.areaInfo());
+    final javax.swing.JCheckBoxMenuItem vi = new javax.swing.JCheckBoxMenuItem(Tr.t("menu.areaInfo"), View.areaInfo());
     vi.addActionListener(e -> View.set(View.PINFO, vi.isSelected()));
     v.add(vi);
-    final javax.swing.JCheckBoxMenuItem vh = new javax.swing.JCheckBoxMenuItem("Say what comes next after each action", Guide.hints());
+    final javax.swing.JCheckBoxMenuItem vh = new javax.swing.JCheckBoxMenuItem(Tr.t("menu.hints"), Guide.hints());
     vh.addActionListener(e -> View.set(View.PHINTS, vh.isSelected()));
     v.add(vh);
     m.add(v);
     // Accessibility (Mark, 3 Dec 2026): colour-blind friendly colours, the wooden-piece sounds
-    final javax.swing.JMenu ac = new javax.swing.JMenu("Accessibility");
+    final javax.swing.JMenu ac = new javax.swing.JMenu(Tr.t("menu.access"));
     final javax.swing.JCheckBoxMenuItem cb = new javax.swing.JCheckBoxMenuItem(
-        "Colour-blind friendly colours (British orange and striped; lit places yellow)", View.colourBlind());
+        Tr.t("menu.colourBlind"), View.colourBlind());
     cb.addActionListener(e -> View.set(View.PCB, cb.isSelected()));
     ac.add(cb);
-    final javax.swing.JCheckBoxMenuItem so = new javax.swing.JCheckBoxMenuItem("Wooden-piece sounds", Sounds.on());
+    final javax.swing.JCheckBoxMenuItem so = new javax.swing.JCheckBoxMenuItem(Tr.t("menu.sounds"), Sounds.on());
     so.addActionListener(e -> View.set(View.PSOUND, so.isSelected()));
     ac.add(so);
     m.add(ac);
-    final JMenuItem in = new JMenuItem("Welcome: an introduction to this module...");
+    final JMenuItem in = new JMenuItem(Tr.t("menu.welcome"));
     in.addActionListener(e -> Intro.open());
     m.insert(in, 2);
-    final JMenuItem o = new JMenuItem("Optional rules...");
+    final JMenuItem o = new JMenuItem(Tr.t("menu.options"));
     o.addActionListener(e -> optionsDialog());
     m.add(o);
     m.addSeparator();
     // a video of a game from its log (C&C UE standard; Mark, 3 Dec 2026: "add UE logfile an video functions")
-    final JMenuItem fv = new JMenuItem("Make a video of a game...");
+    final JMenuItem fv = new JMenuItem(Tr.t("menu.film"));
     fv.addActionListener(e -> vmcore.FilmMaker.open());
     m.add(fv);
     // where the chat sits, also here (the chat's heading has the same choice)
     m.add(vmcore.ChatPlace.submenu());
-    if ("Over".equals(phase)) m.insert(new JLabel("<html><body style='width:300px'>The game is over: " + Game.prop("Result") + "</body></html>"), 0);
+    if ("Over".equals(phase)) m.insert(new JLabel("<html><body style='width:300px'>" + Tr.t("guide.over", Game.prop("Result")) + "</body></html>"), 0);
     return m;
   }
 
@@ -368,7 +368,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "endTurn": return endTurn();
     case "control": return setControl(Data.AREAS.get(a[0]), a[1].charAt(0));
     case "view": View.set(View.PVIEW, a[0]); return new NullCommand();
-    case "next": Ops.tell("Next: " + Guide.next()); return new NullCommand();
+    case "next": Ops.tell(Tr.t("guide.next", Guide.next())); return new NullCommand();
     case "tutorial": return Guide.step();
     case "options": return options(new LinkedHashSet<>(Arrays.asList(a.length > 0 ? a[0].split(",") : new String[0])));
     default: throw new IllegalArgumentException(action);

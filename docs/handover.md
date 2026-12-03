@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.17.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.18.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -322,6 +322,13 @@ Status on 3 December 2026:
   the path chosen (kept in java.util.prefs `w200/film`), `-Dvmcore.ffmpeg`, the PATH, then Homebrew, /usr/local and
   the usual places; Mark's Macs need `brew install ffmpeg` (the module says so when it is missing). Next steps if
   Mark wants them: animations of the moves, a highlights cut, a battlefield tour, music.
+- 2026-12-03: translations stage 2, part B (v0.18.0): `Guide.next(bar)` (keys `guide.*`; `{m}` is "Waterloo 200 >"
+  before a menu item or nothing on the bar, `{c}` the invitation to choose; replaces Bar's old string-replace hack),
+  `Coach` (keys `coach.*`, `colour.*`), and the Waterloo 200 menu's own items (keys `menu.*`; the guide and coach name
+  items with the same words). Side names go in as "({0})" or "strona {0}" where a language's article would change
+  with the side (Italian, German, Polish). Strategic Values read "as many as your Strategic Value (4 British, 4
+  Prussian)". Still English: Tutorial steps, Overlay, dialogs, Bot menu, vmcore (GameLogs' chat lines, ChatPlace
+  labels via its Strings hook), chat log lines (parts C and D).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

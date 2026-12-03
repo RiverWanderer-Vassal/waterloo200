@@ -27,14 +27,24 @@ public final class Guide {
 
   // ------------------------------------------------------------------ what next
 
-  /** What the players do next, in a sentence or three. */
-  public static String next() {
-    if (!"true".equals(Game.prop("Deployed"))) {
-      return "Setup (4.0): each player takes a side (French or Allies; Solitaire to play both), then Waterloo 200 > "
-             + "Deploy the armies at random. New to the game? Waterloo 200 > Tutorial plays a first turn with you.";
-    }
+  /** What the players do next, in a sentence or three, naming the Waterloo 200 menu's items. */
+  public static String next() { return next(false); }
+
+  /**
+   * What the players do next, in the player's language (Tr, keys guide.*). For the prompt bar ({@code bar}), the menu
+   * is not named: the bar shows the choices as buttons ({m} in a text is "Waterloo 200 > " or nothing; {c} the
+   * invitation to choose).
+   */
+  public static String next(boolean bar) {
+    String s = text(bar);
+    s = s.replace("{m}", bar ? "" : Tr.t("guide.menuPath") + " ");
+    return s.replace("{c}", Tr.t(bar ? "guide.chooseBar" : "guide.chooseMenu"));
+  }
+
+  private static String text(boolean bar) {
+    if (!"true".equals(Game.prop("Deployed"))) return Tr.t("guide.setup");
     final String phase = Game.prop("Phase");
-    if ("Over".equals(phase)) return "The game is over: " + Game.prop("Result") + ". Start a new game from the File menu.";
+    if ("Over".equals(phase)) return Tr.t("guide.over", Game.prop("Result"));
     final String turn = Game.prop("Turn");
     if ("Reorganization".equals(phase)) {
       final Set<String> done = Game.setProp("Reorganized");
@@ -46,74 +56,50 @@ public final class Guide {
         final Game.Block sl = Game.leader(f);
         if ("Prussian".equals(f) && (sl == null || !sl.onMap())) continue;
         final Data.Area hq = Data.AREAS.get(Engine.HQ.get(f));
-        return "Turn " + turn + ", Reorganization Phase (6.4): the " + f + " reorganize next with Waterloo 200 > Reorganize a "
-               + "Faction (" + (sl == null ? "the Strategic Leader" : sl.u.name) + " must be in " + hq.title
-               + "). Then place any Reinforcements that arrive on matching icons in Areas you control. When every Faction "
-               + "has reorganized, Waterloo 200 > End the Turn.";
+        return Tr.t("guide.reorgNext", turn, Tr.side(f), sl == null ? Tr.t("guide.theSL") : sl.u.name, hq.title);
       }
-      return "Turn " + turn + ": every Faction has reorganized. Place any Reinforcements still waiting, then Waterloo 200 > End the Turn.";
+      return Tr.t("guide.reorgDone", turn);
     }
     final String impulse = Game.prop("Impulse");
     if (impulse.isEmpty() || "None".equals(impulse)) {
       final String side = Engine.nextSide();
-      String s = "Turn " + turn + ": the " + side + " Impulse. Choose from the Waterloo 200 menu: a Tactical Action "
-                 + "(activate Tactical Leaders, move, fight), ";
-      s += side.equals(Game.prop("Initiative"))
-           ? "a Strategic Action (play the Initiative Disc you hold, to move units or to call Reinforcements), "
-           : "(a Strategic Action needs the Initiative Disc, which the " + Game.prop("Initiative") + " hold), ";
-      s += "or a Pass.";
-      if (Game.intProp("Passes", 0) == 1) s += " The last Impulse was a pass: a second pass in a row ends the Impulses of this turn.";
+      String s = side.equals(Game.prop("Initiative")) ? Tr.t("guide.impulseDisc", turn, Tr.side(side))
+                                                      : Tr.t("guide.impulseNoDisc", turn, Tr.side(side), Tr.side(Game.prop("Initiative")));
+      if (Game.intProp("Passes", 0) == 1) s += " " + Tr.t("guide.secondPass");
       return s;
     }
-    final String side = Game.prop("ImpulseSide");
+    final String side = Tr.side(Game.prop("ImpulseSide"));
     String s;
     switch (impulse) {
     case "Tactical":
-      if (Game.setProp("Activated").isEmpty()) {
-        s = "The " + side + " Tactical Action, Activation Phase (6.2.1): activate up to " + svOf(side) + " Tactical Leaders "
-            + "(not Isolated, at least one above Heart Level): move each up to 3 MP (British 4) if you wish, then reveal it "
-            + "(right-click > Reveal, or Ctrl+V).";
-      }
-      else {
-        s = "The " + side + " Tactical Action. Movement Phase (6.2.2): move units of the activated Corps that are in their "
-            + "Leader's Tactical Range (+1 MP Movement Boosting); reveal Artillery (Ctrl+V) to fire into an adjacent Area. "
-            + "You may make up to " + Engine.battleLimit() + " new engagements. Combat Phase (6.2.3): Waterloo 200 > Resolve "
-            + "a Battle for each Area you attack (up to " + Engine.battleLimit() + "). Then Waterloo 200 > End the Impulse.";
-      }
+      s = Game.setProp("Activated").isEmpty() ? Tr.t("guide.activation", side, svOf(Game.prop("ImpulseSide")))
+                                              : Tr.t("guide.movement", side, Engine.battleLimit());
       break;
-    case "Strategic":
-      s = "The " + side + " Strategic Action (6.1 A): move up to " + svOf(side) + " units with a Line of Communication (no "
-          + "Movement Boosting), at most 1 new engagement; then up to 1 Battle per Faction (Waterloo 200 > Resolve a Battle); "
-          + "then Waterloo 200 > End the Impulse.";
-      break;
-    case "Reinforcements":
-      s = "The " + side + " Strategic Action, Reinforcements (6.1 B): drag the units waiting in the \"not yet deployed\" box "
-          + "onto icons of their type and Corps colour in Areas you control, 1 per icon, without overstacking. No Battle. Then "
-          + "Waterloo 200 > End the Impulse (units not placed go back to the Reserve Pool).";
-      break;
-    default:
-      s = "The " + side + " pass (6.3): you may move one unit (no Movement Boosting, no new engagement). Then Waterloo 200 > End the Impulse.";
+    case "Strategic": s = Tr.t("guide.strategic", side, svOf(Game.prop("ImpulseSide"))); break;
+    case "Reinforcements": s = Tr.t("guide.reinforcements", side); break;
+    default: s = Tr.t("guide.pass", side);
     }
     final List<String> due = new ArrayList<>();
     final Set<String> fought = Game.setProp("Battles");
     for (String id : Engine.newEngagements()) if (!fought.contains(id)) due.add(Data.AREAS.get(id).title);
-    if (!due.isEmpty()) s += " A Battle is still due in the newly contested " + String.join(", ", due) + " (6.2.3).";
+    if (!due.isEmpty()) s += " " + Tr.t("guide.battleDue", String.join(", ", due));
     return s;
   }
 
+  /** The side's Strategic Value: "2", or for the Allies "2 British, 1 Prussian" (each Faction's on the map). */
   static String svOf(String side) {
     final List<String> l = new ArrayList<>();
     for (String f : Engine.factions(side)) {
       final Game.Block sl = Game.leader(f);
-      if (sl != null && sl.onMap()) l.add(String.valueOf(Engine.sv(f)) + ("Allies".equals(side) ? " " + f : ""));
+      if (sl != null && sl.onMap()) l.add(String.valueOf(Engine.sv(f)) + ("Allies".equals(side) ? " " + Tr.side(f) : ""));
     }
-    return l.isEmpty() ? "your Strategic Value in" : String.join(" and ", l);
+    return l.isEmpty() ? "0" : String.join(", ", l);
   }
 
   static boolean hints() { return !Boolean.FALSE.equals(View.pref(View.PHINTS)); }
 
   /** After a menu action: the next step, to this player only (when hints are on). */
-  static void hint() { if (hints()) Ops.tell("Next: " + next()); }
+  static void hint() { if (hints()) Ops.tell(Tr.t("guide.next", next())); }
 
   // ------------------------------------------------------------------ the tutorial
 
