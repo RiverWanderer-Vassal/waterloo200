@@ -71,7 +71,7 @@ public class Rules extends Decorator implements EditablePiece {
     // by hand, with the rules enforced, a block neither loses nor regains steps: the rules code does that in Battles
     // (6.2.3.1.7), Deactivation (6.2.4) and Reorganization (6.4). Mark's game, 3 Dec 2026: three of his units were
     // eliminated by hand to get past a stop, each counting against French Morale (3.6)
-    if (Engine.enforced() && "true".equals(Game.prop("Deployed")) && b.onMap()
+    if (Engine.enforced() && "true".equals(Game.prop("Deployed"))
         && (is(stroke, Ops.KEY_ELIM) || is(stroke, Ops.KEY_REDUCE) || is(stroke, Ops.KEY_RESTORE))) {
       return Engine.check("3.5, 3.6", "with the rules enforced, blocks lose steps or are eliminated only by Battle losses"
           + " and Deactivation, and regain steps only by Reorganization; to correct the board by hand, switch to free play");
