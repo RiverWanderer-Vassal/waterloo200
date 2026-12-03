@@ -30,13 +30,17 @@ TURN_TRACK = [('Turn 1 (11:00 to 13:00)', 1522), ('Turn 2 (13:00 to 15:00)', 164
 TRACK_W = 210          # the track strip is x 20..230
 BOX_H = 104
 
-# ------------------------------------------------------------------ the table beside the board
-# Mark, 3 Dec 2026: "no separate window": the Reserve Pools (the draw bags), the armies not yet deployed, the
-# Prussian losses and the reminders lie on the table to the right of the board, on the main map. The board and the
-# table are one picture (TABLE_IMAGE, lossless PNG): the board's pixels unchanged, the table drawn beside it.
+# ------------------------------------------------------------------ the strip beside the board, and the hands
+# Mark, 3 Dec 2026: "no separate window", then "have the deployement window like a plalyer hand. Once deployment is
+# done ... the remaindar concisely as draw areas at the board edge" and "the player hands can be separate per side":
+# a narrow strip on the board's right edge holds the three Reserve Pools (draw bags), the Prussians arriving and the
+# Prussian losses. The blocks a side has still to place (its army before deployment, Reinforcements drawn) are its
+# hand: W200Map's hand band shows them along the bottom of the window, to that side only. On the map they are kept
+# out of sight in the strip's two hidden places (HAND_KEYS), never drawn there. The board and the strip are one
+# picture (TABLE_IMAGE, lossless PNG): the board's pixels unchanged, the strip drawn beside it.
 TABLE_IMAGE = 'table.png'
-SIDE_X = BOARD_W                         # the table starts at the board's right edge
-SIDE_W = 1140
+SIDE_X = BOARD_W                         # the strip starts at the board's right edge
+SIDE_W = 420
 TABLE_W, TABLE_H = BOARD_W + SIDE_W, BOARD_H
 TABLE_RGB = (58, 52, 44)                 # the table round the board (W200Map.TABLE)
 
@@ -45,47 +49,50 @@ def _box(x0, y0, x1, y1):
     return (SIDE_X + x0, y0, SIDE_X + x1, y1)
 
 
-# key -> (title, (x0, y0, x1, y1)) in map units; the Allies' things at the north end, the French at the south.
-# Mark, 3 Dec 2026: "use the available space on the player mats ... the blocks not just stacked at one end but laid
-# out for good player access": every block waiting on the table lies on its own, in rows by Corps (SLOT apart).
+# key -> (title, (x0, y0, x1, y1)) in map units; the Allies' things at the north end, the French at the south
 SIDE_BOXES = {
-    'british_pool': ('British Reserve Pool', _box(40, 40, 560, 300)),
-    'prussian_pool': ('Prussian Reserve Pool', _box(580, 40, 1100, 300)),
-    'british_setup': ('British Army, not yet deployed', _box(40, 330, 1100, 1150)),
-    'prussian_setup': ('Prussian Army, arriving', _box(40, 1180, 1100, 1750)),
-    'prussian_dead': ('Prussian Eliminated', _box(40, 1780, 1100, 2040)),
-    'notes': ('Reminders', _box(40, 2070, 1100, 2270)),
-    'french_setup': ('French Army, not yet deployed', _box(40, 2300, 1100, 3210)),
-    'french_pool': ('French Reserve Pool', _box(40, 3240, 560, 3500)),
+    'british_pool': ('British Reserve Pool', _box(20, 30, 400, 290)),
+    'prussian_pool': ('Prussian Reserve Pool', _box(20, 310, 400, 570)),
+    'prussian_setup': ('Prussian Army, arriving', _box(20, 590, 400, 930)),
+    'british_setup': ('British Army, not yet deployed', _box(20, 950, 400, 1700)),
+    'prussian_dead': ('Prussian Eliminated', _box(20, 1720, 400, 1960)),
+    'french_setup': ('French Army, not yet deployed', _box(20, 1980, 400, 3220)),
+    'french_pool': ('French Reserve Pool', _box(20, 3240, 400, 3524)),
 }
-SLOT = 104                               # one waiting block's place on a mat (blocks are 82 wide)
-MAT_TITLE = 80                           # the mat's title strip
-MAT_PAD = 10                             # the mat's margin left and right of its blocks
+# the hands' places on the map: not drawn on the strip (the hand band shows the blocks)
+HAND_KEYS = ('british_setup', 'french_setup')
+HAND_STEP = 20                           # a block's place in a hidden hand place (Ops.freePlace: keep in step)
+HAND_PAD = 20
 
 
-def mat_slots(key, title_h=MAT_TITLE):
-    """The places on a mat, row by row: (x, y) centres, SLOT apart, below its title."""
+def hand_slots(key):
+    """The places of the blocks in a hand on the map, row by row, HAND_STEP apart."""
     title, (x0, y0, x1, y1) = SIDE_BOXES[key]
-    cols = (x1 - x0 - 2 * MAT_PAD) // SLOT
-    left = x0 + (x1 - x0 - cols * SLOT) // 2 + SLOT // 2
-    rows = (y1 - y0 - title_h) // SLOT
-    return cols, [(left + c * SLOT, y0 + title_h + SLOT // 2 + r * SLOT) for r in range(rows) for c in range(cols)]
+    cols = (x1 - x0 - 2 * HAND_PAD) // HAND_STEP
+    rows = (y1 - y0 - 2 * HAND_PAD) // HAND_STEP
+    return cols, [(x0 + HAND_PAD + c * HAND_STEP, y0 + HAND_PAD + r * HAND_STEP) for r in range(rows) for c in range(cols)]
 
 
-# the Prussian corps wait on their mat, a row for each by the turn it arrives (rules 5.1: IV Corps turn 3, II Corps
-# turn 4, I Corps turn 5), each row headed by its turn
+# the Prussian corps wait in the strip, a pile for each by the turn it arrives (rules 5.1: IV Corps turn 3, II Corps
+# turn 4, I Corps turn 5), side by side, each headed by its turn
 PRUSSIAN_CORPS_TURN = {'red': 3, 'green': 4, 'blue': 5}
-PRUSSIAN_ROW_H = 160                     # a heading, room for the blocks' thickness, then the row of blocks
-PRUSSIAN_ROW_TITLE = {3: 'Turn 3: IV Corps (red), with Blücher', 4: 'Turn 4: II Corps (green)',
-                      5: 'Turn 5: I Corps (blue)'}
+PRUSSIAN_ROW_TITLE = {3: 'Turn 3', 4: 'Turn 4', 5: 'Turn 5'}
+MAT_TITLE = 50
 
 
 def prussian_row(turn):
-    """(x0, y0, x1, y1) of the row on the Prussian mat for the corps arriving on that turn."""
+    """(x0, y0, x1, y1) of the place in the strip for the corps arriving on that turn (a column)."""
     title, (x0, y0, x1, y1) = SIDE_BOXES['prussian_setup']
     i = sorted(PRUSSIAN_CORPS_TURN.values()).index(turn)
-    top = y0 + MAT_TITLE + i * PRUSSIAN_ROW_H
-    return (x0 + 10, top, x1 - 10, top + PRUSSIAN_ROW_H - 6)
+    w = (x1 - x0 - 20) // 3
+    left = x0 + 10 + i * w
+    return (left, y0 + MAT_TITLE, left + w - 6, y1 - 10)
+
+
+def prussian_pile(turn):
+    """Where the pile of the corps arriving on that turn lies: low in its column, room above for its height."""
+    x0, y0, x1, y1 = prussian_row(turn)
+    return ((x0 + x1) // 2, y1 - 60)
 
 
 # the Initiative Disc sits in the space at its holder's end of the Turn Track (Mark, 3 Dec 2026): the Allied end

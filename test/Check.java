@@ -70,7 +70,19 @@ public class Check extends VassalTest {
   static void home(GamePiece p, String box) {
     final Map m = mapNamed("Main Map");
     final java.awt.Rectangle r = m.findZone(box).getBounds();
-    m.placeOrMerge(p, new Point(r.x + r.width / 2, r.y + r.height / 2));
+    Point at = new Point(r.x + r.width / 2, r.y + r.height / 2);
+    if (box.endsWith("not yet deployed")) {
+      // a hand: each block on a place of its own (Ops.freePlace: 20 apart, 20 in from the edges)
+      search:
+      for (int y = r.y + 20; y < r.y + r.height - 20; y += 20) {
+        for (int x = r.x + 20; x < r.x + r.width - 20; x += 20) {
+          boolean taken = false;
+          for (GamePiece q : m.getPieces()) if (q != p && q.getPosition() != null && q.getPosition().distance(x, y) < 10) { taken = true; break; }
+          if (!taken) { at = new Point(x, y); break search; }
+        }
+      }
+    }
+    m.placeOrMerge(p, at);
     expect(p.getProperty("UnitName") + " back in its box", where(p), "Main Map: " + box);
   }
 
@@ -120,17 +132,18 @@ public class Check extends VassalTest {
     expect("French blocks", f, 54);
     expect("British blocks", b, 42);
     expect("Prussian blocks", p, 20);
-    // the blocks waiting on the mats beside the board lie each on its own, laid out for the players to reach (Mark,
-    // 3 Dec 2026: "the blocks not just stacked at one end but laid out for good player access")
+    // the armies not yet deployed are the sides' hands (Mark, 3 Dec 2026: "have the deployement window like a plalyer
+    // hand"): on the map each block keeps a place of its own in its hand's hidden place, so a click in the band finds it
     int shared = 0, waiting = 0;
     for (GamePiece q : pieces()) {
-      if (q.getProperty("Faction") == null || q.getPosition() == null || q.getPosition().x < 4961) continue;
-      if (q.getParent() instanceof VASSAL.counters.Deck) continue;
+      final Object fac = q.getProperty("Faction");
+      if (!"French".equals(fac) && !"British".equals(fac)) continue;
+      if (q.getPosition() == null || q.getPosition().x < 4961 || q.getParent() instanceof VASSAL.counters.Deck) continue;
       waiting++;
       if (q.getParent() != null && q.getParent().getPieceCount() > 1) shared++;
     }
-    expect("blocks waiting on the mats", waiting > 100, true);
-    expect("each waiting block lies on its own", shared, 0);
+    expect("blocks in the hands", waiting, 96);
+    expect("each block in a hand has its own place", shared, 0);
     if (System.getProperty("w200.pictures") != null && gm.getComponentsOf(VASSAL.build.AbstractConfigurable.class).stream()
           .anyMatch(c -> c.getClass().getName().endsWith(".Engine"))) {
       CheckRules.find(gm);
@@ -162,6 +175,13 @@ public class Check extends VassalTest {
     final GamePiece pon = block("Ponsonby");
     key(pon, KeyEvent.VK_E);
     expect("the next goes to the next box", where(pon), "Main Map: British Morale 9");
+    // a Prussian eliminated goes under the Prussian losses icon at the board's edge (they do not count for Morale)
+    final GamePiece pir = block("Pirch");
+    final Point pirAt = new Point(pir.getPosition());
+    key(pir, KeyEvent.VK_E);
+    expect("an eliminated Prussian goes to the Prussian losses", where(pir), "Main Map: Prussian Eliminated");
+    mapNamed("Main Map").placeOrMerge(pir, pirAt);
+    expect("Pirch back with his corps", where(pir), "Main Map: Prussian II Corps (green), arriving on turn 4");
 
     final GamePiece pr = block("Blücher");
     expect("Blücher starts", where(pr), "Main Map: Prussian IV Corps (red), arriving on turn 3");

@@ -88,7 +88,7 @@ def block(u):
     if elim:
         elim_to = (MAP, first_free(elim, MAP))
     else:
-        elim_to = (MAP, first_free([n for n, _, _ in L.box_slots('prussian_dead', 10, 2)], MAP))
+        elim_to = (MAP, '{"Prussian Eliminated"}')
     is_sl = u['type'] == 'SL'
     back = L.SL_BACKS[fac] if is_sl else L.BACKS[fac]
     props = {'Unit': 'Block', 'Faction': fac, 'Side': 'French' if fac == 'French' else 'Allies',
@@ -154,30 +154,16 @@ def corps_groups(faction):
     return groups
 
 
-def laid_out(groups, cols, slots):
-    """Lay the blocks out in rows, Corps by Corps: each Corps starts a new row unless it fits whole on the row so far,
-    one place apart from the Corps before it. Returns [(unit, (x, y))]."""
-    out, i = [], 0
-    for us in groups:
-        col = i % cols
-        if col and col + 1 + len(us) <= cols:
-            i += 1                                       # a gap between two Corps on one row
-        elif col:
-            i += cols - col                              # a new row
-        for u in us:
-            out.append((u, slots[i]))
-            i += 1
-    assert i <= len(slots), f'{i} blocks for {len(slots)} places'
-    return out
-
-
-def mat_stacks(faction, key):
-    """An army not yet deployed, each block lying on its own on its mat beside the board, in rows by Corps."""
+def hand_stacks(faction, key):
+    """An army not yet deployed: its side's hand (W200Map's hand band shows it); on the map each block has its own
+    place in the hand's hidden place in the strip, Corps by Corps."""
     title = L.SIDE_BOXES[key][0]
     groups = corps_groups(faction)
     keys = sorted(groups, key=lambda g: (g == 'none', g))
-    cols, slots = L.mat_slots(key)
-    return [(f'{title}: {u["name"]}', x, y, [u]) for u, (x, y) in laid_out([groups[g] for g in keys], cols, slots)]
+    units = [u for g in keys for u in groups[g]]
+    cols, slots = L.hand_slots(key)
+    assert len(units) <= len(slots)
+    return [(f'{title}: {u["name"]}', x, y, [u]) for u, (x, y) in zip(units, slots)]
 
 
 def prussian_zone(turn):
@@ -187,19 +173,14 @@ def prussian_zone(turn):
 
 STACKS = []
 for fac, key in (('French', 'french_setup'), ('British', 'british_setup')):
-    for nm, x, y, us in mat_stacks(fac, key):
+    for nm, x, y, us in hand_stacks(fac, key):
         STACKS.append((BOARD, nm, x, y, [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
-# the Prussians wait on their mat, a row per corps by the turn it arrives (5.1); Blücher comes with IV Corps on turn 3
+# the Prussians wait in the strip, a pile per corps by the turn it arrives (5.1); Blücher comes with IV Corps on turn 3
 pg = corps_groups('Prussian')
 for corps, turn in L.PRUSSIAN_CORPS_TURN.items():
     us = (pg.get('none', []) if turn == 3 else []) + pg[corps]
-    x0, y0, x1, y1 = L.prussian_row(turn)
-    cols = (x1 - x0) // L.SLOT
-    left = x0 + (x1 - x0 - cols * L.SLOT) // 2 + L.SLOT // 2
-    assert len(us) <= cols
-    for i, u in enumerate(us):
-        STACKS.append((BOARD, f'{prussian_zone(turn)}: {u["name"]}', left + i * L.SLOT, y0 + 56 + L.SLOT // 2,
-                       [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK)]))
+    STACKS.append((BOARD, prussian_zone(turn), *L.prussian_pile(turn),
+                   [(u['name'], PIECES[u['image']], L.BLOCK, L.BLOCK) for u in us]))
 STACKS.append((BOARD, 'Initiative Disc', *L.DISC_AT['French'], [('Initiative Disc', DISC, L.DISC, L.DISC)]))
 STACKS_MAIN = STACKS + [(BOARD, 'Turn Marker', L.TRACK_X, L.TURN_TRACK[0][1],
                          [('Turn Marker', TURN, L.TURN_CUBE, L.TURN_CUBE)])]
@@ -297,8 +278,8 @@ for key, (title, box) in L.SIDE_BOXES.items():
     regions = []
     if key.endswith('_pool'):
         regions = [(title, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + 20)]
-    elif key == 'prussian_dead':
-        regions = L.box_slots(key, 10, 2)
+    elif key == 'prussian_dead':                         # one pile under an icon (W200Map.lost)
+        regions = [(title, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2 + 20)]
     if key == 'prussian_setup':                          # a row for each corps, by the turn it arrives
         for turn in sorted(L.PRUSSIAN_CORPS_TURN.values()):
             zones.append((prussian_zone(turn), V.rect(*L.prussian_row(turn)), [], None))

@@ -202,22 +202,22 @@ public final class Ops {
     return m.placeOrMerge(b.p, freePlace(m, r)).append(poolMask(b.p, false));
   }
 
-  /** A mat's places, as layout.py lays them (SLOT, MAT_TITLE, MAT_PAD). */
-  static final int SLOT = 104, MAT_TITLE = 80, MAT_PAD = 10;
+  /** A hand's places on the map, as layout.py lays them (HAND_STEP, HAND_PAD): keep in step. */
+  static final int HAND_STEP = 20, HAND_PAD = 20;
 
   /**
-   * The first empty place on a mat, row by row (Mark, 3 Dec 2026: the blocks "laid out for good player access", not
-   * stacked); its middle if every place is taken.
+   * The first empty place in a hand's hidden place on the map, row by row: each block in a hand has a place of its
+   * own there (the hand band shows them; Mark, 3 Dec 2026: "have the deployement window like a plalyer hand"); its
+   * middle if every place is taken.
    */
   static Point freePlace(Map m, java.awt.Rectangle r) {
-    final int cols = (r.width - 2 * MAT_PAD) / SLOT, rows = (r.height - MAT_TITLE) / SLOT;
-    final int left = r.x + (r.width - cols * SLOT) / 2 + SLOT / 2;
+    final int cols = (r.width - 2 * HAND_PAD) / HAND_STEP, rows = (r.height - 2 * HAND_PAD) / HAND_STEP;
     for (int row = 0; row < rows; row++) {
       for (int col = 0; col < cols; col++) {
-        final Point at = new Point(left + col * SLOT, r.y + MAT_TITLE + SLOT / 2 + row * SLOT);
+        final Point at = new Point(r.x + HAND_PAD + col * HAND_STEP, r.y + HAND_PAD + row * HAND_STEP);
         boolean taken = false;
         for (GamePiece p : m.getPieces()) {
-          if (p.getPosition() != null && p.getPosition().distance(at) < SLOT / 2.0) { taken = true; break; }
+          if (p.getPosition() != null && p.getPosition().distance(at) < HAND_STEP / 2.0) { taken = true; break; }
         }
         if (!taken) return at;
       }

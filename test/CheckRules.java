@@ -111,6 +111,9 @@ public class CheckRules extends VassalTest {
     find(gm);
     act("view", "Flat");   // headless tests read the player's saved prefs (the iMac had a standing view saved)
 
+    // ---- the hands: the armies not yet deployed, each side's own (Mark, 3 Dec 2026)
+    hands();
+
     // ---- setup (4.0)
     String log = act("deploy");
     logged("deployment", log, "35 French units deployed, 19 to the French Reserve Pool");
@@ -325,16 +328,17 @@ public class CheckRules extends VassalTest {
       final GamePiece dead = id("British-004");
       final GamePiece hd = m.findPiece(m.componentToMap(m.mapToComponent(dead.getPosition())), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
       expect(names[i] + ": a click on a block lying on a track finds it", hd != null && "British-004".equals(hd.getProperty("BlockId")), true);
-      // the Prussians waiting on their mat lie each on its own: a click on a block's top face finds it
+      // the Prussians waiting in the strip lie in a pile per corps, shown as its top block: a click on it finds the pile
       if (i > 0) {
         final GamePiece zi = Check.block("Zieten");
         final GamePiece pile = zi.getParent() != null ? zi.getParent() : zi;
         final int n2 = pile instanceof VASSAL.counters.Stack ? ((VASSAL.counters.Stack) pile).getPieceCount() : 1;
         final java.awt.Point pc = m.mapToComponent(pile.getPosition());
         final double lift = 8 * 82 / 16.0 * Math.cos(Math.toRadians(45)) * m.getZoom() * (Double) scaleAt.invoke(m, pile.getPosition());
-        final java.awt.Point topAt = new java.awt.Point(pc.x, pc.y - (int) Math.round((n2 - 1) * lift + lift));
+        // the pile is drawn as its top block with the number in it (Mark, v0.10.0: "concisely")
+        final java.awt.Point topAt = new java.awt.Point(pc.x, pc.y - (int) Math.round(lift));
         final GamePiece hp = m.findPiece(m.componentToMap(topAt), VASSAL.counters.PieceFinder.PIECE_IN_STACK);
-        expect(names[i] + ": a click on the top of a waiting Prussian block finds it (" + n2 + " in its stack)",
+        expect(names[i] + ": a click on the top of the Prussians' pile finds it (" + n2 + " blocks)",
                hp != null && "Prussian".equals(hp.getProperty("Faction")), true);
       }
       final double kn = (Double) scaleAt.invoke(m, near), kf = (Double) scaleAt.invoke(m, far);
@@ -617,6 +621,69 @@ public class CheckRules extends VassalTest {
 
 
   /** Blocks in a Reserve Pool show their owner only the back; a block drawn by hand shows its face once dropped. */
+  /** The hand band: each side sees its own hand only; a click on a block in it finds that block. */
+  static void hands() throws Exception {
+    final String was = VASSAL.build.module.PlayerRoster.getMySide();
+    final Map m = Check.mapNamed("Main Map");
+    final ClassLoader cl = engine.getClass().getClassLoader();
+    final Class<?> handClass = cl.loadClass("waterloo200.Hand");
+    final Method whose = handClass.getDeclaredMethod("whose", Map.class), blocks = handClass.getDeclaredMethod("blocks", Map.class, String.class);
+    final Method centreOf = handClass.getDeclaredMethod("centreOf", GamePiece.class);
+    whose.setAccessible(true); blocks.setAccessible(true); centreOf.setAccessible(true);
+    final java.lang.reflect.Field hf = m.getClass().getDeclaredField("hand");
+    hf.setAccessible(true);
+    final Object hand = hf.get(m);
+    for (String[] c : new String[][] {{"French", "French"}, {"Allies", "British"}, {"British", "British"}, {"Prussian", null}}) {
+      Check.side(c[0]);
+      expect("the " + c[0] + " player sees the hand of", whose.invoke(null, m), c[1]);
+    }
+    expect("the French hand before deployment", ((java.util.List<?>) blocks.invoke(null, m, "French")).size(), 54);
+    expect("the British hand before deployment", ((java.util.List<?>) blocks.invoke(null, m, "British")).size(), 42);
+    Check.side("French");
+    picture(m, 8);   // paints the band
+    screen(m, "hand-flat");
+    act("view", "Standing, perspective");
+    screen(m, "hand-standing");
+    act("view", "Flat");
+    screen(m, "hand-flat");
+    final GamePiece nap = Check.block("Napoleon");
+    final java.awt.Point at = (java.awt.Point) centreOf.invoke(hand, nap);
+    expect("Napoleon is drawn in the French hand", at != null, true);
+    expect("the British blocks are not in the French player's band", centreOf.invoke(hand, Check.block("Wellington")), null);
+    if (at != null) {
+      final java.awt.Point mp = m.componentToMap(at);
+      expect("a click on Napoleon in the band is his own place", mp, nap.getPosition());
+      final GamePiece hit = m.findPiece(mp, VASSAL.counters.PieceFinder.PIECE_IN_STACK);
+      expect("and finds him", hit == nap, true);
+    }
+    // the hidden place itself: a click there finds nothing
+    m.componentToMap(new java.awt.Point(-5, -5));
+    expect("a block in a hand is not found at its hidden place", m.findPiece(nap.getPosition(), VASSAL.counters.PieceFinder.PIECE_IN_STACK), null);
+    Check.side(was == null ? "Solitaire" : was);
+  }
+
+  /** The map window as the player sees it (the hand band included), saved with the pictures when asked. */
+  static void screen(Map m, String name) throws Exception {
+    final javax.swing.JComponent v = (javax.swing.JComponent) m.getView();
+    final java.awt.Rectangle vis = v.getVisibleRect();
+    final java.lang.reflect.Field seen = engine.getClass().getClassLoader().loadClass("waterloo200.Hand").getDeclaredField("seen");
+    seen.setAccessible(true);
+    if (vis.width <= 0 || vis.height <= 0) {
+      // a window not on a screen: the part a 1440 x 860 window would show, at the board's middle right
+      final java.awt.Dimension d = v.getPreferredSize();
+      vis.setBounds(Math.max(0, d.width - 1440), Math.max(0, d.height / 2 - 430), Math.min(1440, d.width), Math.min(860, d.height));
+      seen.set(null, vis);
+    }
+    final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(vis.width, vis.height, java.awt.image.BufferedImage.TYPE_INT_RGB);
+    final java.awt.Graphics2D g = img.createGraphics();
+    g.translate(-vis.x, -vis.y);
+    g.setClip(vis);
+    try { m.paintRegion(g, vis, v); } finally { seen.set(null, null); }
+    g.dispose();
+    final String dir = System.getProperty("w200.pictures");
+    if (dir != null) javax.imageio.ImageIO.write(img, "png", new java.io.File(dir, name + ".png"));
+  }
+
   static void poolMask() throws Exception {
     final String was = VASSAL.build.module.PlayerRoster.getMySide();
     Check.side("Allies");
@@ -634,6 +701,7 @@ public class CheckRules extends VassalTest {
     VASSAL.counters.DragBuffer.getBuffer().clear();
     expect("drawn by hand: the owner sees it", top.getName().contains("in the Reserve Pool") || top.getName().endsWith("block"), false);
     expect("drawn by hand: still concealed from the enemy", top.getProperty("ObscuredToOthers"), true);
+    screen(pm, "hand-drawn");   // the block drawn, in the British hand band
     // and back by its own command
     final String log = key(top, KeyEvent.VK_P);
     logged("back to the pool by hand", log, "a British block goes to the British Reserve Pool");
