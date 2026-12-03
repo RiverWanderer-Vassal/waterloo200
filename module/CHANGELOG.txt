@@ -1,3 +1,12 @@
+v0.10.0
+- Your hand: the blocks your side has still to place (your army before deployment, and the Reinforcements you draw)
+  lie face up in a band along the bottom of the map window, Corps by Corps. Drag one onto the board to place it.
+  Each player sees only his own side's hand; solitaire shows the hand of the side to act.
+- The big mats beside the board are gone. A narrow strip at the board's right edge holds the three Reserve Pools,
+  the Prussians arriving (one pile per corps, shown as its top block with the number in it, under its turn) and
+  the Prussian losses under an iron-cross icon with the number lost (hover to see them; they do not count for
+  Morale).
+- Games saved with earlier versions do not load into this one: start a new game.
 v0.9.0
 - Your Discord status shows the game while you play, as in the C&C UE modules: "Playing Vassal", then "Waterloo 200"
   and, for example, "Solo vs the bot · Turn 3 (15:00 to 17:00)" or "Online · 2 players", with the Waterloo 200

@@ -167,6 +167,20 @@ Status on 3 December 2026:
   and the face clipped round. Checks: `Check` "each waiting block lies on its own" (and with -Dw200.pictures a
   start picture, view-9.png), `CheckRules` click on a waiting Prussian block.
 
+- 2026-12-03: Mark: "have the deployement window like a plalyer hand. Once deployment is done ... the remaindar
+  concisely as draw areas at the board edge", "the player hands can be separate per side", and "If Prussians losses
+  don't count for morale they can be kept under an icon by the board edge - moueover to reveal them" (v0.10.0).
+  `Hand` (a Drawable on W200Map) draws the band: the blocks in the zones "British/French Army, not yet deployed"
+  (`Hand.whose`: French -> French, Allies/British -> British, Prussian/observer -> none, solo -> actor's, else the
+  other). Those blocks keep a place of their own in the strip's hidden places (layout.py `HAND_KEYS`, `hand_slots`,
+  HAND_STEP 20; `Ops.freePlace` the same), never drawn there; `W200Map.componentToMap` turns a click on a band block
+  into its place (`handPick`) and `findPiece` returns it, and never a hand block otherwise. The Flat view's pieces are
+  now drawn by `W200Map.flatPieces` (Vassal's own loop, less the hand). The strip: `SIDE_W` 420; Prussians arriving
+  are one stack per corps (`prussian_pile`), drawn as the top block with a `badge`; Prussian losses go to the region
+  "Prussian Eliminated" (one stack), drawn as `lostIcon`. Checks: `CheckRules.hands`, `Check` (Pirch eliminated and
+  back); with -Dw200.pictures, `hand-flat.png`, `hand-standing.png`, `hand-drawn.png` (`Hand.seen` for a window not
+  on a screen).
+
 - 2026-12-03: Mark: "add discord integration and help me establish an icon on discord for that". Done as cc-ue-core's
   standard ("Discord status", core v0.50.0): `DiscordStatus` (the glue) and `waterloo200.discord` (cc-ue-core's
   `ccue.discord` at 00e90b2, only the package changed; fix bugs in both). Shared Discord application "Vassal"

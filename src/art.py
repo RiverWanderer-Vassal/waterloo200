@@ -100,13 +100,15 @@ def table(out):
         im.paste(b.convert('RGB'), (0, 0))
     d = ImageDraw.Draw(im)
     for key, (title, (x0, y0, x1, y1)) in L.SIDE_BOXES.items():
+        if key in L.HAND_KEYS:
+            continue                                 # the hands' places: their blocks show in the hand band
         d.rounded_rectangle([x0, y0, x1, y1], radius=14, fill=(222, 212, 184), outline=(240, 228, 196), width=4)
-        centred(d, (x0 + 8, y0 + 4, x1 - 8, y0 + 46), title, 26, (60, 45, 30))
-    # the Prussian mat: a row for each corps, headed by the turn it arrives
+        centred(d, (x0 + 8, y0 + 4, x1 - 8, y0 + 46), title, 24, (60, 45, 30))
+    # the Prussians arriving: a column for each corps, headed by its turn
     for turn, head in L.PRUSSIAN_ROW_TITLE.items():
         x0, y0, x1, y1 = L.prussian_row(turn)
         d.rounded_rectangle([x0, y0, x1, y1], radius=10, outline=(190, 176, 140), width=3)
-        centred(d, (x0 + 8, y0 + 2, x1 - 8, y0 + 26), head, 20, (70, 55, 40))
+        centred(d, (x0 + 4, y0 + 2, x1 - 4, y0 + 30), head, 22, (70, 55, 40))
     im.save(os.path.join(out, L.TABLE_IMAGE), compress_level=6)
     os.remove(board)
 
