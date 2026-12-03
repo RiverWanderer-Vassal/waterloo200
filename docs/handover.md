@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.5.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.5.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -104,6 +104,20 @@ Status on 3 December 2026:
   Bot-against-bot, 60 games (`W200_BOT_GAMES=30 ./build.sh`): no step refused; Allies won 37, French 23; games end
   from turn 1 to turn 5, most by a Morale collapse. Mark merged PR #12; v0.5.0 delivered to iCloud, then rebuilt
   with its CHANGELOG entry (module/CHANGELOG.txt, missed in #12).
+
+- 2026-12-03: Mark on v0.5.0: in standing perspective he could not get the top of the board on screen; then "please
+  ensure consistency" for Flat too. The prompt bar lies over the top of the map window (about 220 px with beginner
+  help): `W200Map.topInset` gives the map's scroll pane an empty viewport border as tall as the bar (kept in step by
+  a listener on the bar), so in every view the map shows below the bar; the Area panel no longer adds the bar's
+  height. Check: `CheckRules.views`, the viewport starts below the bar in each view. Mark: eliminated blocks lying on
+  the Morale tracks were "missing their right edges": `W200Map.flat` draws both side faces before the top (the one
+  turned away falls under the top). `-Dw200.pictureZoom=1.0` with `-Dw200.pictures=DIR` (via JAVA_TOOL_OPTIONS)
+  draws the view pictures at full size.
+- 2026-12-03: Mark asked whether the bot plays "to one block short of victory (going by the board)". The board's
+  Morale tracks have boxes 10 to 1 and then a Sudden Death box, so the 10th eliminated unit fills box 1 and the game
+  ends with the Sudden Death box empty. The rules say ten (How to win A.2; 6.2.3.1.9: "Once 10 ... units have been
+  eliminated ... the game ends"); the module follows the rules text, for both sides, bot or not. Mark: "I get it now
+  ... no need to change the track laying or the chat" (no change).
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

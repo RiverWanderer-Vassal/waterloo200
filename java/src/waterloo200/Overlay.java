@@ -206,7 +206,7 @@ public class Overlay extends AbstractConfigurable implements Drawable {
     int h = 2 * pad;
     for (Font f : fonts) h += g.getFontMetrics(f).getHeight();
     final boolean left = m.mapToDrawing(mouse, os).x > vis.x + vis.width / 2;
-    final int x = left ? vis.x + pad : vis.x + vis.width - width - pad, y = vis.y + pad + (int) Math.round(Bar.height(m) * os);
+    final int x = left ? vis.x + pad : vis.x + vis.width - width - pad, y = vis.y + pad;    // the map shows below the bar
     g.setColor(new Color(250, 246, 232, 235));
     g.fillRoundRect(x, y, width, h, pad, pad);
     g.setColor(new Color(90, 75, 50));

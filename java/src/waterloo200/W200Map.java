@@ -63,6 +63,18 @@ public class W200Map extends Map {
     return tilt;
   }
 
+  /**
+   * The prompt bar lies across the top of the map window: the map is shown below it, never under it, in every view
+   * (Mark, v0.5.0: the top of the board could not be scrolled into sight).
+   */
+  void topInset(int h) {
+    final javax.swing.border.Border now = scroll.getViewportBorder();
+    if (now != null && now.getBorderInsets(scroll).top == h) return;
+    scroll.setViewportBorder(h > 0 ? javax.swing.BorderFactory.createEmptyBorder(h, 0, 0, 0) : null);
+    scroll.revalidate();
+    scroll.repaint();
+  }
+
   /** The view or the camera height changed: resize the map, keeping the same place in the middle of the window. */
   void viewChanged(Point centre) {
     camera();
@@ -288,10 +300,24 @@ public class W200Map extends Map {
     edge.lineTo(br.getX(), br.getY() - lift); edge.lineTo(bl.getX(), bl.getY() - lift); edge.closePath();
     final Object fac = p.getProperty("Faction");
     final java.awt.Color wood = Solid.wood(fac == null ? "" : fac.toString());
+    final java.awt.Color ink = new java.awt.Color(20, 20, 20);
+    g.setStroke(new java.awt.BasicStroke((float) Math.max(1, dz * k * 1.2)));
+    // the two side faces first (Mark, v0.5.0: "missing their right edges"): the one turned from the camera falls
+    // under the top face, drawn last, so only the side facing the middle of the board shows
+    final Point2D tl = on.transform(new Point2D.Double(f.x, f.y), null);
+    final Point2D tr = on.transform(new Point2D.Double(f.x + f.width, f.y), null);
+    for (Point2D[] e : new Point2D[][] {{bl, tl}, {br, tr}}) {
+      final java.awt.geom.Path2D.Double side = new java.awt.geom.Path2D.Double();
+      side.moveTo(e[0].getX(), e[0].getY()); side.lineTo(e[1].getX(), e[1].getY());
+      side.lineTo(e[1].getX(), e[1].getY() - lift); side.lineTo(e[0].getX(), e[0].getY() - lift); side.closePath();
+      g.setColor(Solid.shade(wood, 0.6));
+      g.fill(side);
+      g.setColor(ink);
+      g.draw(side);
+    }
     g.setColor(Solid.shade(wood, 0.75));
     g.fill(edge);
-    g.setColor(new java.awt.Color(20, 20, 20));
-    g.setStroke(new java.awt.BasicStroke((float) Math.max(1, dz * k * 1.2)));
+    g.setColor(ink);
     g.draw(edge);
     final java.awt.geom.AffineTransform was = g.getTransform();
     final Object hint = g.getRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION);
