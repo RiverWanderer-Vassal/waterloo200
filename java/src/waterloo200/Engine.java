@@ -74,6 +74,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   public void setup(boolean gameStarting) {
     Bar.install(Game.main());
     Bar.show(gameStarting);
+    Bot.install();
     if (gameStarting) {
       for (String p : new String[] {"Control"}) {
         final MutableProperty mp = GameModule.getGameModule().getMutableProperty(p);
@@ -112,6 +113,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     r.addActionListener(e -> reorganizeDialog());
     m.add(r);
     item(m, "End the Turn", "endTurn");
+    m.addSeparator();
+    m.add(Bot.menu());
     m.addSeparator();
     final JMenuItem s = new JMenuItem("Situation report (only you see it)");
     s.addActionListener(e -> Ops.tell(situation()));
@@ -161,6 +164,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   /** The player's side: French, Allies, British, Prussian, Solitaire, or "" for an observer. */
   static String mySide() {
+    if (Bot.acting != null) return "Solitaire";             // the bot acts for its side, whoever runs it
     final String s = PlayerRoster.getMySide();
     return s == null ? "" : s;
   }
@@ -195,9 +199,17 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (undo != null) undo.execute();
     final String msg = String.join("; ", why) + ".";
     Ops.tell("Not allowed (rules enforced): " + msg);
+    Bot.refused(msg);
     Bar.refused(msg);
     if (Game.main() != null) Game.main().repaint();
     return new NullCommand();
+  }
+
+  /** Whether this Faction's Strategic Leader is in his General HQ Area, free of enemy units (5.0). */
+  static boolean canReinforceFaction(String f) {
+    final Game.Block sl = Game.leader(f);
+    final Data.Area hq = Data.AREAS.get(HQ.get(f));
+    return sl != null && sl.onMap() && hq.equals(sl.area()) && !Game.enemyIn(hq, sl.faction(), Game.byArea());
   }
 
   /** Whether a side may call Reinforcements now: its Strategic Leader in his General HQ Area, free of enemy (5.0). */
@@ -217,8 +229,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   public Command act(String action, String... a) {
     Data.load();
     switch (action) {
-    case "view": case "next": case "tutorial": case "options": case "control": case "mode":
+    case "view": case "next": case "tutorial": case "options": case "control": case "mode": case "bot":
       return doAct(action, a);
+    case "botStep":
+      Bot.manual = true;                                      // the tests step the bot themselves
+      return Bot.step();
     default:
       FIRED.clear();
       final Command c = vet(doAct(action, a));
@@ -236,6 +251,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "chemin": return chemin(Data.AREAS.get(a[0]));
     case "endImpulse": return endImpulse();
     case "reorganize": return reorganize(a[0]);
+    case "skipReorg": return skipReorganization(a[0]);
+    case "bot": return Bot.set(a.length > 0 ? a[0] : "");
     case "endTurn": return endTurn();
     case "control": return setControl(Data.AREAS.get(a[0]), a[1].charAt(0));
     case "view": View.set(View.PVIEW, a[0]); return new NullCommand();
@@ -333,7 +350,10 @@ public class Engine extends AbstractConfigurable implements GameComponent {
          .append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
          .append(Game.set("Battles", ""));
     if ("Reinforcements".equals(type)) {
-      for (String f : factions(side)) c = c.append(reinforce(f, "6.1 B"));
+      // each Faction whose Strategic Leader is in his General HQ Area calls its own (5.0); if none can, the check says so
+      boolean any = false;
+      for (String f : factions(side)) if (canReinforceFaction(f)) { c = c.append(reinforce(f, "6.1 B")); any = true; }
+      if (!any) for (String f : factions(side)) c = c.append(reinforce(f, "6.1 B"));
     }
     return c;
   }
@@ -733,6 +753,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       c = c.append(check("6.2.3", "this Impulse allows " + battleLimit() + " Battle" + (battleLimit() == 1 ? "" : "s")
                                   + "; this is number " + fought.size() + "."));
     }
+    c = c.append(Bot.beforeBattle(a));                      // the Chemin Creux reserve, when a bot plays
     final Battle bt = Battle.compute(a, side, committed);
     c = c.append(bt.apply());
     c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
@@ -924,6 +945,14 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (sl.u.heartOrPawn[sl.step()]) c = c.append(Ops.conceal(sl)).append(Ops.log(sl.u.name + " is at Heart Level: concealed without loss."));
     else c = c.append(Ops.setStep(sl, sl.step() + 1)).append(Ops.conceal(sl)).append(Ops.log(sl.u.name + " is deactivated and loses a step (6.4)."));
     return c;
+  }
+
+  /** A faction that chooses not to reorganize this turn (6.4: "may decide if it wishes to reorganize"). */
+  Command skipReorganization(String faction) {
+    final Set<String> done = Game.setProp("Reorganized");
+    if (done.contains(faction)) return new NullCommand();
+    done.add(faction);
+    return Game.set("Reorganized", done).append(Ops.log("The " + faction + " do not reorganize this turn (6.4)."));
   }
 
   Command endTurn() {

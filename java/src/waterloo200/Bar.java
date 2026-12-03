@@ -150,7 +150,8 @@ final class Bar {
                      + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
                      + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
                      + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused + "|"
-                     + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on();
+                     + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
+                     + Game.prop("Bot") + "|" + Bot.paused;
     if (!force && k.equals(key)) return;
     if (!k.equals(key) && !force) refused = "";
     key = k;
@@ -221,7 +222,9 @@ final class Bar {
     if (!"true".equals(Game.prop("Deployed"))) {
       prompt = "Setup (4.0): each player takes a side (French or Allies; Solitaire to play both). Choose how to play: "
                + "with the rules enforced (only legal moves, as here), or in free play (moves checked and logged, never "
-               + "refused). Then the armies are deployed at random.";
+               + "refused). Then the armies are deployed at random. To play alone against the computer, first choose the "
+               + "side the bot plays.";
+      for (String side : new String[] {"French", "Allies"}) choices.add(new Choice(Bot.label(side), () -> Bot.toggle(side)));
       choices.add(new Choice("Rules enforced: deploy the armies", () -> act("mode", "Enforced").append(act("deploy"))));
       choices.add(new Choice("Free play: deploy the armies", () -> act("mode", "Free").append(act("deploy"))));
       choices.add(new Choice("Tutorial...", () -> { Guide.open(); return null; }));
@@ -229,6 +232,12 @@ final class Bar {
     }
     final String phase = Game.prop("Phase");
     if ("Over".equals(phase)) { prompt = "The game is over: " + Game.prop("Result") + "."; return; }
+    final String bot = Bot.due();
+    if (bot != null && !me.isEmpty()) {
+      prompt = Bot.prompt(bot);
+      Bot.choices(choices);
+      return;
+    }
     if (!Engine.enforced()) {
       prompt = "Free play (the rules are checked and logged, never enforced). Next: " + next;
       return;
@@ -248,8 +257,10 @@ final class Bar {
         final Game.Block sl = Game.leader(f);
         if ("Prussian".equals(f) && (sl == null || !sl.onMap())) continue;
         choices.add(new Choice("Reorganize the " + f, () -> act("reorganize", f)));
+        if (Bot.waitsToReorganize()) choices.add(new Choice("Do not reorganize the " + f, () -> act("skipReorg", f)));
       }
-      choices.add(new Choice("End the Turn", () -> act("endTurn")));
+      // the bot reorganizes after the player: the turn ends when it has (it ends the turn itself)
+      if (!Bot.waitsToReorganize()) choices.add(new Choice("End the Turn", () -> act("endTurn")));
     }
     else {
       final String impulse = Game.prop("Impulse");

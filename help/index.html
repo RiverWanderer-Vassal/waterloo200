@@ -43,6 +43,40 @@ back (also in Preferences, on the Waterloo 200 tab).</p>
 sides and the bar follows the side to move. <b>Switch to free play...</b> in the bar leaves the enforced rules at any
 time (it is logged), for instance to put a mistake right by hand.</p>
 
+<h2>Playing alone against the bot</h2>
+<p>The computer can play either side, or both (a game to watch). Before deploying, press <b>Bot plays the
+French</b> or <b>Bot plays the Allies</b> in the bar (or use <b>Waterloo 200 &gt; Bot</b> at any time). Take the
+other side yourself (or Solitaire) when you join the game.</p>
+<p>When it is the bot's turn, the bar says so and the bot plays its Impulse one step at a time, a step about every
+second, so you can follow it on the map. Every step is in the chat log, starting "Bot (French)" or "Bot (Allies)",
+with its reason: the Impulse it chose, which Leaders it activates and what each is meant to do, each battle and the
+result it expects. <b>Pause the bot</b> in the bar stops it; <b>Bot: one step</b> then moves it on a step at a time,
+and <b>Resume the bot</b> lets it play on. The bot plays by the same rules as you, through the same checks.</p>
+<ul>
+<li><b>The French bot attacks.</b> It plays a Tactical Action whenever an attack or an advance is worth a Leader's
+step, aiming first at the Victory Areas (La Haie Sainte, Château de Goumont, Papelotte, Mont St. Jean). It masses
+units on each target, moves its batteries next to it and reveals them to fire, and activates its Leaders next to
+the battle so their stars count. It plays the Initiative Disc for Reinforcements while it has three or more units in
+its Reserve Pool, and always reorganizes at Rossomme.</li>
+<li><b>The Allied bot defends.</b> It strengthens the Areas the French threaten most (the Victory Areas, the Chemin
+Creux and Mont St. Jean first), pulls units out of fights they cannot hold, and throws its cavalry at French units
+on its side of the line, or caught in the open after a battle, when it can beat them clearly. Otherwise it passes.
+The Prussians attack from the moment they arrive, aiming at Plancenoit. Once the Prussians are on the map and the
+French waver (4 French units eliminated), the British go over to the attack; they also counter-attack whenever
+the French hold more Victory Areas than the Allies.</li>
+<li><b>Fog of war.</b> The bot knows only what its side may see: a concealed enemy block counts as an average block
+(strength 3) until it is revealed.</li>
+<li><b>Randomness.</b> Each candidate move gets a score with a random swing of about a fifth; the bot picks among
+its three best, weighted by score. Each Impulse it also rolls a posture (bold, steady or cautious) that changes how
+close a fight it accepts. The French attack at an expected +1 or better, the Prussians +1, the British +2; bold one
+less, cautious one more.</li>
+<li><b>The Chemin Creux.</b> When a bot is playing and the French attack one of the five Chemin Creux Areas, the
+British reserve unit is called in automatically before the Showdown (6.2.3.1.2): for the Allied bot, and for you
+when you play the British against the French bot (the bot fights its battles at once, with no pause to ask).</li>
+<li>In the Reorganization Phase, if the bot reorganizes after you, the bar offers <b>Do not reorganize</b> in place
+of <b>End the Turn</b>; the bot then reorganizes and ends the turn.</li>
+</ul>
+
 <h2>Starting a game</h2>
 <ol>
 <li>Press <b>Rules enforced: deploy the armies</b> or <b>Free play: deploy the armies</b> in the bar (or open the
