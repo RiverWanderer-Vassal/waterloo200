@@ -35,7 +35,10 @@ final class Bar {
   static final class Choice {
     final String label;
     final Supplier<Command> run;
+    /** The block this choice acts on (it is offered on the piece too), or null. */
+    String block;
     Choice(String label, Supplier<Command> run) { this.label = label; this.run = run; }
+    Choice on(Game.Block b) { block = b.u.id; return this; }
   }
 
   private static JPanel panel;
@@ -255,6 +258,45 @@ final class Bar {
     refresh(true);
   }
 
+  /**
+   * What may be done with this block now, offered on the piece itself when it is clicked again once selected: activate a
+   * Leader, start a Tactical Action with him, reveal Artillery (Mark, 4 Dec 2026: "click on the leader (a second time)
+   * and get that activation prompt right there on the piece"). The same choices as the bar's.
+   */
+  static List<Choice> pieceChoices(Game.Block b) {
+    work();
+    final List<Choice> out = new ArrayList<>();
+    for (Choice c : choices) if (b.u.id.equals(c.block)) out.add(c);
+    return out;
+  }
+
+  /** The labels of the choices on the piece (for the tests). */
+  static List<String> pieceLabels(VASSAL.counters.GamePiece p) {
+    final List<String> l = new ArrayList<>();
+    final Game.Block b = Game.block(p);
+    if (b != null) for (Choice c : pieceChoices(b)) l.add(c.label);
+    return l;
+  }
+
+  /** Shows the piece's choices in a menu by it; true if there were any. */
+  static boolean pieceMenu(Game.Block b, java.awt.Component on, java.awt.Point at) {
+    final List<Choice> cs = pieceChoices(b);
+    if (cs.isEmpty()) return false;
+    final javax.swing.JPopupMenu m = new javax.swing.JPopupMenu();
+    for (Choice c : cs) {
+      final javax.swing.JMenuItem it = new javax.swing.JMenuItem(c.label);
+      it.setFont(it.getFont().deriveFont(Font.BOLD));
+      it.addActionListener(e -> press(c));
+      m.add(it);
+    }
+    lastMenu = m;
+    if (on != null && on.isShowing()) m.show(on, at.x, at.y);       // the tests' map is not on screen
+    return true;
+  }
+
+  /** The last menu shown on a piece (for the tests). */
+  static javax.swing.JPopupMenu lastMenu;
+
   /** The labels of the buttons now offered (for the tests). */
   static List<String> labels() {
     final List<String> l = new ArrayList<>();
@@ -315,6 +357,7 @@ final class Bar {
       prompt = Tr.t("bar.free", next);
       if (!me.isEmpty()) {
         addReveals(me, solo);
+        addTakeBacks(me, solo);
         if (Engine.canReset() && (solo || Engine.sideOf(me).equals(Game.prop("ImpulseSide")))) {
           if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
           choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
@@ -365,7 +408,7 @@ final class Bar {
               if (c == null) return null;
               final Command r = reveal(b);
               return r == null ? c : c.append(r);
-            }));
+            }).on(b));
           }
           choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
         }
@@ -380,6 +423,7 @@ final class Bar {
           choices.add(new Choice(Tr.t("bar.battle"), () -> { Engine.instance().battleDialog(); return null; }));
         }
         addReveals(me, solo);
+        addTakeBacks(me, solo);
         // the Movement Phase begins when the player says so, or by itself once every activation is used (6.2.2)
         if (Engine.inActivation() && !Game.setProp("Activated").isEmpty()) {
           choices.add(new Choice(Tr.t("bar.startMovement"), () -> act("startMovement")));
@@ -453,9 +497,32 @@ final class Bar {
         int n = 0;
         for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
         final int sv = Engine.sv(b.u.faction);
-        choices.add(new Choice(Tr.t("bar.activateLeader", b.u.name, sv - n, sv), () -> reveal(b)));
+        choices.add(new Choice(Tr.t("bar.activateLeader", b.u.name, sv - n, sv), () -> reveal(b)).on(b));
       }
-      else choices.add(new Choice(Tr.t("bar.reveal", b.u.name), () -> reveal(b)));
+      else choices.add(new Choice(Tr.t("bar.reveal", b.u.name), () -> reveal(b)).on(b));
+    }
+  }
+
+  /**
+   * A move taken back: a selected block of one's own goes back to where it began this Impulse, as if it had not moved,
+   * until the first Battle (Mark, 4 Dec 2026: "allow a move to be taken back"). Not for a Leader or a battery revealed
+   * by its activation: what it showed stays shown. Offered on the piece, clicked again, and on the bar.
+   */
+  private static void addTakeBacks(String me, boolean solo) {
+    if ("Combat".equals(Game.prop("Phase")) || !Game.prop("BattleOn").isEmpty() || !Game.setProp("Battles").isEmpty()) return;
+    final java.util.Map<String, String> mv = Engine.moved();
+    for (Game.Block b : selectedBlocks()) {
+      if (!solo && !Engine.sideOf(me).equals(b.side())) continue;
+      final String from = mv.get(b.u.id);
+      if (from == null || b.area() == null || from.equals(b.area().id)) continue;
+      if (b.revealed() && ("TL".equals(b.u.type) || b.u.artillery())) continue;
+      final Data.Area a = Data.AREAS.get(from);
+      if (a == null) continue;
+      choices.add(new Choice(Tr.t("bar.moveBack", b.u.name, a.title), () -> {
+        final Command c = Engine.instance().moveTo(b.p, from);
+        if (c != null && !c.isNull()) Sounds.play(Sounds.PLACE);
+        return c;
+      }).on(b));
     }
   }
 

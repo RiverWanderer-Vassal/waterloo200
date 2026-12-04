@@ -1,3 +1,8 @@
+v0.34.4
+- Click a selected block again for its choices in a menu right by the piece: start a Tactical Action with a Leader,
+  activate him (with the activations left), reveal Artillery, or take a move back. The bar still offers them too.
+- Take a move back: a block you moved this Impulse can go back to where it started, as if it had not moved, until the
+  first Battle ("Take the move back: <unit> returns to <Area>"). Not for a Leader or battery once revealed.
 v0.34.3
 - A Tactical Leader moved to be activated holds his place until revealed (rules 3.9.1, 6.2.1). Once the activations
   he and the activated Leaders take are all the Strategic Value allows, another Leader's move or reveal is refused,

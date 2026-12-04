@@ -78,6 +78,13 @@ public class W200Map extends Map {
     if (e.getButton() == java.awt.event.MouseEvent.BUTTON1 && buttons.press(e.getPoint())) { e.consume(); buttonPress = true; return; }
     if (moves.press(e)) { e.consume(); return; }
     final Game.Block before = moves.picked();
+    // a second click on a selected block of one's own: its choices in a menu on the piece (Bar.pieceMenu)
+    again = null;
+    if (e.getButton() == java.awt.event.MouseEvent.BUTTON1 && !e.isShiftDown() && !e.isControlDown() && !e.isMetaDown() && !e.isAltDown()) {
+      VASSAL.counters.GamePiece under = findPiece(componentToMap(e.getPoint()), VASSAL.counters.PieceFinder.MOVABLE);
+      if (under instanceof Stack) under = ((Stack) under).topPiece();
+      if (under != null && VASSAL.counters.KeyBuffer.getBuffer().contains(under)) { again = Game.block(under); pressAt = e.getPoint(); }
+    }
     super.mousePressed(e);
     final Game.Block now = moves.picked();
     if (now != null && !now.equals(before)) Sounds.play(Sounds.PICK);   // a block picked up
@@ -91,7 +98,16 @@ public class W200Map extends Map {
     if (buttonPress) { buttonPress = false; e.consume(); return; }
     if (moves.release(e)) { e.consume(); return; }
     super.mouseReleased(e);
+    final Game.Block b = again;
+    again = null;
+    if (b != null && pressAt != null && pressAt.distance(e.getPoint()) < 5) {
+      if (Bar.pieceMenu(b, getView(), e.getPoint())) e.consume();
+    }
   }
+
+  /** The selected block clicked again (its menu opens on the release, unless it was dragged), and where. */
+  private Game.Block again;
+  private java.awt.Point pressAt;
 
   @Override
   public void dragOver(java.awt.dnd.DropTargetDragEvent e) {
