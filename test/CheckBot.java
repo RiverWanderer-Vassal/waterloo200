@@ -57,7 +57,10 @@ public class CheckBot extends VassalTest {
       if (l.contains("plays a Tactical Action")) tactical++;
       if (l.contains(", passes")) passes++;
     }
-    System.out.println("bot game: " + tactical + " Tactical Actions, " + passes + " passes, " + battles + " attacks");
+    int british = 0;
+    for (String l : log.split("\n")) if (l.contains("Battle in ") && l.contains("the British attack")) british++;
+    System.out.println("bot game: " + tactical + " Tactical Actions, " + passes + " passes, " + battles + " attacks, "
+                       + british + " by the British");
     expect("bot game ends", prop("Phase"), "Over");
     final List<?> refused = (List<?>) bot("REFUSED");
     if (!refused.isEmpty()) System.out.println("refused: " + refused);
@@ -69,6 +72,8 @@ public class CheckBot extends VassalTest {
     logged("the Allied bot plays", log, "Bot (Allies): ");
     logged("the bots reorganize", log, "reorganizes the");
     expect("bot game reaches turn 2", Integer.parseInt(prop("Turn")) >= 2, true);
+    // Mark, 4 Dec 2026: "does it ever actually attack?": the British counter-attack, not only the Prussians
+    expect("the British bot attacks", british > 0, true);
 
     // more games for the statistics, when asked (W200_BOT_GAMES=n)
     final int more = System.getenv("W200_BOT_GAMES") == null ? 0 : Integer.parseInt(System.getenv("W200_BOT_GAMES"));
@@ -125,6 +130,48 @@ public class CheckBot extends VassalTest {
     expect("no Allied bot step refused (playing for the Allies from the French player's Vassal)", refused2.size(), 0);
     CheckRules.act("bot", "");
     Check.side("Solitaire");
+    guardNapoleon(gm);
+  }
+
+  /**
+   * Mark, 4 Dec 2026: Uxbridge's cavalry rode round the French and killed Napoleon, alone in Rossomme, in 3 Impulses.
+   * Napoleon alone in Rossomme, British cavalry in the next Area: the French bot's Impulse puts a guard with him (or
+   * drives the raiders off), and calls no Reinforcements meanwhile.
+   */
+  static void guardNapoleon(GameModule gm) throws Exception {
+    newGame(gm);
+    Check.side("Solitaire");
+    CheckRules.act("deploy");
+    CheckRules.act("mode", "Free");
+    for (String a : new String[] {"Area 100 (Rossomme)", "Area 82"}) {
+      for (GamePiece p : Check.blocks()) {
+        if (("Main Map: " + a).equals(Check.where(p)) && !"SL".equals(p.getProperty("UnitType"))) key(p, KeyEvent.VK_P);
+      }
+    }
+    CheckRules.put(Check.block("Somerset"), "Area 82", -20);
+    CheckRules.put(Check.block("Ponsonby"), "Area 82", 20);
+    CheckRules.act("mode", "Enforced");
+    expect("raid: Napoleon alone in Rossomme", count("Area 100 (Rossomme)", "French"), 1);
+    CheckRules.act("bot", "French");
+    final StringBuilder l = new StringBuilder();
+    for (int i = 0; i < 200 && !"Over".equals(prop("Phase")); i++) {
+      l.append(CheckRules.act("botStep")).append('\n');
+      final String imp = prop("Impulse");
+      if ("French".equals(prop("ImpulseSide")) && (imp.isEmpty() || "None".equals(imp)) && i > 0) break;
+    }
+    System.out.println("raid: the French Impulse:\n" + l.toString().trim());
+    final int guards = count("Area 100 (Rossomme)", "French") - 1, raiders = count("Area 82", "British");
+    System.out.println("raid: French guards with Napoleon " + guards + ", British raiders left " + raiders);
+    expect("raid: the French bot guards Napoleon or drives the raiders off", guards > 0 || raiders == 0, true);
+    expect("raid: no Reinforcements while Napoleon is threatened", l.toString().contains("call Reinforcements"), false);
+    expect("raid: no French bot step refused", ((List<?>) bot("REFUSED")).size(), 0);
+    CheckRules.act("bot", "");
+  }
+
+  static int count(String area, String faction) {
+    int n = 0;
+    for (GamePiece p : Check.blocks()) if (("Main Map: " + area).equals(Check.where(p)) && faction.equals(p.getProperty("Faction"))) n++;
+    return n;
   }
 
   static String dueSide() throws Exception {

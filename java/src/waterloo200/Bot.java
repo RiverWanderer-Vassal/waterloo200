@@ -25,10 +25,12 @@ import javax.swing.Timer;
  *
  * The French bot attacks: a Tactical Action whenever an attack or an advance is worth a Leader's step, the Victory
  * Areas first, massing units, batteries and Leaders' stars on each target. The Allied bot defends: it keeps its line,
- * plugs the gaps the French threaten, throws cavalry at French attackers it can beat, and otherwise passes; the
- * Prussians attack from the moment they arrive. The British go over to the attack once the Prussians are on the map
- * and the French waver (WAVER French units eliminated), and counter-attack at once while the French hold more
- * Victory Areas than the Allies.
+ * plugs the gaps the French threaten, and counter-attacks with every arm wherever the French stand on its side of
+ * the line (Mark, 4 Dec 2026: "does it ever actually attack?"), with cavalry beyond it; each battle is weighed by the
+ * units it should destroy against those it may lose (Planner.swing: Morale is the game). The Prussians attack from
+ * the moment they arrive. The British go over to the attack once the Prussians are on the map and the French waver
+ * (WAVER French units eliminated), and counter-attack at once while the French hold more Victory Areas than the
+ * Allies. Both bots keep a guard with their Strategic Leader (Planner.guard), whose death ends the game.
  *
  * The bot sees only what its side may see: a concealed enemy block counts as an average block (UNKNOWN). Each
  * candidate gets a score with a random swing; the bot picks among its three best, weighted by score, and rolls a
@@ -226,16 +228,16 @@ final class Bot {
     final int roll = rng().nextInt(6);
     shift = roll == 0 ? 1 : (roll == 5 ? -1 : 0);
     final String posture = shift > 0 ? "cautious" : (shift < 0 ? "bold" : "steady");
-    // Reinforcements by the Initiative Disc (6.1 B)
-    if (side.equals(Game.prop("Initiative")) && Engine.canReinforce(side) && wantsReinforcements(side)) {
+    final Planner pl = new Planner(side);
+    // Reinforcements by the Initiative Disc (6.1 B), unless the Strategic Leader needs guarding now
+    if (side.equals(Game.prop("Initiative")) && Engine.canReinforce(side) && !pl.hqThreatened() && wantsReinforcements(side)) {
       c = c.append(say(side, "plays the Initiative Disc to call Reinforcements (6.1 B)."));
       return started(side, c.append(act("impulse", "Reinforcements")));
     }
-    final Planner pl = new Planner(side);
     final List<Option> chosen = pl.tactical();
     double total = 0;
     for (Option o : chosen) total += o.score;
-    if (!chosen.isEmpty() && total >= (allies && pl.defending ? 6 : 4)) {
+    if (!chosen.isEmpty() && total >= 4) {
       final List<String> parts = new ArrayList<>();
       for (Option o : chosen) parts.add(o.describe());
       c = c.append(say(side, posture + ", plays a Tactical Action: " + String.join("; ", parts) + "."));
@@ -581,6 +583,7 @@ final class Bot {
     final java.util.Map<String, List<Game.Block>> where;
     final java.util.Map<String, Character> st;
     final java.util.Map<String, Integer> cnt = new HashMap<>();       // the side's units per Area, as planned
+    final java.util.Map<String, Integer> cus = new HashMap<>();       // and its Combat Units (3.4) among them
     final java.util.Map<String, Double> str = new HashMap<>();        // and their strength
     final java.util.Map<String, Character> holder = new HashMap<>();  // the Allied faction in an Area (B or P), as planned
     final java.util.Map<String, Double> enemy = new HashMap<>();      // the enemy's strength per Area, as the side sees it
@@ -599,6 +602,7 @@ final class Bot {
         for (Game.Block b : e.getValue()) {
           if (b.side().equals(side)) {
             cnt.merge(e.getKey(), 1, Integer::sum);
+            if (b.u.combat()) cus.merge(e.getKey(), 1, Integer::sum);
             str.merge(e.getKey(), (double) b.strength(), Double::sum);
             if (!french) holder.put(e.getKey(), b.faction());
           }
@@ -653,6 +657,10 @@ final class Bot {
     }
 
     void moveUnit(Game.Block b, Data.Area from, Data.Area to) {
+      if (b.u.combat()) {
+        if (from != null) cus.merge(from.id, -1, Integer::sum);
+        cus.merge(to.id, 1, Integer::sum);
+      }
       if (from != null) {
         cnt.merge(from.id, -1, Integer::sum);
         str.merge(from.id, -(double) b.strength(), Double::sum);
@@ -688,7 +696,7 @@ final class Bot {
 
     /** The margin the faction wants before it attacks: the French 0, the Prussians +1, the British +2 (design). */
     double margin(char fac, Data.Area t) {
-      final double base = fac == 'F' ? 1 : (fac == 'P' ? 1 : 2);
+      final double base = fac == 'F' ? 1 : (fac == 'P' ? 1 : (contested(t) || t.start != 'F' ? 1 : 2));
       return base + shift;
     }
 
@@ -725,6 +733,8 @@ final class Bot {
       if (lostVictory.contains(t.id)) v += 6;
       if (fac == 'P') v += Math.max(0, 6 - toObjective(fac, t));
       if (contested(t)) v += 2;
+      final Data.Area hq = hq(fac);
+      if (hq != null && hop(t, hq) <= 2) v += hq.equals(t) ? 20 : 8;
       return v;
     }
 
@@ -750,6 +760,66 @@ final class Bot {
 
     final java.util.Map<String, Double> threats = new HashMap<>();
 
+    /** The Area of the faction's Strategic Leader, on the map, or null (Blücher's Black Area needs no guard). */
+    Data.Area hq(char fac) {
+      if (fac == 'P') return null;
+      final Game.Block sl = Game.leader(fac == 'F' ? "French" : "British");
+      return sl == null || !sl.onMap() ? null : sl.area();
+    }
+
+    /**
+     * How far the defence of a lies below what the enemy could throw at it in its next Impulse: its blocks within
+     * reach (cavalry rides 5 or 6 MP, 3.7.1, 3.9.5.3: within 2 Areas fully, 3 or 4 Areas away half), with a Leader's
+     * and a battery's support, against the side's units there and the Terrain Bonus.
+     */
+    double shortfall(Data.Area a) {
+      double r = 0;
+      for (java.util.Map.Entry<String, Double> e : enemy.entrySet()) {
+        final Data.Area x = Data.AREAS.get(e.getKey());
+        if (x == null) continue;
+        final int h = hop(x, a);
+        if (h <= 2) r += e.getValue(); else if (h <= 4) r += 0.5 * e.getValue();
+      }
+      if (r <= 0) return 0;
+      return Math.max(0, r + 6 - str.getOrDefault(a.id, 0.0) - a.bonus);
+    }
+
+    /**
+     * The Strategic Leader is never left alone, and gets more guards when the enemy comes near: losing him ends the
+     * game (Sudden Death, rules 2.0; Mark, 4 Dec 2026, Uxbridge's cavalry killed an unguarded Napoleon in Rossomme).
+     */
+    double guard(Game.Block b, Data.Area from, Data.Area to) {
+      if (!b.u.combat()) return 0;
+      final Data.Area hq = hq(b.faction());
+      if (hq == null || (!hq.equals(from) && !hq.equals(to))) return 0;
+      final double before = shortfall(hq);
+      final int cuBefore = cus.getOrDefault(hq.id, 0);
+      moveUnit(b, from, to);
+      final double after = shortfall(hq);
+      final int cuAfter = cus.getOrDefault(hq.id, 0);
+      moveUnit(b, to, from);
+      double g = 2.5 * (before - after);
+      if (cuBefore == 0 && cuAfter > 0) g += 12;
+      if (cuBefore > 0 && cuAfter == 0) g -= 40;
+      return g;
+    }
+
+    /** The side's Strategic Leader has no Combat Unit with him, or the enemy near could beat his guard. */
+    boolean hqThreatened() {
+      for (String f : Engine.factions(side)) {
+        final Data.Area hq = hq(f.charAt(0));
+        if (hq != null && (shortfall(hq) > 0 || cus.getOrDefault(hq.id, 0) == 0 && nearestEnemy(hq) <= 4)) return true;
+      }
+      return false;
+    }
+
+    /** The enemy is in a, or next to it, stronger than the side's units there and the terrain. */
+    boolean danger(Data.Area a) {
+      double t = enemy.getOrDefault(a.id, 0.0);
+      for (String n : a.adj) t += enemy.getOrDefault(n, 0.0);
+      return t > 0 && t > str.getOrDefault(a.id, 0.0) + a.bonus;
+    }
+
     double need(Data.Area a) {
       if (a.black() || !ours(control(a)) && !contested(a)) return 0;
       final double t = threats.computeIfAbsent(a.id, k -> threat(a));
@@ -769,11 +839,14 @@ final class Bot {
         double g = before - after - 0.5;
         // pulling out of a fight it cannot hold saves the unit (3.8)
         if (contested(from) && enemy.getOrDefault(from.id, 0.0) > str.getOrDefault(from.id, 0.0) + from.bonus) g += 2.0 * b.strength();
-        return g;
+        // a unit one Damage from elimination leaves the front for an Area the French cannot reach at once (6.2.3.1.9)
+        if (b.atMinimum() && b.u.combat() && danger(from) && !danger(to)) g += 4;
+        return g + guard(b, from, to);
       }
       double g = 2.0 * (toObjective(fac, from) - toObjective(fac, to));
       if (!enemyIn(to) && !ours(control(to)) && !contested(to)) g += to.victory ? 25 : 2;     // taken over (1.5)
-      if (from.victory && ours(control(from)) && cnt.getOrDefault(from.id, 0) <= 1) g -= fac == 'F' ? 6 : 30;   // garrison
+      if (from.victory && ours(control(from)) && cus.getOrDefault(from.id, 0) <= 1) g -= fac == 'F' ? 6 : 30;   // garrison
+      g += guard(b, from, to);
       return g;
     }
 
@@ -879,7 +952,7 @@ final class Bot {
       }
       atts.sort((a, b) -> Double.compare(b.score, a.score));
       Option best = null;
-      final double cost = tl.faction() == 'B' && defending ? 5 : 3;
+      final double cost = 3;
       for (Option o : atts.subList(0, Math.min(3, atts.size()))) {
         // the Corps' other moves, given this attack
         final Data.Area from = tl.area();
@@ -913,9 +986,10 @@ final class Bot {
       for (Data.Area t : Data.AREAS.values()) {
         if (!enemyIn(t) || targets.contains(t.id) || t.black()) continue;
         final boolean counter = lostVictory.contains(t.id);
-        final boolean cavOnly = fac == 'B' && defending && !counter;
-        // in defence the cavalry strikes only at the French on the Allied side of the line, or caught in the open
-        if (cavOnly && t.start == 'F' && !contested(t) && !revealedEnemy(t)) continue;
+        // in defence the British counter-attack with every arm on their side of the line (the French in an Area that
+        // was theirs, or a fight already on); beyond it only the cavalry strikes, at French caught in the open
+        final boolean ourGround = t.start != 'F' || contested(t);
+        final boolean cavOnly = fac == 'B' && defending && !counter && !ourGround && !revealedEnemy(t);
         if (!room(fac, t) && !hasOwn(t, fac)) continue;
         double own = 0;
         for (Game.Block b : where.getOrDefault(t.id, new ArrayList<>())) if (b.faction() == fac && inLoc(b)) own += b.strength();
@@ -928,7 +1002,8 @@ final class Bot {
           if (used.contains(b.u.id) || !movable(b)) continue;
           if (cavOnly && !(b.u.cavalry() || "HA".equals(b.u.type))) continue;
           if (hop(b.area(), t) > b.u.mp + 1 || cost(b, t) > b.u.mp + 1 || !locAt(b, t)) continue;
-          if (b.area().victory && ours(control(b.area())) && cnt.getOrDefault(b.area().id, 0) <= 1 && (fac != 'F' || t.victory == false)) continue;
+          if (b.area().victory && ours(control(b.area())) && cus.getOrDefault(b.area().id, 0) <= 1 && (fac != 'F' || t.victory == false)) continue;
+          if (guard(b, b.area(), t) < 0) continue;                // the Strategic Leader's guard stays
           can.add(b);
         }
         can.sort((a, b) -> Integer.compare(b.strength(), a.strength()));
@@ -937,6 +1012,17 @@ final class Bot {
         if (own == 0 && go.isEmpty()) continue;
         double of = own;
         for (Game.Block b : go) of += b.strength();
+        // what the line gives up for this attack: the units that leave it
+        double weaken = 0;
+        if (fac == 'B' && defending) {
+          for (Game.Block b : go) {
+            final Data.Area from = b.area();
+            final double before = need(from);
+            moveUnit(b, from, t);
+            weaken += need(from) - before;
+            moveUnit(b, t, from);
+          }
+        }
         if (t.adj.contains(pos.id)) of += tl.value();
         // batteries of the Corps that can reach a place next to t and still reveal (3.10.1)
         final LinkedHashMap<Game.Block, Data.Area> guns = new LinkedHashMap<>();
@@ -965,7 +1051,13 @@ final class Bot {
         for (Game.Block g : guns.keySet()) of += g.value();
         final double fr = of - defence(t, fac);
         if (fr < margin(fac, t)) continue;
-        final double score = value(t, fac) + 1.5 * Math.min(fr, 10) + (fr >= 6 ? 3 : 0);
+        double score = value(t, fac) + 1.5 * Math.min(fr, 10) + (fr >= 6 ? 3 : 0);
+        if (!french) {
+          final List<Game.Block> in = new ArrayList<>();
+          for (Game.Block b : where.getOrDefault(t.id, new ArrayList<>())) if (b.faction() == fac && inLoc(b)) in.add(b);
+          in.addAll(go);
+          score += swing(t, fr, in, fac) - 0.5 * weaken;
+        }
         if (best == null || score > best.score) {
           best = new Option(tl, pos);
           best.target = t;
@@ -976,6 +1068,43 @@ final class Bot {
         }
       }
       return best;
+    }
+
+    /**
+     * What a battle in t won by fr does to the two armies, as the attacker sees them: the enemy's units eliminated and
+     * steps lost (6.2.3.1.6-7: |FR| hits, the strongest first) against its own, the winner's share of the hits (half,
+     * a quarter or 1). Every unit eliminated moves Morale a box towards 0 (6.2.3.1.9), so units count most; the more of
+     * its own Morale is gone, the more the side guards its units. A concealed enemy block counts as average.
+     */
+    double swing(Data.Area t, double fr, List<Game.Block> ours, char fac) {
+      if (fr <= 0) return -99;
+      final int hits = (int) Math.floor(fr);
+      final List<Game.Block> known = new ArrayList<>();
+      int unknown = 0;
+      for (Game.Block b : where.getOrDefault(t.id, new ArrayList<>())) {
+        if (b.side().equals(side)) continue;
+        if (b.revealed()) known.add(b); else unknown++;
+      }
+      double dead = 0, steps = 0;
+      if (unknown == 0) {
+        final int il = Math.min(hits, Battle.absorb(known));
+        for (Battle.Hit h : Battle.allocate(known, il)) { if (h.dead) dead++; else steps += h.steps; }
+      }
+      else {
+        // an average block: 3 strength in about 2 steps, 4 hits in all
+        final int knownAbsorb = Battle.absorb(known);
+        final double all = knownAbsorb + 4.0 * unknown;
+        dead = Math.max(0, hits - 2.0 * unknown) / 4.0 + (hits >= all ? unknown : 0);
+        steps = Math.min(hits, all) / 1.8;
+      }
+      final int il = (int) Math.min(hits, unknown == 0 ? Battle.absorb(known) : 99);
+      final int afr = hits;
+      final int back = afr <= 5 ? (il + 1) / 2 : (afr <= 10 ? (il + 3) / 4 : 1);
+      double lost = 0, hurt = 0;
+      for (Battle.Hit h : Battle.allocate(ours, back)) { if (h.dead) lost++; else hurt += h.steps; }
+      final int gone = Engine.eliminatedCount("French".equals(side) ? "French" : "British");
+      final double guard = fac == 'P' ? 3 : 7 + (gone >= 6 ? 6 : 0);     // Prussian losses leave Morale alone
+      return 7 * dead + 1.2 * steps - guard * lost - 1.2 * hurt;
     }
 
     boolean revealedEnemy(Data.Area t) {
@@ -1029,7 +1158,8 @@ final class Bot {
           if (x.allied() && b.allied() && x.faction() != b.faction()) other = true;
         }
         if (same >= icons || mine >= a.stack || other) continue;
-        final double v = b.faction() == 'B' && defending ? need(a) - 0.5 * nearestEnemy(a) : -toObjective(b.faction(), a);
+        double v = b.faction() == 'B' && defending ? need(a) - 0.5 * nearestEnemy(a) : -toObjective(b.faction(), a);
+        if (a.equals(hq(b.faction())) && b.u.combat() && (cus.getOrDefault(a.id, 0) == 0 || shortfall(a) > 0)) v += 100;
         if (v > bestV) { bestV = v; best = a; }
       }
       return best;
