@@ -27,7 +27,7 @@ import javax.swing.SwingUtilities;
 /**
  * Help › About Waterloo 200 (Mark, 3 Dec 2026: "about - publisher, designer, module history - original by, this one
  * by..." and "button link to publisher website"): the game and its credits (from the Rules Manual, second edition), the
- * module's history (Filip Labarque's Waterloo v1.0.0 of 2015, then this one), the unofficial-module line, and a button
+ * module's history (the earlier Waterloo v1.0.0 of 2015, by Filip Labarque with VentoNuovo's permission per its Info page, then this one), the unofficial-module line, and a button
  * to the publisher's website. Every word goes through {@link Tr}.
  * <p>
  * Placed as the C&amp;C UE modules place theirs (cc-ue-core {@code ccue.vassal.ModuleAbout}): on a Mac the "About" of

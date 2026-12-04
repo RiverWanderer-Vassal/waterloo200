@@ -150,14 +150,121 @@ public class CheckRules extends VassalTest {
     logged("Tactical Action", log, "Turn 1: the French play a Tactical Action");
     logged("beginner help: what activating means", barHelp(), "activating a Tactical Leader (3.9.1, 6.2.1) means two things");
     logged("beginner help: how to activate", barHelp(), "right-click him and choose Reveal");
+    // an activation made by mistake is taken back with the bar's Undo (Vassal's undo; Mark, 4 Dec 2026)
+    {
+      final GamePiece der = id("France-002");
+      der.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) der).getProperties());
+      GameModule.getGameModule().sendAndLog(der.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+      expect("undo: d'Erlon activated", prop("Activated"), "France-002");
+      expect("undo: offered on the bar", barLabels().contains("Undo the last action"), true);
+      final Method press = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("press", String.class);
+      press.setAccessible(true);
+      press.invoke(null, "Undo the last action");
+      expect("undo: the activation taken back", prop("Activated"), "");
+      expect("undo: d'Erlon concealed again", der.getProperty("ObscuredToOthers"), true);
+    }
+    // a selected block the rules let reveal now is offered on the bar (Mark, 4 Dec 2026: "offer to reveal via a prompt")
+    {
+      final GamePiece der = id("France-002");
+      final Method press = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("press", String.class);
+      press.setAccessible(true);
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+      expect("reveal: not offered with nothing selected", barLabels().toString().contains("Reveal"), false);
+      VASSAL.counters.KeyBuffer.getBuffer().add(der);
+      expect("reveal: offered for the selected Leader", barLabels().contains("Reveal d'Erlon to activate it (1 MP)"), true);
+      press.invoke(null, "Reveal d'Erlon to activate it (1 MP)");
+      expect("reveal: the bar's reveal activates him", prop("Activated"), "France-002");
+      expect("reveal: revealed", der.getProperty("ObscuredToOthers"), false);
+      expect("reveal: not offered once activated", barLabels().toString().contains("Reveal d'Erlon"), false);
+      press.invoke(null, "Undo the last action");
+      expect("reveal: undone", prop("Activated"), "");
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+    }
+    // 6.2.1: at least one activated Tactical Leader above Heart Level. Checked when movement begins, never at the end of
+    // the Impulse, where nothing could put it right (Mark's game, 4 Dec 2026: End the Impulse refused for good)
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> game = cl.loadClass("waterloo200.Game"), blk = cl.loadClass("waterloo200.Game$Block");
+      final Class<?> ops = cl.loadClass("waterloo200.Ops"), eng = cl.loadClass("waterloo200.Engine");
+      final Object der = game.getMethod("byId", String.class).invoke(null, "France-002");
+      final Object u = blk.getField("u").get(der);
+      final int steps = (Integer) u.getClass().getMethod("steps").invoke(u);
+      final int was = (Integer) blk.getMethod("step").invoke(der);
+      final Method ss = ops.getDeclaredMethod("setStep", blk, int.class);
+      ss.setAccessible(true);
+      ss.invoke(null, der, steps - 1);                                   // d'Erlon at Heart Level
+      final Method ca = eng.getDeclaredMethod("canActivate", blk);
+      ca.setAccessible(true);
+      final Method fa = eng.getDeclaredMethod("freeActivations", String.class, java.util.Set.class);
+      fa.setAccessible(true);
+      final int free = (Integer) fa.invoke(null, "French", new java.util.HashSet<String>());
+      expect("heart level: d'Erlon may be activated while another Leader can still be", ca.invoke(null, der), free > 1);
+      final Method hc = eng.getDeclaredMethod("heartCheck");
+      hc.setAccessible(true);
+      expect("heart level: none activated yet, so a move is refused", hc.invoke(engine) instanceof VASSAL.command.NullCommand, false);
+      final java.lang.reflect.Field fired = eng.getDeclaredField("FIRED");
+      fired.setAccessible(true);
+      ((java.util.List<?>) fired.get(null)).clear();                     // the trial check is not part of the next action
+      ss.invoke(null, der, was);
+      expect("heart level: back to full strength", blk.getMethod("step").invoke(der), was);
+      expect("heart level: offered again", ca.invoke(null, der), true);
+    }
     log = key(id("France-002"), KeyEvent.VK_V);
     logged("activation", log, "d'Erlon is activated (Tactical Range 2 Areas)");
+    if (System.getProperty("w200.pictures") != null) {
+      // revealed blocks (Mark, 4 Dec 2026): laid flat in the standing views, outlined in the Flat view
+      for (String[] v : new String[][] {{"Standing, perspective", "20"}, {"Standing, isometric", "21"}, {"Flat", "22"}}) {
+        act("view", v[0]);
+        picture(Check.mapNamed("Main Map"), Integer.parseInt(v[1]));
+      }
+    }
+    VASSAL.counters.KeyBuffer.getBuffer().add(id("France-003"));
+    expect("reveal: offered for Artillery in an activated Leader's range", barLabels().contains("Reveal I Corps Artillery to activate it (1 MP)"), true);
+    VASSAL.counters.KeyBuffer.getBuffer().clear();
+    // Resolve a Battle offers it too for an Area next to it, before the first Battle (3.10.1)
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> data = cl.loadClass("waterloo200.Data"), eng = cl.loadClass("waterloo200.Engine");
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) data.getField("AREAS").get(null);
+      final String at = area(id("France-003")).replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+      final Object here = areas.get(at);
+      final String next = ((java.util.List<?>) here.getClass().getField("adj").get(here)).get(0).toString();
+      final Method rv = eng.getDeclaredMethod("revealable", here.getClass(), String.class);
+      rv.setAccessible(true);
+      expect("battle dialog: the Artillery next door may be revealed", rv.invoke(null, areas.get(next), "French").toString().contains("I Corps Artillery"), true);
+      expect("battle dialog: not for the other side", rv.invoke(null, areas.get(next), "Allies").toString().contains("I Corps Artillery"), false);
+    }
     expect("activated Tactical Leaders", prop("Activated"), "France-002");
     logged("beginner help: after an activation", barHelp(), "activated so far: d'Erlon");
     log = key(id("France-003"), KeyEvent.VK_V);
     logged("artillery activation", log, "I Corps Artillery is activated");
 
     // where a picked block may go: the lit Areas, their signs, a click to move (Mark, 3 Dec 2026)
+    // 6.4.1: isolation is judged where the move starts. A unit in its LOC moving into an enemy Area away from any
+    // French Area was refused as isolated (Mark's game, 4 Dec 2026: "could not pass")
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> game = cl.loadClass("waterloo200.Game"), blk = cl.loadClass("waterloo200.Game$Block");
+      final Class<?> data = cl.loadClass("waterloo200.Data"), eng = cl.loadClass("waterloo200.Engine");
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) data.getField("AREAS").get(null);
+      final Object der = game.getMethod("byId", String.class).invoke(null, "France-002");
+      final Object here = blk.getMethod("area").invoke(der);
+      final Method mc = eng.getDeclaredMethod("movementChecks", blk, here.getClass(), here.getClass(), java.util.Map.class);
+      mc.setAccessible(true);
+      final java.lang.reflect.Field fired = eng.getDeclaredField("FIRED");
+      fired.setAccessible(true);
+      final java.util.List<?> f = (java.util.List<?>) fired.get(null);
+      f.clear();
+      final GamePiece p = id("France-002");
+      final java.awt.Point was = p.getPosition();
+      final Map m = p.getMap();
+      put(p, (String) areas.get("11").getClass().getField("title").get(areas.get("11")), 0);                                             // deep in British ground: no French Area next to it
+      mc.invoke(engine, der, here, areas.get("11"), new java.util.HashMap<String, String>());
+      expect("isolation: judged where the move starts, not where it ends", f.toString().contains("isolated"), false);
+      f.clear();
+      m.placeOrMerge(p, was);
+      expect("isolation: d'Erlon back", blk.getMethod("area").invoke(game.getMethod("byId", String.class).invoke(null, "France-002")), here);
+    }
     moves();
 
     // a move too far for an infantry: from Area 72 to Area 44 (and an engagement beyond the one allowed)
@@ -177,6 +284,18 @@ public class CheckRules extends VassalTest {
     }
     log = move(inf72, "44");
     logged("MP check", log, "Rules check (6.2.2)");
+    expect("phase reset offered once units move", barLabels().contains("Back to the start of this phase (keep the Leaders activated)"), true);
+    expect("impulse reset offered too", barLabels().contains("Back to the start of this Impulse"), true);
+    // once units have moved, the Activation Phase is over: no Leader is offered (6.2.1, 6.2.2)
+    for (GamePiece p : Check.blocks()) {
+      if ("French".equals(p.getProperty("Faction")) && "TL".equals(p.getProperty("UnitType")) && !"France-002".equals(p.getProperty("BlockId"))
+          && area(p).startsWith("Main Map: Area") && Boolean.TRUE.equals(p.getProperty("ObscuredToOthers"))) {
+        VASSAL.counters.KeyBuffer.getBuffer().add(p);
+        expect("reveal: no Leader offered after movement began", barLabels().toString().contains("Reveal"), false);
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
+        break;
+      }
+    }
     expect("the move is made all the same", area(inf72), "Main Map: Area 44 (Papelotte)");
     logged("beginner help: the battle due", barHelp(), "battles due: Area 44 (Papelotte)");
     sideBySide("after a move into a held Area");
@@ -185,7 +304,99 @@ public class CheckRules extends VassalTest {
     put(id("France-006"), "Area 57", -30);
     put(id("France-007"), "Area 57", -30);
     put(id("British-004"), "Area 57", 60);
-    log = act("battle", "57", "France-003");
+    // the Stacking Limit (1.3, 6.2.2): with the rules enforced, a move may not leave an Area over it (move a unit out
+    // first); a stack left over it by hand is shown on the bar, and never stops the game later (Mark, 3-4 Dec 2026)
+    {
+      final java.util.Map<GamePiece, java.awt.Point> back = new java.util.LinkedHashMap<>();
+      int n = 0;
+      for (GamePiece p : Check.blocks()) if ("Main Map: Area 57".equals(area(p)) && "French".equals(p.getProperty("Faction"))) n++;
+      GamePiece fifth = null;
+      for (GamePiece p : Check.blocks()) {
+        final Object b = p.getProperty("BlockId");
+        if ("French".equals(p.getProperty("Faction")) && "INF".equals(p.getProperty("UnitType")) && area(p).startsWith("Main Map: Area")
+            && !"Main Map: Area 57".equals(area(p)) && p != inf72 && !"France-006".equals(b) && !"France-007".equals(b)) {
+          back.put(p, new java.awt.Point(p.getPosition()));
+          if (n < 4) { put(p, "Area 57", 0); n++; }
+          else { fifth = p; break; }
+        }
+      }
+      final String mode = prop("Mode");
+      act("mode", "Enforced");
+      final String was = area(fifth);
+      move(fifth, "57");
+      expect("over the Stacking Limit: the move refused", area(fifth), was);
+      logged("over the Stacking Limit: the reason in the bar", (String) bar("refused"), "Area 57 would hold 5 French units, over its Stacking Limit of 4 per Side: move a unit out of it first. (1.3)");
+      act("mode", mode);
+      put(fifth, "Area 57", 0);
+      logged("over the Stacking Limit: the bar says so", barPrompt(), "Over the Stacking Limit: Area 57 (5 units, limit 4)");
+      for (java.util.Map.Entry<GamePiece, java.awt.Point> e : back.entrySet()) Check.mapNamed("Main Map").placeOrMerge(e.getKey(), e.getValue());
+      expect("over the Stacking Limit: nothing on the bar once put right", (barPrompt()).contains("Stacking Limit"), false);
+    }
+    // fought step by step, as a player's Resolve a Battle does (Mark, 4 Dec 2026): the Showdown reveals both sides, the
+    // loser then the winner takes his hits, the attacker ends it
+    log = act("showdown", "57", "France-003");
+    expect("showdown: the defender revealed", id("British-004").getProperty("ObscuredToOthers"), false);
+    expect("showdown: the attacker revealed", id("France-006").getProperty("ObscuredToOthers"), false);
+    logged("showdown: the bar says so", barPrompt(), "every block in the Area is revealed. The British take 9 hits");
+    expect("showdown: no losses yet", area(id("British-004")), "Main Map: Area 57");
+    expect("showdown: the Impulse cannot end now", act("endImpulse").contains("Rules check (6.2.3)"), true);
+    Check.side("Allies");
+    expect("showdown: the loser chooses his hits", barLabels().contains("Choose which units take the hits (9)..."), true);
+    Check.side("French");
+    logged("showdown: the winner waits", barPrompt(), "Waiting for the Allies");
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Method sum = cl.loadClass("waterloo200.Engine").getDeclaredMethod("battleSummary"), took = cl.loadClass("waterloo200.Engine").getDeclaredMethod("loserTook");
+      sum.setAccessible(true); took.setAccessible(true);
+      logged("losses dialog: the result", (String) sum.invoke(null), "Final Result +11: the French win (Brilliant Victory).\nThe British take 9 first (6.2.3.1.7), then the French take 1.");
+      expect("losses dialog: the loser sees no choice of the winner's", (String) took.invoke(null), "");
+      log += act("losses");
+      logged("losses dialog: the winner sees what the loser took", (String) took.invoke(null), "The British took 9 hits: Somerset is eliminated.");
+    }
+    expect("losses: Somerset gone before the French take theirs", area(id("British-004")), "Main Map: British Morale 10");
+    expect("losses: the winner's turn", barLabels().contains("Choose which units take the hits (1)..."), true);
+    {
+      // the winner may put his 1 hit on either of his two Strength 4 units (6.2.3.1.7)
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Method bo = cl.loadClass("waterloo200.Engine").getDeclaredMethod("battleOn");
+      bo.setAccessible(true);
+      final Object bt = bo.invoke(null);
+      final Class<?> bc = cl.loadClass("waterloo200.Battle");
+      final Object units = bc.getMethod("units", boolean.class).invoke(bt, false);
+      final java.util.Map<?, ?> ways = (java.util.Map<?, ?>) bc.getMethod("choices", java.util.List.class, int.class, int.class).invoke(null, units, 1, 30);
+      expect("losses: the winner has a choice", ways.size(), 2);
+      expect("losses: the default first", ways.keySet().iterator().next(), "Charlet absorbs 1 hit without loss");      // hits are not spread so that nobody is reduced: two units needing 2 hits each, 2 hits (Mark's question, 4 Dec 2026)
+      {
+        final Class<?> game = cl.loadClass("waterloo200.Game"), blk = cl.loadClass("waterloo200.Game$Block");
+        final java.util.List<Object> two = new java.util.ArrayList<>();
+        for (Object b : (java.util.List<?>) game.getMethod("blocks").invoke(null)) {
+          final Object u = blk.getField("u").get(b);
+          final int st = (Integer) blk.getMethod("step").invoke(b);
+          final int str = ((int[]) u.getClass().getField("strength").get(u))[st];
+          if (((int[]) u.getClass().getField("hits").get(u))[st] != 2 || two.size() >= 2) continue;
+          if (two.isEmpty()) { two.add(b); continue; }
+          final Object u0 = blk.getField("u").get(two.get(0));
+          if (((int[]) u0.getClass().getField("strength").get(u0))[(Integer) blk.getMethod("step").invoke(two.get(0))] == str) two.add(b);
+        }
+        final Method play = bc.getMethod("play", java.util.List.class, java.util.List.class);
+        final String a = (String) blk.getField("u").get(two.get(0)).getClass().getField("id").get(blk.getField("u").get(two.get(0)));
+        final String b2 = (String) blk.getField("u").get(two.get(1)).getClass().getField("id").get(blk.getField("u").get(two.get(1)));
+        expect("losses: 2 hits on one white-dot unit reduce it", play.invoke(null, two, java.util.Arrays.asList(a, a)) != null, true);
+        expect("losses: 1 hit on each of two white-dot units is refused", play.invoke(null, two, java.util.Arrays.asList(a, b2)), null);
+      }
+      // the dialog's text reports its wrapped height, so the dialog packs to fit and its buttons show (Mark, 4 Dec 2026)
+      final Method wr = cl.loadClass("waterloo200.Bar").getDeclaredMethod("wrapped", String.class, int.class);
+      wr.setAccessible(true);
+      final String one = "Final Result +13: the French win.";
+      final int h1 = ((java.awt.Component) wr.invoke(null, one, 460)).getPreferredSize().height;
+      final int h6 = ((java.awt.Component) wr.invoke(null, String.join(" ", java.util.Collections.nCopies(30, one)) + "\n\nChoose:", 460)).getPreferredSize().height;
+      expect("losses dialog: long text is measured at its wrapped height", h6 > 5 * h1, true);
+      final Method t = cl.loadClass("waterloo200.Tr").getMethod("t", String.class, Object[].class);
+      expect("losses dialog: 1 hit, not 1 hits", String.valueOf(t.invoke(null, "dlg.hits.ask1", new Object[] {"French", 1})).startsWith("The French take 1 hit."), true);
+    }
+    log += act("losses");
+    expect("the Battle is over once both sides took their losses", prop("BattleOn"), "");
+    expect("losses: no separate End the Battle step", barLabels().contains("End the Battle"), false);
     logged("battle", log, "Battle in Area 57: the French attack the British");
     logged("battle", log, "Offensive Fire 15: units 8 (Charlet 4, Bourgeois 4); Tactical Leaders 4 (d'Erlon 4); committed Artillery 3");
     logged("battle", log, "Defensive Fire 4: units 4 (Somerset 4); Terrain Bonus 0");
@@ -220,11 +431,23 @@ public class CheckRules extends VassalTest {
     disc();
     zoom();
 
-    // a step lost at minimum strength eliminates (3.6)
+    // rules enforced: no step lost or block eliminated by hand (3.5, 3.6; Mark's game, 3 Dec 2026)
     final GamePiece bruno = id("France-004");
+    if (!area(bruno).startsWith("Main Map: Area")) put(bruno, "Area 72", 0);   // deployment is random: on the board
+    final Object brunoStep = bruno.getProperty("Step_Facing");
+    final String mode = prop("Mode");
+    act("mode", "Enforced");
+    key(bruno, KeyEvent.VK_R);
+    expect("rules enforced: no step lost by hand", bruno.getProperty("Step_Facing"), brunoStep);
+    key(bruno, KeyEvent.VK_E);
+    expect("rules enforced: no block eliminated by hand", area(bruno).startsWith("Main Map: French Morale"), false);
+    logged("rules enforced: the reason in the bar", (String) bar("refused"), "switch to free play");
+    // in free play: a step lost at minimum strength eliminates (3.6)
+    act("mode", "Free");
     key(bruno, KeyEvent.VK_R);
     log = key(bruno, KeyEvent.VK_R);
-    logged("elimination at minimum", log, "Bruno is eliminated");
+    act("mode", mode);
+    logged("elimination at minimum", log, "Bruno is eliminated in Area");
     expect("Bruno on the French Morale track", area(bruno), "Main Map: French Morale 10");
     final Method lying = Check.mapNamed("Main Map").getClass().getMethod("lying", GamePiece.class);
     expect("an eliminated block lies flat in the standing views", lying.invoke(null, bruno), true);
@@ -243,6 +466,79 @@ public class CheckRules extends VassalTest {
     final int britishPool = poolSize("British");
     Check.side("Allies");
     logged("Allied pass", act("impulse", "Pass"), "Turn 1: the Allies play a Pass");
+    {
+      // a move taken back before any Battle (Mark, 4 Dec 2026: "ability to back and reset the current phase")
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null);
+      GamePiece mover = null; String to = null, from = null;
+      for (GamePiece p : Check.blocks()) {
+        if (mover != null || !"British".equals(p.getProperty("Faction")) || !"INF".equals(p.getProperty("UnitType"))) continue;
+        final String at = area(p).replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+        final Object a = areas.get(at);
+        if (a == null) continue;
+        for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+          final Object na = areas.get(n.toString());
+          if (na != null && "B".equals(String.valueOf(na.getClass().getField("start").get(na))) && to == null) { to = n.toString(); }
+        }
+        if (to != null) { mover = p; from = area(p); }
+      }
+      move(mover, to);
+      expect("reset: the unit moved", area(mover).equals(from), false);
+      // the MP spent add up from move to move (6.2.2; Mark, 4 Dec 2026: "decrement available moves left")
+      {
+        final java.util.Set<String> been = new java.util.HashSet<>(java.util.Arrays.asList(from, area(mover)));
+        boolean caught = false;
+        for (int i = 0; i < 8 && !caught; i++) {
+          final String at = area(mover).replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+          final Object a = areas.get(at);
+          String next = null;
+          for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+            final Object na = areas.get(n.toString());
+            if (next == null && na != null && "B".equals(String.valueOf(na.getClass().getField("start").get(na)))
+                && !been.contains("Main Map: " + na.getClass().getField("title").get(na))) next = n.toString();
+          }
+          if (next == null) break;
+          final String l = move(mover, next);
+          been.add(area(mover));
+          caught = l.contains("already spent this Impulse") || String.valueOf(bar("refused")).contains("already spent this Impulse");
+        }
+        expect("MP spent add up over several moves", caught, true);
+      }
+      expect("reset: offered on the bar", barLabels().contains("Back to the start of this Impulse"), true);
+      logged("reset: logged", act("reset"), "The Allies take back their moves and activations");
+      expect("reset: back where it started", area(mover), from);
+      expect("reset: nothing moved now", prop("Moved"), "");
+      // a Leader moved as the one unit of a Pass is not activated: he has his full MP (6.2.2 A, 3.9.1; the review)
+      final Class<?> blk = cl.loadClass("waterloo200.Game$Block");
+      final Method acting = engine.getClass().getDeclaredMethod("activating", blk);
+      acting.setAccessible(true);
+      final Object wel = cl.loadClass("waterloo200.Game").getMethod("block", GamePiece.class).invoke(null, Check.block("Wellington"));
+      expect("a Leader in a Pass keeps no MP back for a reveal", acting.invoke(null, wel), false);
+      // a Line of Communication may run through Areas the allied army controls (6.4.1, 2.0; the review)
+      final Class<?> game = cl.loadClass("waterloo200.Game"), areaC = cl.loadClass("waterloo200.Data$Area");
+      final Method reach = game.getMethod("reach", areaC, char.class, int.class, java.util.Map.class, java.util.Map.class);
+      Object x = null, y = null, z = null;
+      for (Object a : areas.values()) {
+        if (z != null) break;
+        for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+          final Object b2 = areas.get(n.toString());
+          if (b2 == null || z != null) continue;
+          for (Object n2 : (java.util.List<?>) b2.getClass().getField("adj").get(b2)) {
+            final Object c2 = areas.get(n2.toString());
+            if (c2 == null || c2 == a || ((java.util.List<?>) a.getClass().getField("adj").get(a)).contains(n2)) continue;
+            x = a; y = b2; z = c2; break;
+          }
+        }
+      }
+      final java.util.Map<String, Character> st = new java.util.HashMap<>();
+      for (Object k : areas.keySet()) st.put(k.toString(), 'F');
+      final String xi = (String) areaC.getField("id").get(x), yi = (String) areaC.getField("id").get(y), zi = (String) areaC.getField("id").get(z);
+      st.put(xi, 'B'); st.put(yi, 'P'); st.put(zi, 'B');
+      final java.util.Map<String, java.util.List<?>> none = new java.util.HashMap<>();
+      expect("LOC: the British trace through a Prussian Area", ((java.util.Map<?, ?>) reach.invoke(null, x, 'B', -1, none, st)).containsKey(zi), true);
+      st.put(yi, 'F');
+      expect("LOC: never through a French Area", ((java.util.Map<?, ?>) reach.invoke(null, x, 'B', -1, none, st)).containsKey(zi), false);
+    }
     Check.side("French");
     act("impulse", "Pass");
     log = act("endImpulse");
@@ -256,7 +552,8 @@ public class CheckRules extends VassalTest {
     expect("drawn reinforcements: the pool mask is off", seen, 4);
     expect("Wellington reduced", Check.block("Wellington").getProperty("Step_Facing"), 4);
     Check.side("French");
-    log = act("reorganize", "French");
+    // the player shares out the steps (Mark, 4 Dec 2026): here the one to d'Erlon
+    log = act("reorganize", "French", "France-002");
     logged("d'Erlon restored", log, "Tactical Leaders restored: d'Erlon");
     expect("d'Erlon back to full strength", id("France-002").getProperty("Step_Facing"), 1);
     log = act("endTurn");
@@ -671,6 +968,15 @@ public class CheckRules extends VassalTest {
     VASSAL.counters.DragBuffer.getBuffer().clear();
     expect("rules enforced: the disc is put back", disc.getPosition(), dwas);
     logged("rules enforced: the reason", (String) bar("refused"), "moved by the game while the rules are enforced");
+    // the refusal stays when a block is selected; only an accepted action clears it (the review, 4 Dec 2026)
+    {
+      final Method rf = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("refresh", boolean.class);
+      rf.setAccessible(true);
+      VASSAL.counters.KeyBuffer.getBuffer().add(b);
+      rf.invoke(null, false);
+      logged("refusal kept while a block is selected", (String) bar("refused"), "moved by the game while the rules are enforced");
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+    }
     // an activation outside a Tactical Action: refused, the Leader stays concealed
     key(b, KeyEvent.VK_V);
     expect("activation out of turn refused: still concealed", b.getProperty("ObscuredToOthers"), true);

@@ -93,7 +93,10 @@ public class CheckBot extends VassalTest {
     CheckRules.act("deploy");
     CheckRules.act("bot", "Allies");
     expect("the Allied bot starts in defence", prop("BotAllies"), "Defend");
-    // the switch: 4 French units lost and the Prussians on the map
+    // the switch: 4 French units lost and the Prussians on the map (by hand: in free play, as the enforced mode
+    // refuses a block eliminated by hand, 3.6)
+    final String mode = prop("Mode");
+    CheckRules.act("mode", "Free");
     int lost = 0;
     for (GamePiece p : Check.blocks()) {
       if (lost < 4 && "French".equals(p.getProperty("Faction")) && Check.where(p).startsWith("Main Map: Area")
@@ -102,6 +105,7 @@ public class CheckBot extends VassalTest {
         lost++;
       }
     }
+    CheckRules.act("mode", mode);
     CheckRules.put(Check.block("Blücher"), "Area 50 (Bois de Paris)", 0);
     final StringBuilder l2 = new StringBuilder();
     for (int i = 0; i < 400 && !prop("BotAllies").equals("Attack") && !"Over".equals(prop("Phase")); i++) {

@@ -262,7 +262,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     m.add(fv);
     // where the chat sits, also here (the chat's heading has the same choice)
     m.add(vmcore.ChatPlace.submenu());
-    if ("Over".equals(phase)) m.insert(new JLabel("<html><body style='width:300px'>" + Tr.t("guide.over", Game.prop("Result")) + "</body></html>"), 0);
+    if ("Over".equals(phase)) m.insert(new JLabel("<html><body style='width:300px'>" + Tr.t("guide.over", Game.prop("Result").replaceAll("\\.+$", "")) + "</body></html>"), 0);
     return m;
   }
 
@@ -283,6 +283,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   static String sideOf(String playerSide) { return "French".equals(playerSide) ? "French" : "Allies"; }
 
   static String other(String side) { return "French".equals(side) ? "Allies" : "French"; }
+
+  /** A line of dialog text that wraps at 320 pixels, never cut off (the review, 4 Dec 2026). */
+  static String html(String t) {
+    return "<html><body style='width:320px'>" + t.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>") + "</body></html>";
+  }
 
   static Command check(String rule, String msg) {
     FIRED.add(msg.substring(0, 1).toUpperCase() + msg.substring(1) + " (" + rule + ")");
@@ -331,7 +336,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if ("Prussian".equals(f)) continue;
       final Game.Block sl = Game.leader(f);
       final Data.Area hq = Data.AREAS.get(HQ.get(f));
-      if (sl != null && hq.equals(sl.area()) && !Game.enemyIn(hq, sl.faction(), Game.byArea())) return true;
+      // nothing to draw from an empty Reserve Pool (5.0; the review, 4 Dec 2026)
+      if (sl != null && hq.equals(sl.area()) && !Game.enemyIn(hq, sl.faction(), Game.byArea()) && !Ops.inPool(f).isEmpty()) return true;
     }
     return false;
   }
@@ -351,8 +357,15 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       FIRED.clear();
       final Command c = vet(doAct(action, a));
       FIRED.clear();
-      return c;
+      return marked(c);
     }
+  }
+
+  /** The command, marked with who made it (Undo is offered to that player only; the review, 4 Dec 2026). */
+  static Command marked(Command c) {
+    if (c == null || c.isNull()) return c;
+    final String me = mySide();
+    return me.isEmpty() ? c : c.append(Game.set("LastBy", "Solitaire".equals(me) ? me : sideOf(me)));
   }
 
   Command doAct(String action, String... a) {
@@ -361,9 +374,25 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "deploy": return deploy();
     case "impulse": return startImpulse(a[0]);
     case "battle": return battle(Data.AREAS.get(a[0]), a.length > 1 && !a[1].isEmpty() ? Arrays.asList(a[1].split(",")) : new ArrayList<>());
-    case "chemin": return chemin(Data.AREAS.get(a[0]));
+    case "showdown": return battleStaged(Data.AREAS.get(a[0]), a.length > 1 && !a[1].isEmpty() ? Arrays.asList(a[1].split(",")) : new ArrayList<>());
+    case "losses": return battleLosses(a.length > 0 ? (a[0].isEmpty() ? new ArrayList<>() : Arrays.asList(a[0].split(","))) : null);
+    case "endBattle": return endBattle();
+    case "reset": return resetImpulse();
+    case "resetPhase": return reset(true);
+    case "battleRevealing": return battleRevealing(Data.AREAS.get(a[0]), a[1].isEmpty() ? new ArrayList<>() : Arrays.asList(a[1].split(",")),
+                                                   a[2].isEmpty() ? new ArrayList<>() : Arrays.asList(a[2].split(",")));
+    case "chemin":
+      // by the menu: only as the answer to a Battle the French have declared there (6.2.3.1.2; the review)
+      if (!Game.prop("CheminAsk").startsWith(a[0] + "|")) {
+        return check("6.2.3.1.2", "the Chemin Creux reserve is called when the French declare a Battle in that Area: the bar"
+                                  + " then asks the British.");
+      }
+      return cheminAnswer(true);
+    case "cheminCall": return cheminAnswer(true);
+    case "cheminNo": return cheminAnswer(false);
     case "endImpulse": return endImpulse();
-    case "reorganize": return reorganize(a[0]);
+    case "makePass": return makePass();
+    case "reorganize": return reorganize(a[0], a.length > 1 ? Arrays.asList(a[1].isEmpty() ? new String[0] : a[1].split(",")) : null);
     case "skipReorg": return skipReorganization(a[0]);
     case "bot": return Bot.set(a.length > 0 ? a[0] : "");
     case "endTurn": return endTurn();
@@ -434,7 +463,14 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   Command startImpulse(String type) {
     Command c = new NullCommand();
-    if (!"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) c = c.append(endImpulse());
+    if (!"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) {
+      // rules enforced: an Impulse under way is ended by End the Impulse, never by starting the next one from the menu
+      // (the review, 4 Dec 2026: menu > Pass in the middle of a French Tactical Action ended it and began an Allied Pass)
+      if (enforced() && !Bot.plays(Game.prop("ImpulseSide"))) {
+        return check("6.0", "the " + Game.prop("ImpulseSide") + " Impulse is still under way: End the Impulse first.");
+      }
+      c = c.append(endImpulse());
+    }
     if ("Over".equals(Game.prop("Phase"))) return c.append(check("2.0", "the game is over (" + Game.prop("Result") + ")."));
     final String side = nextSide();
     final String me = mySide();
@@ -459,7 +495,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     c = c.append(Game.set("ImpulseSide", side)).append(Game.set("Impulse", type))
          .append(Game.set("Phase", "Impulse"))
-         .append(Game.set("ContestedStart", Game.contestedNow()))
+         .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control"))).append(Game.set("ControlMove", Game.prop("Control"))).append(Game.set("CheminDone", "")).append(Game.set("CheminAsk", ""))
          .append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
          .append(Game.set("Battles", ""));
     if ("Reinforcements".equals(type)) {
@@ -476,14 +512,36 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final java.util.Map<String, String> m = new LinkedHashMap<>();
     for (String t : Game.prop("Moved").split(",")) {
       final int i = t.indexOf(':');
-      if (i > 0) m.put(t.substring(0, i), t.substring(i + 1));
+      if (i > 0) { final String v = t.substring(i + 1); final int k = v.indexOf(';'); m.put(t.substring(0, i), k < 0 ? v : v.substring(0, k)); }
     }
     return m;
   }
 
+  /**
+   * The MP each block has spent on its moves so far this Impulse, move after move (Mark, 4 Dec 2026: "crazy ability
+   * to move and keep moving as long as within full-MP range of the origin. Decrement available moves left").
+   */
+  static java.util.Map<String, Integer> spent() {
+    final java.util.Map<String, Integer> m = new LinkedHashMap<>();
+    for (String t : Game.prop("Moved").split(",")) {
+      final int i = t.indexOf(':'), k = t.indexOf(';');
+      if (i > 0 && k > i) { try { m.put(t.substring(0, i), Integer.parseInt(t.substring(k + 1))); } catch (NumberFormatException e) { /* none */ } }
+    }
+    return m;
+  }
+
+  /** MP spent in the moves being checked now, to be saved with them (setMoved). */
+  private static final java.util.Map<String, Integer> SPENT = new LinkedHashMap<>();
+
   static Command setMoved(java.util.Map<String, String> m) {
     final List<String> l = new ArrayList<>();
-    for (java.util.Map.Entry<String, String> e : m.entrySet()) l.add(e.getKey() + ":" + e.getValue());
+    final java.util.Map<String, Integer> sp = spent();
+    sp.putAll(SPENT);
+    SPENT.clear();
+    for (java.util.Map.Entry<String, String> e : m.entrySet()) {
+      final Integer n = sp.get(e.getKey());
+      l.add(e.getKey() + ":" + e.getValue() + (n == null || n == 0 ? "" : ";" + n));
+    }
     return Game.set("Moved", l);
   }
 
@@ -505,20 +563,128 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return s;
   }
 
-  /** How many new engagements and battles the phasing side may make this Impulse (6.2.3). */
+  /**
+   * How many Battles the phasing side may resolve this Impulse: one per activated Tactical Leader in a Tactical Action
+   * (6.2.3); in a Strategic Action "a maximum of 1 Battle per Faction" (6.1 A), counting the Factions with units on
+   * the map (no Prussian Battle before the Prussians arrive).
+   */
   static int battleLimit() {
     switch (Game.prop("Impulse")) {
     case "Tactical": return Game.setProp("Activated").size();
-    case "Strategic": return factions(Game.prop("ImpulseSide")).size();
+    case "Strategic": {
+      int n = 0;
+      for (String f : factions(Game.prop("ImpulseSide"))) {
+        for (Game.Block b : Game.blocks()) if (b.u.faction.equals(f) && b.area() != null) { n++; break; }
+      }
+      return n;
+    }
     default: return 0;
     }
   }
+
+  /**
+   * How many new engagements the phasing side may make this Impulse: one per activated Tactical Leader (6.2.3); in a
+   * Strategic Action 1 for the whole Side ("without making more than 1 new engagement", 6.1 A; 6.2.3: "1 if he has
+   * chosen to play the Initiative Disc").
+   */
+  static int engagementLimit() {
+    switch (Game.prop("Impulse")) {
+    case "Tactical": return Game.setProp("Activated").size();
+    case "Strategic": return 1;
+    default: return 0;
+    }
+  }
+
+  /** Battles still to fight: the new engagements not yet resolved (mandatory, 6.2.3). */
+  static List<String> battlesDue() {
+    final List<String> due = new ArrayList<>();
+    final Set<String> fought = Game.setProp("Battles");
+    for (String id : newEngagements()) if (!fought.contains(id)) due.add(id);
+    return due;
+  }
+
+  /**
+   * Whether this side can play a Tactical Action: a Tactical Leader above Heart Level it could activate, on the map,
+   * concealed, not with enemy, not isolated (6.2, 6.2.1).
+   */
+  static boolean canTactical(String side) {
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    for (Game.Block b : Game.blocks()) {
+      if (!"TL".equals(b.u.type) || !factions(side).contains(b.u.faction) || b.value() == 0) continue;
+      final Data.Area a = b.area();
+      if (a != null && !Game.enemyIn(a, b.faction(), where) && Game.inLoc(b, where, st)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Whether this Tactical Action may be made a Pass instead (6.3): no Leader above Heart Level activated, no Battle,
+   * at most one block moved and no new engagement.
+   */
+  static boolean canMakePass() {
+    if (!"Tactical".equals(Game.prop("Impulse")) || !Game.setProp("Battles").isEmpty()) return false;
+    for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.value() > 0) return false; }
+    return moved().size() <= 1 && newEngagements().isEmpty() && Game.setProp("ActivatedArt").isEmpty();
+  }
+
+  /** The Tactical Action becomes a Pass (6.3): the Leaders revealed are concealed again without loss, then it ends. */
+  Command makePass() {
+    if (!canMakePass()) return check("6.3", "a Pass moves at most one unit, without engaging, and fights no Battle.");
+    Command c = new NullCommand();
+    for (String id : Game.setProp("Activated")) {
+      final Game.Block l = Game.byId(id);
+      if (l != null && l.onMap() && l.revealed()) c = c.append(Ops.conceal(l));
+    }
+    c = c.append(Game.set("Activated", "")).append(Game.set("Impulse", "Pass"))
+         .append(Ops.log("The " + Game.prop("ImpulseSide") + " make this Impulse a Pass (6.3): no Tactical Leader above Heart Level"
+                         + " was activated (6.2)."));
+    return c.append(endImpulse());
+  }
+
+  /** Whether the phasing side's Movement Phase has begun: a unit other than a Leader moved, or Artillery activated. */
+  static boolean movementBegun() {
+    if (!Game.setProp("ActivatedArt").isEmpty()) return true;
+    for (String id : moved().keySet()) {
+      final Game.Block x = Game.byId(id);
+      if (x != null && x.side().equals(Game.prop("ImpulseSide")) && !"TL".equals(x.u.type)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * The new engagements where the phasing side has no Combat Unit (Infantry or Cavalry): Support Units "can never
+   * attack (but can defend) without a CU" (3.4). Titles.
+   */
+  static List<String> engagedWithoutCombatUnit() {
+    final List<String> out = new ArrayList<>();
+    final String side = Game.prop("ImpulseSide");
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    for (String id : newEngagements()) {
+      boolean cu = false;
+      for (Game.Block x : where.getOrDefault(id, new ArrayList<>())) if (x.side().equals(side) && x.u.combat()) cu = true;
+      if (!cu) out.add(Data.AREAS.get(id).title);
+    }
+    return out;
+  }
+
+  /** Battles left this Impulse. */
+  static int battlesLeft() { return Math.max(0, battleLimit() - Game.setProp("Battles").size()); }
 
   Command endImpulse() {
     final String type = Game.prop("Impulse");
     if (type.isEmpty() || "None".equals(type)) return new NullCommand();
     final String side = Game.prop("ImpulseSide");
     Command c = new NullCommand();
+    if (!Game.prop("BattleOn").isEmpty()) return check("6.2.3", "the Battle in progress must be finished before the Impulse ends.");
+    if (!Game.prop("CheminAsk").isEmpty()) return check("6.2.3.1.2", "the British have not yet answered about the Chemin Creux reserve.");
+    // Support Units engaged alone cannot attack (3.4), so their mandatory Battle could never be fought: refused while
+    // the moves can still be put right (the review, 4 Dec 2026)
+    if (Game.setProp("Battles").isEmpty() && !engagedWithoutCombatUnit().isEmpty() && enforced()) {
+      return check("3.4", "Leaders and Artillery can never attack without a Combat Unit, and "
+                          + String.join(", ", engagedWithoutCombatUnit()) + " holds none of yours: move one in, or move them"
+                          + " back (or take the Impulse back).");
+    }
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     // mandatory battles (6.2.3)
     final Set<String> fought = Game.setProp("Battles");
@@ -532,10 +698,22 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if ("Tactical".equals(type)) {
       boolean ok = false;
       for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.value() > 0) ok = true; }
-      if (!ok) c = c.append(check("6.2", "a Tactical Action needs at least one activated Tactical Leader above Heart Level."));
+      // logged, never refused: by now nothing can put it right (Mark's game, 4 Dec 2026: End the Impulse refused for
+      // good after two Heart Level Leaders had moved and fought). It is enforced when the Movement Phase begins.
+      // With no Battle fought, the Impulse may not end as a Tactical Action: a Tactical Action without such a Leader
+      // is no Tactical Action (6.2), and ending it would quietly undo the other side's Pass (6.0; the review, 4 Dec
+      // 2026). The bar then offers to make it a Pass, or to take it back.
+      if (!ok && Game.setProp("Battles").isEmpty() && enforced()) {
+        return check("6.2", "a Tactical Action needs at least one activated Tactical Leader above Heart Level: activate"
+                            + " one, make this Impulse a Pass, or take it back (Back to the start of this Impulse).");
+      }
+      if (!ok) c = c.append(note("6.2.1", "a Tactical Action needs at least one activated Tactical Leader above Heart Level."));
     }
-    // stacking at the end of movement (1.3, 2.0)
-    c = c.append(stackingChecks(where));
+    // stacking at the end of movement (1.3, 6.2.2: "Units can overstack during movement, but not at the end"). With a
+    // Battle fought, the Movement Phase ended at the first Battle and was checked there (battle()); nothing can be
+    // moved now to put it right, so it is not checked again (Mark's game, 3 Dec 2026: a stop at the end of the
+    // Impulse that nothing could clear)
+    if (Game.setProp("Battles").isEmpty()) c = c.append(stackingChecks(where));   // logged only (see stackingChecks)
     // Deactivation Phase (6.2.4): Tactical Leaders reduced (not at Heart Level) and concealed, Artillery concealed
     for (String id : Game.setProp("Activated")) {
       final Game.Block l = Game.byId(id);
@@ -568,18 +746,53 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return c.append(victory());
   }
 
+  /**
+   * Stacking at the end of movement, logged but never refused: moves are checked one by one (movementChecks), so this
+   * finds only what free play, a hand placement or an older saved game left; refusing here would leave a game with
+   * nothing able to put it right (Mark, 3 and 4 Dec 2026).
+   */
   Command stackingChecks(java.util.Map<String, List<Game.Block>> where) {
     Command c = new NullCommand();
+    for (String[] o : overstacked(where)) c = c.append(note(o[0], o[1]));
+    return c;
+  }
+
+  /** A rules check that is logged but never refused, even with the rules enforced. */
+  static Command note(String rule, String msg) {
+    if (dry) return new NullCommand();
+    return Ops.log("Rules check (" + rule + "): " + msg);
+  }
+
+  /**
+   * The Areas breaking the Stacking Limit (1.3: Leaders and Artillery are units too, 3.0) or holding British and
+   * Prussians together (2.0), each as {rule, sentence}. Counts only: the names of concealed blocks are private.
+   */
+  static List<String[]> overstacked(java.util.Map<String, List<Game.Block>> where) {
+    final List<String[]> l = new ArrayList<>();
     for (Data.Area a : Data.AREAS.values()) {
       final List<Game.Block> bs = where.getOrDefault(a.id, new ArrayList<>());
       int f = 0, al = 0; boolean br = false, pr = false;
       for (Game.Block b : bs) { if (b.faction() == 'F') f++; else { al++; if (b.faction() == 'B') br = true; else pr = true; } }
-      if (!a.black() && (f > a.stack || al > a.stack)) {
-        c = c.append(check("1.3", a.title + " holds more than " + a.stack + " units of one Side."));
+      if (!a.black()) {
+        if (f > a.stack) l.add(new String[] {"1.3", a.title + " holds " + f + " French units; its Stacking Limit is " + a.stack + " per Side."});
+        if (al > a.stack) l.add(new String[] {"1.3", a.title + " holds " + al + " Allied units; its Stacking Limit is " + a.stack + " per Side."});
       }
-      if (br && pr) c = c.append(check("2.0", "British and Prussian units may not stack together, as they do in " + a.title + "."));
+      if (br && pr) l.add(new String[] {"2.0", "British and Prussian units may not stack together, as they do in " + a.title + "."});
     }
-    return c;
+    return l;
+  }
+
+  /** For the prompt bar: each Area over its Stacking Limit, as {Area, units, limit} for one Side (1.3). */
+  static List<String[]> overLimit(String side) {
+    final List<String[]> l = new ArrayList<>();
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    for (Data.Area a : Data.AREAS.values()) {
+      if (a.black()) continue;
+      int n = 0;
+      for (Game.Block b : where.getOrDefault(a.id, new ArrayList<>())) if (side.equals(b.side())) n++;
+      if (n > a.stack) l.add(new String[] {a.title, String.valueOf(n), String.valueOf(a.stack)});
+    }
+    return l;
   }
 
   /** The Initiative Disc's place: the space at its holder's end of the Turn Track (layout.py DISC_AT). */
@@ -632,7 +845,15 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     for (Move mv : moves) {
       final Game.Block b = mv.b;
       final Data.Area to = b.area();
-      if (to == null) continue;                                   // not into an Area of the main map
+      if (to == null) {                                           // not into an Area of the main map
+        // a block taken out of an Area by hand and dropped in a gap, on a track or beside the board (the review, 4 Dec
+        // 2026): blocks move from Area to Area (1.2, 6.2.2); elimination and the Reserve Pool are the game's to do
+        if (playing && mv.from != null && !mv.off) {
+          c = c.append(check("1.2", (b.revealed() ? b.u.name : "a " + b.u.faction + " block")
+                                    + " was dropped outside the Areas of the map; drop it inside an Area's outline."));
+        }
+        continue;
+      }
       if (mv.off) {                                               // onto the board from beside it
         if (playing) c = c.append(arrivalChecks(b, to, arriving));
         else c = c.append(setupChecks(b, to));
@@ -644,8 +865,22 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if (!playing) { c = c.append(updateControl(b, Arrays.asList(to))); continue; }
       final String startId = movedFrom.getOrDefault(b.u.id, mv.from.id);
       final Data.Area start = Data.AREAS.get(startId);
+      if (start.equals(to)) {
+        // back to where it started this Impulse: as if it had not moved (its MP are its own again)
+        movedFrom.remove(b.u.id);
+        SPENT.put(b.u.id, 0);
+        continue;
+      }
+      if ("Tactical".equals(Game.prop("Impulse")) && !"TL".equals(b.u.type)) {
+        boolean first = true;
+        for (String id : movedFrom.keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) first = false; }
+        if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(Game.set("ControlMove", Game.prop("Control")));   // the Movement Phase begins
+        if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(heartCheck());
+      }
       movedFrom.putIfAbsent(b.u.id, startId);
-      final Game.Path path = movementChecks(b, start, to, movedFrom);
+      final int before = mv.from.equals(start) ? 0 : spent().getOrDefault(b.u.id, 0);
+      final Game.Path path = movementChecks(b, start, mv.from, before, to, movedFrom);
+      if (path != null) SPENT.put(b.u.id, before + path.cost);
       c = c.append(lastChecks);
       c = c.append(updateControl(b, path == null ? Arrays.asList(to) : path.areas));
     }
@@ -658,11 +893,21 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   /** The movement rules for one block (1.2 to 1.4, 2.0, 3.7 to 3.9, 6.1 to 6.3). Logs breaches; returns the path used. */
   Game.Path movementChecks(Game.Block b, Data.Area start, Data.Area to, java.util.Map<String, String> movedFrom) {
+    return movementChecks(b, start, start, 0, to, movedFrom);
+  }
+
+  /**
+   * As above, for a move from where the block is now (from), having spent spentBefore MP this Impulse on its moves
+   * since it left start: the MP it has left are its allowance less what it has spent (6.2.2), and once it has engaged
+   * it must stop (3.8).
+   */
+  Game.Path movementChecks(Game.Block b, Data.Area start, Data.Area from, int spentBefore, Data.Area to,
+                           java.util.Map<String, String> movedFrom) {
     Command c = new NullCommand();
     final String impulse = Game.prop("Impulse");
     final String side = Game.prop("ImpulseSide");
     final String who = b.revealed() ? b.u.name : "a " + b.u.faction + " block";
-    final String route = " from " + start.title + " to " + to.title;
+    final String route = " from " + from.title + " to " + to.title;
     // the blocks as they were before this move
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     for (List<Game.Block> l : where.values()) l.removeIf(x -> x.u.id.equals(b.u.id));
@@ -682,12 +927,20 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if ("Combat".equals(Game.prop("Phase"))) {
       c = c.append(check("6.2.3", who + " moved" + route + " after a Battle was resolved this Impulse."));
     }
-    if (!Game.inLoc(b, before, st)) {
+    // judged where the move started, the blocks as they were (6.4.1: Isolated units cannot move), not where it ended
+    if (!Game.inLoc(b, start, before, st)) {
       c = c.append(check("6.4.1", who + " is isolated (no Line of Communication to its Strategic Leader) and may not move."));
     }
     // how many units may move
     int count = 0;
     for (String id : movedFrom.keySet()) { final Game.Block x = Game.byId(id); if (x != null && x.faction() == b.faction()) count++; }
+    if ("Strategic".equals(impulse)) {
+      // Artillery revealed in a Strategic Action counts as one of the units moved (Mark's ruling, 4 Dec 2026)
+      for (String id : Game.setProp("ActivatedArt")) {
+        final Game.Block x = Game.byId(id);
+        if (x != null && x.faction() == b.faction() && !movedFrom.containsKey(id)) count++;
+      }
+    }
     boolean boost = false;
     if ("Pass".equals(impulse)) {
       int all = 0;
@@ -723,19 +976,27 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       }
       else boost = true;
     }
-    // the cost of the move
-    final Game.Path path = Game.path(b, start, to, before, st);
+    // the cost of the move, from where the block is now
+    final java.util.Map<String, List<Game.Block>> now = new java.util.HashMap<>();
+    for (java.util.Map.Entry<String, List<Game.Block>> e : where.entrySet()) now.put(e.getKey(), new ArrayList<>(e.getValue()));
+    now.computeIfAbsent(from.id, k -> new ArrayList<>()).add(b);
+    if (!from.equals(start) && Game.enemyIn(from, b.faction(), now)) {
+      c = c.append(check("3.8", who + " engaged the enemy in " + from.title + " this Impulse and had to stop there."));
+    }
+    final Game.Path path = Game.path(b, from, to, now, st);
     if (path == null) {
       c = c.append(check("1.4, 3.8", who + " has no legal route" + route + "."));
     }
     else {
       int allowance = b.u.mp + (boost ? 1 : 0);
-      if (b.u.leader()) allowance = b.u.mp - 1;                   // 3 MP (4 British), keeping 1 to reveal (3.9.1)
+      if (activating(b)) allowance = b.u.mp - 1;                 // 3 MP (4 British), keeping 1 to reveal (3.9.1)
       int cost = path.cost;
       if (b.u.artillery() && Game.setProp("ActivatedArt").contains(b.u.id)) cost += 1;    // revealing (6.2.2)
-      if (cost > allowance) {
-        c = c.append(check("6.2.2", who + " needs " + cost + " MP" + route + " but has " + allowance
-                                    + (boost ? " (with Movement Boosting)" : "") + "."));
+      if (spentBefore + cost > allowance) {
+        c = c.append(check("6.2.2", spentBefore == 0
+            ? who + " needs " + cost + " MP" + route + " but has " + allowance + (boost ? " (with Movement Boosting)" : "") + "."
+            : who + " needs " + cost + " MP" + route + " but has " + (allowance - spentBefore) + " left (" + allowance
+              + (boost ? " with Movement Boosting" : "") + ", " + spentBefore + " already spent this Impulse)."));
       }
       if ("Pass".equals(impulse) && Game.enemyIn(to, b.faction(), before)) {
         c = c.append(check("6.3", "a unit moving in a Pass may not engage."));
@@ -744,10 +1005,33 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     // new engagements against what this Impulse allows (6.2.3)
     if (Game.enemyIn(to, b.faction(), where) && !Game.setProp("ContestedStart").contains(to.id)) {
       final Set<String> ne = engagementsWith(b, to, where);
-      final int lim = battleLimit();
+      final int lim = engagementLimit();
       if (ne.size() > lim) {
         c = c.append(check("6.2.3", "this Impulse allows " + lim + " new engagement" + (lim == 1 ? "" : "s")
                                     + "; there are now " + ne.size() + "."));
+      }
+    }
+    // the Stacking Limit (1.3) at the end of each move: rule 6.2.2 lets units overstack during movement, but not at its
+    // end, and once a Battle starts or the Impulse ends nothing may move to put it right. So a move may not leave its
+    // Area over the limit: move a unit out first (the same end position, in a different order). Mark, 4 Dec 2026:
+    // "still letting me exceed the stacking limit and then challenging me later, causing the game to break"
+    if (!to.black()) {
+      int n = 1;
+      for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) if (x.side().equals(b.side())) n++;
+      if (n > to.stack) {
+        c = c.append(check("1.3", to.title + " would hold " + n + " " + ("French".equals(b.side()) ? "French" : "Allied")
+                                  + " units, over its Stacking Limit of " + to.stack + " per Side: move a unit out of it first."));
+      }
+    }
+    // British and Prussian units "may never stack together in the same Area (but may cross that Area without
+    // stopping)" (2.0): refused at the move, not noted later when nothing can move (the review, 4 Dec 2026)
+    if (b.allied()) {
+      for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) {
+        if (x.allied() && x.faction() != b.faction()) {
+          c = c.append(check("2.0", "British and Prussian units may never stop in the same Area: " + to.title + " holds "
+                                    + ("P".equals(String.valueOf(x.faction())) ? "Prussian" : "British") + " units."));
+          break;
+        }
       }
     }
     lastChecks = c;
@@ -806,8 +1090,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
           FIRED.clear();
           return new Verdict(true, new ArrayList<>(), false, true, false);
         }
-        final Game.Path path = e.movementChecks(b, start, to, movedFrom);
-        if (path != null) left = allowance(b, start, where, st) - path.cost;
+        final int before = at.equals(start) ? 0 : spent().getOrDefault(b.u.id, 0);
+        final Game.Path path = e.movementChecks(b, start, at, before, to, movedFrom);
+        if (path != null) left = allowance(b, start, where, st) - before - path.cost;
       }
       final List<String> why = new ArrayList<>(FIRED);
       if (!why.isEmpty()) return new Verdict(false, why, false, false, false);
@@ -854,10 +1139,22 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
   }
 
+  /**
+   * True if this Leader moves to be activated: a Tactical Leader in a Tactical Action, a Strategic Leader in the
+   * Reorganization Phase. He keeps 1 MP to be revealed (3.9.1). A Leader moved as one unit in a Pass or a Strategic
+   * Action is not activated and has his full MP (6.2.2 A, B).
+   */
+  static boolean activating(Game.Block b) {
+    if (!b.u.leader()) return false;
+    if ("Reorganization".equals(Game.prop("Phase"))) return true;
+    final String imp = Game.prop("Impulse");
+    return !"Pass".equals(imp) && !"Strategic".equals(imp);
+  }
+
   /** The MP this block has for its move this Impulse, as {@link #movementChecks} counts them (6.2.2, 3.9.1, 3.9.5.3). */
   private static int allowance(Game.Block b, Data.Area start, java.util.Map<String, List<Game.Block>> where,
                                java.util.Map<String, Character> st) {
-    if (b.u.leader()) return b.u.mp - 1;
+    if (activating(b)) return b.u.mp - 1;
     int mp = b.u.mp;
     if ("Tactical".equals(Game.prop("Impulse"))) {
       final java.util.Map<String, List<Game.Block>> before = new java.util.HashMap<>();
@@ -964,6 +1261,47 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   }
 
   /** A block was just revealed by its owner: activations (3.9.1, 3.10.1, 6.2.1). */
+  /** Whether one of these activated Tactical Leaders is above Heart Level (Tactical Value above 0, 6.2.1). */
+  static boolean aboveHeart(Set<String> activated) {
+    for (String id : activated) { final Game.Block l = Game.byId(id); if (l != null && l.value() > 0) return true; }
+    return false;
+  }
+
+  /** How many more Tactical Leaders this side may still activate (each Faction up to its Strategic Value, 6.2.1). */
+  static int freeActivations(String side, Set<String> activated) {
+    int free = 0;
+    for (String f : factions(side)) {
+      int n = 0;
+      for (String id : activated) { final Game.Block l = Game.byId(id); if (l != null && l.u.faction.equals(f)) n++; }
+      free += Math.max(0, sv(f) - n);
+    }
+    return free;
+  }
+
+  /**
+   * 6.2.1: "at least one of which must have a Tactical Value greater than 0". Checked when the Movement Phase begins
+   * (the first unit moved or Artillery activated) and at the first Battle, while another Leader can still be activated.
+   */
+  Command heartCheck() {
+    if (!"Tactical".equals(Game.prop("Impulse"))) return new NullCommand();
+    Command c = new NullCommand();
+    if (!aboveHeart(Game.setProp("Activated"))) {
+      c = c.append(check("6.2.1", "a Tactical Action needs at least one activated Tactical Leader above Heart Level: activate"
+                                  + " one before moving units or fighting."));
+    }
+    // a Leader moves as part of activating, then is revealed (3.9.1): one moved but never revealed must be revealed or
+    // moved back before the Movement Phase (the review, 4 Dec 2026: Kellermann moved, never activated, lost no step)
+    final Set<String> act = Game.setProp("Activated");
+    for (String id : moved().keySet()) {
+      final Game.Block l = Game.byId(id);
+      if (l == null || !"TL".equals(l.u.type) || act.contains(id) || !l.side().equals(Game.prop("ImpulseSide"))) continue;
+      c = c.append(check("3.9.1", "a " + l.u.faction + " Tactical Leader moved but was not revealed: reveal him to activate him,"
+                                  + " or move him back, before the Movement Phase."));
+      break;
+    }
+    return c;
+  }
+
   Command revealed(Game.Block b) {
     Data.load();
     if (!"true".equals(Game.prop("Deployed")) || !b.onMap()) return new NullCommand();
@@ -973,7 +1311,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Data.Area a = b.area();
     final String start = moved().getOrDefault(b.u.id, a.id);
     final Game.Path p = Game.path(b, Data.AREAS.get(start), a, where, Game.stored());
-    final int spent = start.equals(a.id) || p == null ? 0 : p.cost;
+    final int spent = start.equals(a.id) ? 0 : spent().getOrDefault(b.u.id, p == null ? 0 : p.cost);
     if ("TL".equals(b.u.type)) {
       if (!"Tactical".equals(impulse) || !b.side().equals(Game.prop("ImpulseSide"))) {
         return check("3.9.1", "a Tactical Leader is activated only in the Activation Phase of its side's Tactical Action.");
@@ -992,15 +1330,78 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if (spent + 1 > b.u.mp) c = c.append(check("3.9.1", b.u.name + " moved " + spent + " MP and revealing costs 1 more: the"
                                                        + " most is " + (b.u.mp - 1) + " MP then the reveal."));
       if ("Combat".equals(Game.prop("Phase"))) c = c.append(check("6.2.1", "Tactical Leaders are activated before movement and combat."));
+      else {
+        // the Activation Phase ends when the first unit moves or the first Artillery is revealed (6.0, 6.2.1; the review,
+        // 4 Dec 2026: Ctrl+V on a Leader was accepted after movement had begun)
+        boolean moving = !Game.setProp("ActivatedArt").isEmpty();
+        for (String id : moved().keySet()) {
+          final Game.Block x = Game.byId(id);
+          if (x != null && x.side().equals(b.side()) && !"TL".equals(x.u.type)) moving = true;
+        }
+        if (moving) {
+          c = c.append(check("6.2.1", "the Activation Phase ended when the first unit moved: Tactical Leaders are activated"
+                                      + " before movement. \"Back to the start of this phase\" takes the moves back."));
+        }
+      }
+      if (!aboveHeart(act) && freeActivations(b.side(), act) == 0) {
+        c = c.append(check("6.2.1", "at least one activated Tactical Leader must be above Heart Level; with " + b.u.name
+                                    + " every activation is used and none is."));
+      }
     }
     else if (b.u.artillery()) {
       if ("Pass".equals(impulse) || "None".equals(impulse) || !b.side().equals(Game.prop("ImpulseSide"))) {
         return c;                                                  // revealed for another reason (a battle, by hand)
       }
       final Set<String> act = Game.setProp("ActivatedArt");
+      boolean moving = !act.isEmpty();
+      for (String id : moved().keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) moving = true; }
+      if (!moving) c = c.append(Game.set("ControlMove", Game.prop("Control"))).append(heartCheck());   // the Movement Phase begins
       act.add(b.u.id);
       c = c.append(Game.set("ActivatedArt", act)).append(Ops.log(b.u.name + " is activated and may be committed to a Battle in an adjacent Area (3.10.1)."));
       if (b.value() == 0) c = c.append(check("3.10.2", "at Pawn Level, Artillery cannot fire into adjacent Areas."));
+      // a Strategic Action may reveal Artillery, as one of the units it moves (6.1 A, 3.10.1; Mark's ruling, 4 Dec 2026)
+      if ("Strategic".equals(impulse)) {
+        if ("Combat".equals(Game.prop("Phase"))) {
+          c = c.append(check("3.10.1", "Artillery is activated in the Movement Phase, before the first Battle."));
+        }
+        if (Game.enemyIn(a, b.faction(), where)) {
+          c = c.append(check("3.10.1", b.u.name + " has enemy units in its Area: it fires there, not into adjacent Areas."));
+        }
+        if (spent + 1 > b.u.mp) c = c.append(check("3.10.1", b.u.name + " has spent " + spent + " of its " + b.u.mp + " MP: revealing it costs 1 MP more."));
+        if (!Game.inLoc(b, Data.AREAS.get(start), where, Game.stored())) {
+          c = c.append(check("6.1", b.u.name + " has no Line of Communication to its Strategic Leader."));
+        }
+        int n = 0;
+        final java.util.Map<String, String> mf = moved();
+        for (String id : mf.keySet()) { final Game.Block x = Game.byId(id); if (x != null && x.faction() == b.faction()) n++; }
+        for (String id : act) { final Game.Block x = Game.byId(id); if (x != null && x.faction() == b.faction() && !mf.containsKey(id)) n++; }
+        final int sv = sv(b.u.faction);
+        if (n > sv) c = c.append(check("6.1", "a Strategic Action moves up to " + sv + " " + b.u.faction + " units (the Strategic"
+                                              + " Value); revealing Artillery counts as one of them."));
+      }
+      // the tests the bar's Reveal button makes (canActivate), each with its reason (the review, 4 Dec 2026: Ctrl+V
+      // skipped them)
+      if ("Tactical".equals(impulse)) {
+        if ("Combat".equals(Game.prop("Phase"))) {
+          c = c.append(check("3.10.1", "Artillery is activated in the Movement Phase, before the first Battle."));
+        }
+        if (Game.enemyIn(a, b.faction(), where)) {
+          c = c.append(check("3.10.1", b.u.name + " has enemy units in its Area: it fires there, not into adjacent Areas."));
+        }
+        final java.util.Map<String, List<Game.Block>> others = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, List<Game.Block>> x : where.entrySet()) {
+          final List<Game.Block> l = new ArrayList<>(x.getValue());
+          l.removeIf(y -> y.u.id.equals(b.u.id));
+          others.put(x.getKey(), l);
+        }
+        final int mp = allowance(b, Data.AREAS.get(start), others, Game.stored());
+        if (mp <= b.u.mp) {
+          c = c.append(check("6.2.2", b.u.name + " is not in the Tactical Range of an activated Tactical Leader of its Corps."));
+        }
+        else if (mp - spent < 1) {
+          c = c.append(check("3.10.1", b.u.name + " has spent " + spent + " of its " + mp + " MP: revealing it costs 1 MP more."));
+        }
+      }
     }
     else if ("SL".equals(b.u.type)) {
       if (!"Reorganization".equals(Game.prop("Phase"))) {
@@ -1008,6 +1409,134 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       }
     }
     return c;
+  }
+
+  /**
+   * Whether this block may be revealed now to activate it, and the activation would still do something (Mark, 4 Dec
+   * 2026: offer Reveal "at a legal point according to the game rules ... providing the benefit of the action has not
+   * been taken"). The bar then offers it while the block is selected, after a move or a click.
+   * A Tactical Leader: in his side's Tactical Action, before any other unit of that side has moved (the Activation
+   * Phase comes before the Movement Phase, 6.2.1, 6.2.2), not with enemy in his Area (3.9.1), not isolated (6.2.1), with
+   * 1 MP left for the reveal (3.9.1), within the Strategic Value's count of activations (6.2.1).
+   * Artillery: in its side's Tactical Action before the first Battle (3.10.1: activated in the Movement Phase), able to
+   * move (in the Tactical Range of an activated Tactical Leader of its Corps, 6.2.2 C), with 1 MP left (6.2.2), not with
+   * enemy in its Area and above Pawn Level, else it could not fire into an adjacent Area (Final Notes, 3.10.2).
+   */
+  static boolean canActivate(Game.Block b) {
+    final Engine e = instance();
+    if (e == null || b == null || !"true".equals(Game.prop("Deployed")) || !b.onMap() || b.revealed()) return false;
+    final boolean sa = "Strategic".equals(Game.prop("Impulse")) && b.u.artillery();   // Mark's ruling, 4 Dec 2026
+    if ((!"Tactical".equals(Game.prop("Impulse")) && !sa) || !b.side().equals(Game.prop("ImpulseSide"))) return false;
+    if ("Combat".equals(Game.prop("Phase"))) return false;
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    final Data.Area a = b.area();
+    if (a == null || Game.enemyIn(a, b.faction(), where)) return false;
+    final java.util.Map<String, String> movedFrom = moved();
+    final Data.Area start = Data.AREAS.get(movedFrom.getOrDefault(b.u.id, a.id));
+    if (start == null) return false;
+    final Game.Path p = start.equals(a) ? null : Game.path(b, start, a, where, st);
+    if (!start.equals(a) && p == null) return false;
+    final int spent = p == null ? 0 : spent().getOrDefault(b.u.id, p.cost);
+    if ("TL".equals(b.u.type)) {
+      if (Game.setProp("Activated").contains(b.u.id)) return false;
+      for (String id : movedFrom.keySet()) {
+        final Game.Block x = Game.byId(id);
+        if (x != null && x.side().equals(b.side()) && !"TL".equals(x.u.type)) return false;   // movement has begun
+      }
+      int n = 0;
+      for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
+      if (n >= sv(b.u.faction)) return false;
+      final Set<String> act = Game.setProp("Activated");
+      if (b.value() == 0 && !aboveHeart(act) && freeActivations(b.side(), act) <= 1) return false;   // 6.2.1
+      if (!Game.inLoc(b, where, st)) return false;
+      return spent + 1 <= b.u.mp;
+    }
+    if (b.u.artillery()) {
+      if (Game.setProp("ActivatedArt").contains(b.u.id) || b.value() == 0) return false;
+      final java.util.Map<String, List<Game.Block>> others = new java.util.HashMap<>();
+      for (java.util.Map.Entry<String, List<Game.Block>> x : where.entrySet()) {
+        final List<Game.Block> l = new ArrayList<>(x.getValue());
+        l.removeIf(y -> y.u.id.equals(b.u.id));
+        others.put(x.getKey(), l);
+      }
+      if (sa) {
+        // one of the units the Strategic Action moves (6.1 A), with a LOC, 1 MP left for the reveal (no Boosting)
+        int n = 0;
+        for (String id : movedFrom.keySet()) { final Game.Block x = Game.byId(id); if (x != null && x.faction() == b.faction()) n++; }
+        for (String id : Game.setProp("ActivatedArt")) {
+          final Game.Block x = Game.byId(id);
+          if (x != null && x.faction() == b.faction() && !movedFrom.containsKey(id)) n++;
+        }
+        if (!movedFrom.containsKey(b.u.id) && n >= sv(b.u.faction)) return false;
+        return Game.inLoc(b, start, where, st) && spent + 1 <= b.u.mp;
+      }
+      final int mp = allowance(b, start, others, st);
+      if (mp <= b.u.mp) return false;                              // not in an activated Leader's Tactical Range
+      return mp - spent >= 1;
+    }
+    return false;
+  }
+
+  /**
+   * Whether the side may take back its moves and activations this Impulse: something was moved or activated, and no
+   * Battle has been fought yet, so nothing hidden has been shown (Mark, 4 Dec 2026: "movement and activation until a
+   * battle is fought").
+   */
+  static boolean canReset() {
+    final String imp = Game.prop("Impulse");
+    if (!("Tactical".equals(imp) || "Strategic".equals(imp) || "Pass".equals(imp))) return false;
+    if (!Game.setProp("Battles").isEmpty() || !Game.prop("BattleOn").isEmpty()) return false;
+    return !Game.prop("Moved").isEmpty() || !Game.prop("Activated").isEmpty() || !Game.prop("ActivatedArt").isEmpty();
+  }
+
+  /**
+   * Whether the Movement Phase of a Tactical Action has begun after Leaders were activated, so that it can be taken
+   * back on its own (Mark, 4 Dec 2026: "reset to start of current activation or phase").
+   */
+  static boolean canResetPhase() {
+    if (!canReset() || !"Tactical".equals(Game.prop("Impulse")) || Game.setProp("Activated").isEmpty()) return false;
+    for (String id : moved().keySet()) { final Game.Block b = Game.byId(id); if (b != null && !"TL".equals(b.u.type)) return true; }
+    return !Game.setProp("ActivatedArt").isEmpty();
+  }
+
+  /** Takes back the Impulse's moves and activations: blocks back where they started, concealed, control as it was. */
+  Command resetImpulse() { return reset(false); }
+
+  /**
+   * Takes back the moves and activations: all of the Impulse's, or (phaseOnly) the Movement Phase's only, keeping the
+   * Tactical Leaders activated in the Activation Phase. Blocks go back where they started, concealed; control as it was.
+   */
+  Command reset(boolean phaseOnly) {
+    if (!canReset() || (phaseOnly && !canResetPhase())) {
+      return check("6.2", "moves and activations can be taken back only before the first Battle of the Impulse.");
+    }
+    Command c = new NullCommand();
+    final java.util.Map<String, String> keep = new LinkedHashMap<>();
+    final java.util.Map<String, Integer> sp = spent();
+    for (java.util.Map.Entry<String, String> e : moved().entrySet()) {
+      final Game.Block b = Game.byId(e.getKey());
+      if (phaseOnly && b != null && "TL".equals(b.u.type)) { keep.put(e.getKey(), e.getValue()); continue; }
+      final Data.Area start = Data.AREAS.get(e.getValue());
+      if (b == null || start == null || start.equals(b.area())) continue;
+      c = c.append(Ops.place(b, start, Ops.spotFor(start, b.faction())));
+    }
+    final Set<String> act = Game.setProp("ActivatedArt");
+    if (!phaseOnly) act.addAll(Game.setProp("Activated"));
+    for (String id : act) { final Game.Block b = Game.byId(id); if (b != null) c = c.append(Ops.conceal(b)); }
+    final List<String> kept = new ArrayList<>();
+    for (java.util.Map.Entry<String, String> e : keep.entrySet()) {
+      final Integer n = sp.get(e.getKey());
+      kept.add(e.getKey() + ":" + e.getValue() + (n == null || n == 0 ? "" : ";" + n));
+    }
+    c = c.append(Game.set("ActivatedArt", "")).append(Game.set("Moved", kept));
+    if (!phaseOnly) c = c.append(Game.set("Activated", ""));
+    c = c.append(Game.set("Control", Game.prop(phaseOnly ? "ControlMove" : "ControlStart")));
+    return c.append(Ops.log(phaseOnly
+        ? "The " + Game.prop("ImpulseSide") + " take back their Movement Phase: every unit is back where it started;"
+          + " the Tactical Leaders stay activated."
+        : "The " + Game.prop("ImpulseSide") + " take back their moves and activations this Impulse:"
+          + " every block is back where it started."));
   }
 
   /** After a block is eliminated (by hand or by a battle). */
@@ -1031,17 +1560,217 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       c = c.append(check("6.0", "Battles are fought only in a Tactical Action or a Strategic Action that moves units."));
     }
     final Set<String> fought = Game.setProp("Battles");
+    // the first Battle ends the Movement Phase: no Area may be left over its Stacking Limit (1.3, 6.2.2)
+    if (fought.isEmpty()) {
+      for (String[] o : overstacked(where)) c = c.append(note(o[0], o[1] + " Units may not overstack at the end of movement."));
+    }
+    if (fought.isEmpty() && "Tactical".equals(impulse)) c = c.append(heartCheck());
+    // the Movement Phase ends here: no new engagement may be left with Support Units alone (3.4; the review, 4 Dec 2026)
+    if (fought.isEmpty()) {
+      final List<String> alone = engagedWithoutCombatUnit();
+      if (!alone.isEmpty()) {
+        c = c.append(check("3.4", "Leaders and Artillery can never attack without a Combat Unit (Infantry or Cavalry), and "
+                                  + String.join(", ", alone) + " holds none of yours: move one in, or move them back."));
+      }
+    }
+    if (!fought.contains(a.id) && !newEngagements().contains(a.id)) {
+      final List<String> due = battlesDue();
+      if (!due.isEmpty() && battlesLeft() <= due.size()) {
+        final List<String> names = new ArrayList<>();
+        for (String id : due) names.add(Data.AREAS.get(id).title);
+        c = c.append(check("6.2.3", "a Battle is still due in the newly contested " + String.join(", ", names) + ", and this"
+                                    + " Impulse has " + battlesLeft() + " Battle" + (battlesLeft() == 1 ? "" : "s")
+                                    + " left: " + a.title + " was already contested, so its Battle is optional."));
+      }
+    }
+    if ("Strategic".equals(impulse) && !fought.contains(a.id)) {
+      // "a maximum of 1 Battle per Faction" (6.1 A): the attacking Faction may not have fought already this Impulse
+      final Set<Character> used = new java.util.HashSet<>();
+      for (String id : fought) for (Game.Block x : where.getOrDefault(id, new ArrayList<>())) if (x.side().equals(side)) used.add(x.faction());
+      for (Game.Block x : where.getOrDefault(a.id, new ArrayList<>())) {
+        if (x.side().equals(side) && used.contains(x.faction())) {
+          c = c.append(check("6.1", "a Strategic Action resolves at most 1 Battle per Faction, and the " + x.u.faction
+                                    + " have already fought this Impulse."));
+          break;
+        }
+      }
+    }
     if (fought.contains(a.id)) c = c.append(check("6.2.3.1.10", "a Battle lasts one round: " + a.title + " has already fought this Impulse."));
     fought.add(a.id);
     if (fought.size() > battleLimit()) {
       c = c.append(check("6.2.3", "this Impulse allows " + battleLimit() + " Battle" + (battleLimit() == 1 ? "" : "s")
                                   + "; this is number " + fought.size() + "."));
     }
+    // Le Chemin Creux (6.2.3.1.2): "when the French declare a Battle there", the British may add a unit before the
+    // Showdown. A player is asked on the bar first (the review, 4 Dec 2026: nobody was asked); a bot answers at once.
+    if (staged && !cheminAnswered && FIRED.isEmpty() && cheminDue(a) && !Bot.plays("Allies")) {
+      return c.append(Game.set("CheminAsk", a.id + "|" + String.join(",", committed)))
+              .append(Ops.log("The French declare a Battle in " + a.title + ": the British may first call the Chemin Creux"
+                              + " reserve (6.2.3.1.2)."));
+    }
     c = c.append(Bot.beforeBattle(a));                      // the Chemin Creux reserve, when a bot plays
     final Battle bt = Battle.compute(a, side, committed);
-    c = c.append(bt.apply());
+    if (!staged) {
+      c = c.append(bt.apply());
+      c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
+      return c.append(syncControl()).append(victory());
+    }
+    // step by step (Mark, 4 Dec 2026: "a stop per battle so that each side is able to see all involved blocks ...
+    // and to adjust their own blocks and to see this happen for the opponent too"): the Showdown now; then the
+    // loser, then the winner, each takes his own hits (6.2.3.1.7); then the Battle ends by itself (6.2.3.1.10)
+    c = c.append(bt.showdown());
     c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
+    c = c.append(Game.set("BattleOn", String.join("|", a.id, side, String.join(",", committed), String.valueOf(bt.fr),
+                                                   String.valueOf(bt.lossLoser), String.valueOf(bt.lossWinner),
+                                                   bt.fr == 0 ? "end" : "loser", bt.summary().replace('|', '/').replace('\n', '~'), "")));
+    if (bt.fr == 0) return c.append(endBattle());                 // no hits to take: over at once
+    return c.append(botBattleSteps());
+  }
+
+  /** A Battle fought step by step by players (Resolve a Battle); the bots and the tests' "battle" fight it at once. */
+  private boolean staged;
+
+  /** True while the British have answered the Chemin Creux question for the Battle being started. */
+  private boolean cheminAnswered;
+
+  /** Whether the British may call the Chemin Creux reserve into this Area now (6.2.3.1.2), once per Battle. */
+  static boolean cheminDue(Data.Area a) {
+    if (a == null || a.chemin.isEmpty() || !"French".equals(Game.prop("ImpulseSide"))) return false;
+    if (Game.setProp("CheminDone").contains(a.id)) return false;
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    if (Game.setProp("ContestedStart").contains(a.id) || Game.control(a, where, Game.stored()) != 'B' || !Game.contested(a, where)) return false;
+    int mine = 0;
+    for (Game.Block x : where.getOrDefault(a.id, new ArrayList<>())) if (x.allied()) mine++;
+    if (mine >= a.stack) return false;
+    for (Game.Block b : Ops.inPool("British")) if (b.u.corps.equals(a.chemin) && !b.u.brunswick()) return true;
+    return false;
+  }
+
+  /** The British answer the Chemin Creux question: call the reserve or not; then the Battle goes on to the Showdown. */
+  Command cheminAnswer(boolean call) {
+    final String[] f = Game.prop("CheminAsk").split("\\|", -1);
+    final Data.Area a = Data.AREAS.get(f[0]);
+    if (a == null) return new NullCommand();
+    final List<String> committed = f.length > 1 && !f[1].isEmpty() ? Arrays.asList(f[1].split(",")) : new ArrayList<>();
+    Command c = Game.set("CheminAsk", "");
+    c = c.append(call ? Ops.log("The British call the Chemin Creux reserve into " + a.title + ".").append(chemin(a))
+                      : Ops.log("The British do not call the Chemin Creux reserve."));
+    cheminAnswered = true;
+    try { return c.append(battleStaged(a, committed)); }
+    finally { cheminAnswered = false; }
+  }
+
+  Command battleStaged(Data.Area a, List<String> committed) {
+    if (!Game.prop("BattleOn").isEmpty()) return check("6.2.3", "finish the Battle in progress first.");
+    if (!Game.prop("CheminAsk").isEmpty() && !cheminAnswered) return check("6.2.3.1.2", "the British have not yet answered about the Chemin Creux reserve.");
+    staged = true;
+    try { return battle(a, committed); }
+    finally { staged = false; }
+  }
+
+  /** The Battle being fought step by step (from BattleOn), with its stored numbers, or null. */
+  static Battle battleOn() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    if (f.length < 7) return null;
+    final Data.Area a = Data.AREAS.get(f[0]);
+    if (a == null) return null;
+    final Battle bt = Battle.compute(a, f[1], f[2].isEmpty() ? new ArrayList<>() : Arrays.asList(f[2].split(",")));
+    bt.fr = Integer.parseInt(f[3]);
+    bt.lossLoser = Integer.parseInt(f[4]);
+    bt.lossWinner = Integer.parseInt(f[5]);
+    return bt;
+  }
+
+  /** The step of the Battle being fought: loser, winner or end; "" when none. */
+  static String battleStage() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    return f.length < 7 ? "" : f[6];
+  }
+
+  /** The Side whose turn it is in the Battle being fought (the one to take hits, or the attacker to end it), or null. */
+  static String battleActor() {
+    final Battle bt = battleOn();
+    if (bt == null) return null;
+    switch (battleStage()) {
+      case "loser": return bt.sideOf(true);
+      case "winner": return bt.sideOf(false);
+      default: return bt.attackerSide;
+    }
+  }
+
+  private static Command setStage(String stage) { return setStage(stage, null); }
+
+  /** The next step of the Battle, with what the loser took (once he has) for the winner to see. */
+  private static Command setStage(String stage, String loserTook) {
+    final String[] f = java.util.Arrays.copyOf(Game.prop("BattleOn").split("\\|", -1), 9);
+    for (int i = 0; i < f.length; i++) if (f[i] == null) f[i] = "";
+    f[6] = stage;
+    if (loserTook != null) f[8] = loserTook.replace('|', '/');
+    return Game.set("BattleOn", String.join("|", f));
+  }
+
+  /** The Battle's result as worked out at the Showdown (Fire, Final Result, hits each side), for the losses dialog. */
+  static String battleSummary() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    return f.length > 7 ? f[7].replace('~', '\n') : "";
+  }
+
+  /** What the loser took, once he has: shown to the winner, who chooses second (6.2.3.1.7). */
+  static String loserTook() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    return f.length > 8 ? f[8] : "";
+  }
+
+  /**
+   * A side takes its hits in the Battle being fought (6.2.3.1.7): order is the units hit, one block id per hit, as the
+   * player chose; null for the default (the strongest first).
+   */
+  Command battleLosses(List<String> order) {
+    final Battle bt = battleOn();
+    final String stage = battleStage();
+    if (bt == null || !("loser".equals(stage) || "winner".equals(stage))) return new NullCommand();
+    final boolean loser = "loser".equals(stage);
+    final List<Game.Block> units = bt.units(loser);
+    List<Battle.Hit> hs = order == null ? null : Battle.play(units, order);
+    if (hs != null && order.size() < bt.hits(loser)) {                 // every hit placed, unless all are eliminated
+      for (Game.Block b : units) { boolean d = false; for (Battle.Hit h : hs) if (h.b.equals(b) && h.dead) d = true; if (!d) { hs = null; break; } }
+    }
+    Command c = new NullCommand();
+    if (order != null && hs == null) {
+      c = c.append(check("6.2.3.1.7", "the strongest units must be reduced first; a unit with white or red dots or the Heart"
+                                      + " may shield others of the same Strength."));
+      hs = Battle.allocate(units, bt.hits(loser));
+    }
+    if (hs == null) hs = Battle.allocate(units, bt.hits(loser));
+    c = c.append(bt.losses(loser, hs));
+    c = c.append(setStage(loser && bt.hits(false) > 0 ? "winner" : "end",
+                          loser ? "The " + bt.side(bt.faction(true)) + " took " + bt.hits(true) + (bt.hits(true) == 1 ? " hit: " : " hits: ")
+                                  + Battle.describe(hs) + "." : null));
+    if (loser && bt.hits(false) == 0) c = c.append(Ops.log("The " + bt.side(bt.faction(false)) + " take no hits."));
+    // both sides' losses are in: the Battle ends at once, nothing is left to choose (Mark, 4 Dec 2026: no separate
+    // End the Battle step). Undo still takes back the last losses and the end together.
+    if ("end".equals(battleStage())) return c.append(endBattle());
+    return c.append(botBattleSteps());
+  }
+
+  /** The attacker ends the Battle being fought: Artillery reduced, blocks concealed (3.10.1, 6.2.3.1.10). */
+  Command endBattle() {
+    final Battle bt = battleOn();
+    if (bt == null) return new NullCommand();
+    final Command c = bt.finish().append(Game.set("BattleOn", ""));
     return c.append(syncControl()).append(victory());
+  }
+
+  /** A bot's own steps in a Battle fought by a player: it takes its hits as the default allocates them, at once. */
+  private Command botBattleSteps() {
+    Command c = new NullCommand();
+    for (int i = 0; i < 3; i++) {
+      final String who = battleActor();
+      if (who == null || !Bot.plays(who)) break;
+      if ("end".equals(battleStage())) { c = c.append(endBattle()); break; }
+      c = c.append(battleLosses(null));
+    }
+    return c;
   }
 
   /** Le Chemin Creux (1.7, 6.2.3.1.2): the British add a random unit of the right colour from their Reserve Pool. */
@@ -1058,6 +1787,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       c = c.append(check("6.2.3.1.2", a.title + " must have been British controlled and uncontested at the start of the Impulse,"
                                      + " and be under French attack now."));
     }
+    if (Game.setProp("CheminDone").contains(a.id)) {
+      c = c.append(check("6.2.3.1.2", "the Chemin Creux reserve adds one unit per Battle, and it was already called into " + a.title + "."));
+    }
     int mine = 0;
     for (Game.Block x : where.getOrDefault(a.id, new ArrayList<>())) if (x.allied()) mine++;
     if (mine >= a.stack) return c.append(check("6.2.3.1.2", "a Chemin Creux unit may not overstack " + a.title + "."));
@@ -1066,6 +1798,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Game.Block pick = Ops.random(fit);
     if (pick == null) return c.append(Ops.log("Chemin Creux: no " + ("orange".equals(a.chemin) ? "orange" : "light blue")
                                               + " unit is left in the British Reserve Pool."));
+    final Set<String> done = Game.setProp("CheminDone");
+    done.add(a.id);
+    c = c.append(Game.set("CheminDone", done));
     c = c.append(Ops.place(pick, a, Ops.spotFor(a, 'B')))
          .append(Ops.log("Chemin Creux: the British add a unit from their Reserve Pool to " + a.title + " (6.2.3.1.2)."));
     return c;
@@ -1178,7 +1913,42 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   // ------------------------------------------------------------------ reorganization (6.4) and the end of the turn
 
-  Command reorganize(String faction) {
+  Command reorganize(String faction) { return reorganize(faction, null); }
+
+  /** The Tactical Leaders the faction's Strategic Leader may restore now: reduced, on the map, in LOC (6.4, 6.4.1). */
+  static List<Game.Block> restorable(String faction) {
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    final List<Game.Block> out = new ArrayList<>();
+    for (Game.Block l : Game.blocks()) {
+      if ("TL".equals(l.u.type) && l.u.faction.equals(faction) && l.onMap() && l.step() > 0 && Game.inLoc(l, where, st)) out.add(l);
+    }
+    return out;
+  }
+
+  /** The steps restored when the player does not choose: one at a time to the most reduced, up to the SV (ids). */
+  static List<String> restorePlan(String faction, int sv) {
+    final java.util.Map<String, Integer> step = new java.util.LinkedHashMap<>();
+    for (Game.Block l : restorable(faction)) step.put(l.u.id, l.step());
+    final List<String> plan = new ArrayList<>();
+    for (int left = sv; left > 0; left--) {
+      String best = null;
+      for (java.util.Map.Entry<String, Integer> e : step.entrySet()) {
+        if (e.getValue() > 0 && (best == null || e.getValue() > step.get(best))) best = e.getKey();
+      }
+      if (best == null) break;
+      plan.add(best);
+      step.put(best, step.get(best) - 1);
+    }
+    return plan;
+  }
+
+  /**
+   * Reorganization (6.4). plan: the Tactical Leaders to restore, one id per step (an id twice for two steps), as the
+   * player shared them out (Mark, 4 Dec 2026: "I never saw an option to recover leader steps"); null for the default
+   * ({@link #restorePlan}).
+   */
+  Command reorganize(String faction, List<String> plan) {
     Command c = new NullCommand();
     if (!"Reorganization".equals(Game.prop("Phase"))) {
       c = c.append(check("6.4", "reorganization happens after two consecutive passes, at the end of the turn."));
@@ -1207,22 +1977,30 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final int sv = Game.sv(sl);
     c = c.append(Ops.reveal(sl)).append(Ops.log(sl.u.name + " is activated in " + hq.title + " (Strategic Value " + sv + ") to reorganize the "
                                                  + faction + " (6.4)."));
-    // restore Tactical Leaders in LOC, the most reduced first, one step per point of Strategic Value
-    int left = sv;
+    // restore Tactical Leaders in LOC, one step per point of Strategic Value: as the player chose, else the most
+    // reduced first
+    final List<String> steps = plan == null ? restorePlan(faction, sv) : plan;
+    final List<String> ok = new ArrayList<>();
+    for (Game.Block l : restorable(faction)) ok.add(l.u.id);
+    if (steps.size() > sv) c = c.append(check("6.4", "the Strategic Leader restores up to " + sv + " steps (his Strategic Value); "
+                                                     + steps.size() + " were chosen."));
     final List<String> restored = new ArrayList<>();
-    while (left > 0) {
-      Game.Block best = null;
-      for (Game.Block l : Game.blocks()) {
-        if (!"TL".equals(l.u.type) || !l.u.faction.equals(faction) || !l.onMap() || l.step() == 0) continue;
-        if (!Game.inLoc(l, where, st)) continue;
-        if (best == null || l.step() > best.step()) best = l;
+    final java.util.Map<String, Integer> now = new java.util.HashMap<>();
+    for (String id : steps) {
+      final Game.Block l = Game.byId(id);
+      if (l == null || !ok.contains(id)) {
+        c = c.append(check("6.4, 6.4.1", (l == null ? id : l.u.name) + " cannot be restored: only reduced Tactical Leaders of the "
+                                         + faction + " in LOC can."));
+        continue;
       }
-      if (best == null) break;
-      c = c.append(Ops.setStep(best, best.step() - 1));
-      restored.add(best.u.name);
-      left--;
+      final int st0 = now.getOrDefault(id, l.step());
+      if (st0 == 0) { c = c.append(check("6.4", l.u.name + " is already at full strength.")); continue; }
+      now.put(id, st0 - 1);
+      c = c.append(Ops.setStep(l, st0 - 1));
+      restored.add(l.u.name);
     }
-    c = c.append(Ops.log(restored.isEmpty() ? "No Tactical Leader needs restoring." : "Tactical Leaders restored: "
+    c = c.append(Ops.log(restored.isEmpty() ? (ok.isEmpty() ? "No Tactical Leader needs restoring." : "No Tactical Leader restored.")
+                                            : "Tactical Leaders restored: "
                                                 + String.join(", ", restored) + "."));
     c = c.append(reinforce(faction, "6.4"));
     // the Strategic Leader is deactivated: reduced (not at Heart Level) and concealed
@@ -1241,7 +2019,14 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   Command endTurn() {
     Command c = new NullCommand();
-    if (!"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) c = c.append(endImpulse());
+    if (!"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) {
+      // rules enforced: an Impulse under way is ended by End the Impulse, never by starting the next one from the menu
+      // (the review, 4 Dec 2026: menu > Pass in the middle of a French Tactical Action ended it and began an Allied Pass)
+      if (enforced() && !Bot.plays(Game.prop("ImpulseSide"))) {
+        return check("6.0", "the " + Game.prop("ImpulseSide") + " Impulse is still under way: End the Impulse first.");
+      }
+      c = c.append(endImpulse());
+    }
     if ("Over".equals(Game.prop("Phase"))) return c.append(check("2.0", "the game is over (" + Game.prop("Result") + ")."));
     if (!"Reorganization".equals(Game.prop("Phase"))) {
       c = c.append(check("6.0", "a turn ends after two consecutive passes and the Reorganization Phase."));
@@ -1320,7 +2105,10 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     String result = null;
     for (String f : new String[] {"French", "British"}) {
       final Game.Block sl = Game.leader(f);
-      if (sl != null && sl.p.getMap() == Game.main() && sl.area() == null) {
+      // killed: eliminated onto his Morale track (6.2.3.1.9), not merely lying outside an Area (the review, 4 Dec 2026:
+      // a Strategic Leader dropped between two Area outlines ended the game)
+      final String at = sl == null || sl.p.getMap() != Game.main() ? null : Game.main().locationName(sl.p.getPosition());
+      if (at != null && at.startsWith(f + " Morale")) {
         result = "Sudden Death: " + sl.u.name + " is killed. Decisive Victory for the " + ("French".equals(f) ? "Allies" : "French") + ".";
       }
       if (result == null && eliminatedCount(f) >= 10) {
@@ -1419,7 +2207,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   static List<String> battleAreas() {
     final List<String> out = new ArrayList<>();
     final Set<String> fought = Game.setProp("Battles");
-    for (String id : Game.contestedNow()) if (!fought.contains(id)) out.add(id);
+    // when the Battles left are only enough for the mandatory ones, only those are offered (6.2.3; the review, 4 Dec
+    // 2026: an optional Battle fought first left a new engagement that could never be resolved)
+    final List<String> due = battlesDue();
+    final boolean onlyDue = !due.isEmpty() && battlesLeft() <= due.size();
+    for (String id : Game.contestedNow()) if (!fought.contains(id) && (!onlyDue || due.contains(id))) out.add(id);
     return out;
   }
 
@@ -1436,6 +2228,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
     p.add(new JLabel(Tr.t("dlg.battle.in")));
     p.add(area);
+    // the first Battle ends the Movement Phase for good (6.0; the review, 4 Dec 2026)
+    if (Game.setProp("Battles").isEmpty()) p.add(Bar.wrapped(Tr.t("dlg.battle.endsMovement"), 380));
     final JPanel guns = new JPanel();
     guns.setLayout(new BoxLayout(guns, BoxLayout.Y_AXIS));
     p.add(new JLabel("<html><body style='width:320px'>" + Tr.t("dlg.battle.guns") + "</body></html>"));
@@ -1446,22 +2240,70 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       final Data.Area a = Data.byTitle((String) area.getSelectedItem());
       final String side = Game.prop("ImpulseSide").isEmpty() ? sideOf(mySide()) : Game.prop("ImpulseSide");
       for (Game.Block g : Battle.eligibleGuns(a, side)) {
-        final JCheckBox cb = new JCheckBox(Tr.t("dlg.battle.gun", g.u.name, g.value(), g.area().title));
+        final JCheckBox cb = new JCheckBox(html(Tr.t("dlg.battle.gun", g.u.name, g.value(), g.area().title)));   // wrapped (the review)
         cb.putClientProperty("id", g.u.id);
         boxes.add(cb); guns.add(cb);
       }
-      if (boxes.isEmpty()) guns.add(new JLabel(Tr.t("dlg.none")));
+      // Artillery or Leaders beside the Area that may still be revealed to activate them (before the first Battle
+      // only: 3.10.1 Artillery in the Movement Phase, 3.9.1 Leaders in the Activation Phase; Mark, 4 Dec 2026)
+      for (Game.Block g : revealable(a, side)) {
+        final JCheckBox cb = new JCheckBox(html(Tr.t(g.u.artillery() ? "dlg.battle.revealGun" : "dlg.battle.revealLeader",
+                                                     g.u.name, g.area().title)));
+        cb.putClientProperty("id", g.u.id);
+        cb.putClientProperty("reveal", Boolean.TRUE);
+        boxes.add(cb); guns.add(cb);
+      }
+      if (boxes.isEmpty()) guns.add(new JLabel(html(Tr.t("dlg.none"))));
       guns.revalidate(); guns.repaint();
+      Moves.battleArea = a;                       // the Area lit on the map while it is chosen (Mark, 4 Dec 2026)
+      Moves.repaintAll();
     };
     area.addActionListener(e -> { fill.run(); javax.swing.SwingUtilities.getWindowAncestor(p).pack(); });
     fill.run();
-    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.battle.title"),
-                                      JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-    final List<String> ids = new ArrayList<>();
-    for (JCheckBox cb : boxes) if (cb.isSelected()) ids.add((String) cb.getClientProperty("id"));
+    final int ok;
+    try {
+      ok = JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.battle.title"),
+                                         JOptionPane.OK_CANCEL_OPTION);
+    }
+    finally {
+      Moves.battleArea = null;
+      Moves.repaintAll();
+    }
+    if (ok != JOptionPane.OK_OPTION) return;
+    final List<String> ids = new ArrayList<>(), reveal = new ArrayList<>();
+    for (JCheckBox cb : boxes) {
+      if (!cb.isSelected()) continue;
+      final String id = (String) cb.getClientProperty("id");
+      if (cb.getClientProperty("reveal") != null) reveal.add(id);
+      if (cb.getClientProperty("reveal") == null || Game.byId(id).u.artillery()) ids.add(id);
+    }
     final Data.Area a = Data.byTitle((String) area.getSelectedItem());
-    GameModule.getGameModule().sendAndLog(battle(a, ids));
+    GameModule.getGameModule().sendAndLog(battleRevealing(a, reveal, ids));
     Guide.hint();
+  }
+
+  /** The attacker's blocks beside the Area that may be revealed now to add to its Battle (see {@link #canActivate}). */
+  static List<Game.Block> revealable(Data.Area a, String side) {
+    final List<Game.Block> out = new ArrayList<>();
+    if (a == null) return out;
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    for (String n : a.adj) {
+      for (Game.Block g : where.getOrDefault(n, new ArrayList<>())) {
+        if (!g.side().equals(side) || !(g.u.artillery() || "TL".equals(g.u.type))) continue;
+        if (canActivate(g)) out.add(g);
+      }
+    }
+    return out;
+  }
+
+  /** Reveals (activates) these blocks first, then fights the Battle with the committed Artillery. */
+  Command battleRevealing(Data.Area a, List<String> reveal, List<String> committed) {
+    Command c = new NullCommand();
+    for (String id : reveal) {
+      final Command r = Bar.reveal(Game.byId(id));
+      if (r != null) c = c.append(r);
+    }
+    return c.append(battleStaged(a, committed));
   }
 
   private void cheminDialog() {
@@ -1470,7 +2312,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Object pick = JOptionPane.showInputDialog(GameModule.getGameModule().getPlayerWindow(),
       Tr.t("dlg.chemin.ask"), Tr.t("dlg.chemin.title"), JOptionPane.QUESTION_MESSAGE, null,
       titles.toArray(), titles.get(0));
-    if (pick != null) GameModule.getGameModule().sendAndLog(chemin(Data.byTitle((String) pick)));
+    if (pick != null) GameModule.getGameModule().sendAndLog(act("chemin", Data.byTitle((String) pick).id));
   }
 
   private void reorganizeDialog() {

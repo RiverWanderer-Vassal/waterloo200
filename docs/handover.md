@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
-Status on 3 December 2026:
-- **Version:** v0.21.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+Status on 4 December 2026:
+- **Version:** v0.32.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -348,6 +348,129 @@ Status on 3 December 2026:
   worth fixing in core) and says which translations have fewer or more sections than the English. When the English
   page changes, update the translations. Still English: rule checks' reasons, vmcore texts, the shared chat log.
 
+- 2026-12-03: Mark's first game log checked (v0.21.0, "W200-MarkBVsMarkB-26120301", turn 1, his French vs the
+  Allied bot; his comments: "Need more walkthrough game help - like how leaders are activate" and "The 'not allowed'
+  stop at turn end seems impossible to clear"). Found and fixed (v0.22.0):
+  **The .vlog lost most of the game.** VASSAL's `BasicLogger.LogCommand` constructor strips the subcommands of the
+  command it wraps (`stripSubCommands`); VASSAL writes a log once, but `vmcore.LogSaver` writes after every step, so
+  from the second write every earlier action kept only its first part (deployment, reveals, activations, battle
+  losses gone; the log replayed a different game). `LogSaver.keepParts` notes each command's `seq` list (reflection)
+  before the log is made and puts them back after, in `write` and `writeNow`. cc-ue-core's LogSaver has the same code
+  (told the coordinator). Check: `CheckVmcore`, a two-part action kept after two writes.
+  **The stop at the end of the Impulse** was right on the rules (Areas 54 and 58 held 5 French units each, Leaders and
+  Artillery count as units, 3.0; Papelotte and La Haie Sainte 3 each, limit 2) but came after the Battles, when
+  nothing may move. 6.2.2: "Units can overstack during movement, but not at the end." Now: the bar lists the Areas
+  over the limit while moving (`Engine.overLimit`, keys `guide.overArea`/`guide.overstack`); the first Battle of an
+  Impulse is the end of movement and checks stacking (`Engine.overstacked`, refused when enforced); `endImpulse`
+  checks stacking only if no Battle was fought. Mark had eliminated Nogues, Domon and Huber by hand to get past it:
+  with the rules enforced, `Rules.blockKey` now refuses a step lost/regained or an elimination by hand once deployed
+  (3.5, 3.6; free play allows it). The elimination report names the Area left (`$OldZone$`), not "(Tracks)".
+  Found on the way: `Rules.keyEvent` cleared `Engine.FIRED` when the rules code itself pressed a key on a block
+  mid-action (a battle: shift-ctrl-F12 on a block), so the battle's own checks never refused it; it now puts the
+  outer checks back. Checked and right: every Battle's OF, DF, FR, losses and hit allocation (6.2.3.1.4 to .8), the
+  limit of 4 Tactical Leaders (6.2.1), engagements per leader. Not changed: Milhaud revealed, concealed and revealed
+  again logs "is activated" twice (counted once). The "stacking counts cubes or dead blocks" report: not seen; the
+  checks counted only blocks in Areas.
+
+- 2026-12-04: Mark on v0.22.0: "The module is still letting me exceed the stacking limit and then challenging me
+  later, causing the game to break", and "no undo when I accidentally activate (reveal) a block before moving it"
+  (v0.23.0). Stacking: `movementChecks` now checks the destination's Stacking Limit for each move (1.3; 6.2.2 allows
+  overstacking during movement, but the module moves a block in one step, so refusing the move only changes the order:
+  move a unit out first); `judge` therefore shows No Entry on a full Area. The checks at the first Battle and at the end
+  of the Impulse use `Engine.note` (logged, never refused), so a stack left by free play, a hand placement or an old
+  save can never stop the game. Undo: `Bar.addUndo` offers "Undo the last action" (key `bar.undo`) whenever Vassal's
+  own undo is enabled, enforced or free play; it runs the BasicLogger's undoAction (logged "UNDO:" for everyone).
+  Vassal's undo was there all along on the toolbar; Mark did not find it.
+
+- 2026-12-04: Mark asked for the sources of the About page's module history. Checked: the Vassal library page
+  (https://vassalengine.org/library/projects/Waterloo_200) lists owner "flupperdeflup", publisher VentoNuovo Games,
+  2015, and names no one else and no permission; Filip Labarque's name comes only from the v1.0.0 module's info page,
+  which he signed. That Info page (in Waterloo_v1.0.0.vmod) also says the module is presented with VentoNuovo's
+  permission, so About now says so and attributes it to that page (v0.23.1; `CheckI18n` checks the wording). Do not
+  credit "Brendan2628", the library's 2020 uploader: he only re-uploaded it. "flupperdeflup" is probably Labarque
+  (inference only). The permission was Labarque's, not ours: a public release still needs VentoNuovo's OK.
+  "Second edition, 2021" stands: the Rules Manual PDF's title is "Waterloo Rules Manual Final Second Edition", made 25 April 2021, (c) 2021 on every page.
+
+- 2026-12-04 (v0.24.0): Mark asked for Reveal "as a prompt" when a block is moved or clicked, at a legal point and only
+  while its benefit is unused. `Engine.canActivate(b)` decides (TL: own Tactical Action, before any non-TL unit of the
+  side has moved, 1 MP left, no enemy, in LOC, under the SV count, 3.9.1, 6.2.1; Artillery: own Tactical Action
+  before Combat, in an activated TL's range so it may move, 1 MP left, no enemy, above Pawn Level, 3.10.1, 6.2.2).
+  `Bar.addReveals` offers a button for each selected block (Vassal's KeyBuffer; a moved block stays selected) in both
+  modes; `Bar.reveal` runs `Ops.reveal` + `Engine.revealed` through `vet`, as the bots do. Strategic Leaders (only in
+  Reorganization) and the Grande Batterie optional rule are not offered.
+
+- 2026-12-04 (v0.24.0, same PR): the Resolve a Battle dialog lights its Area (`Moves.battleArea`, drawn in place of the
+  picked block's places) and lists `Engine.revealable(area, side)` as "Reveal ... now" boxes (artillery boxes also
+  commit it; `battleRevealing`). Revealed blocks in an Area (`W200Map.laidDown`) are drawn with `flat()` in the
+  standing views, before the standing blocks of their stack, and are found there by a click; in the Flat view
+  `Rules.draw` outlines them in Okabe-Ito yellow (240, 228, 66) on a dark keyline (Mark chose: flat in 3D, outline in
+  Flat, colour-blind safe). Reorganize asks which TLs get the SV's steps (`Bar.reorganize`, `act("reorganize", f,
+  "id,id")`; default `restorePlan`, most reduced first; the bots keep the default). Mark's questions answered: a Pass
+  allows no Combat at all, even in Areas already contested (6.3). Area 54/41 polygons fixed at the road (top right of
+  54), checked against Map.jpg.
+
+- 2026-12-04 (v0.25.0): Mark asked for Battles both players can follow, with each side adjusting its own blocks. Rules:
+  Showdown reveals all units in the Area (6.2.3.1.3). The loser, then the winner, applies losses, and the controlling
+  player chooses within strongest-first and shielding (6.2.3.1.7). Then the defenders are concealed (6.2.3.1.10).
+  - Code: `Battle.apply` is split into `showdown`, `losses(loser, hits)` and `finish`. `Battle.play(units, order)`
+    checks a chosen hit order, and `Battle.choices` lists the distinct legal outcomes, the default first.
+  - `Engine.battleStaged` (actions "showdown", "losses" [ids], "endBattle") keeps the step in the global property
+    `BattleOn` ("Area|attacker|committed|FR|loser hits|winner hits|stage"). Stages are loser, winner and end.
+    `Bar.actor` follows the stage.
+  - The bar shows the step to the side whose turn it is, and Undo to the side that just took its hits while the
+    other has not acted.
+  - The bots take their hits at once (`botBattleSteps`, and `Bot.doStep` when `BattleOn` is set). Bot battles, and
+    the tests' "battle" action, are still fought in one go.
+  - The battle dialog (`battleRevealing`) uses the staged path.
+  - "reset" (`Engine.resetImpulse`, shown while `canReset`) puts blocks back at their start Area from `Moved`,
+    conceals activations and restores `Control` from `ControlStart` (saved at the start of each Impulse). It is
+    allowed until the first Battle.
+
+- 2026-12-04 (v0.26.0): `Moved` entries are now "id:start;spent", with the MP spent this Impulse (`Engine.spent()`).
+  - `movementChecks(b, start, from, spentBefore, to, ...)` prices the move from where the block is now and checks
+    spent plus cost against the allowance. The allowance's Movement Boosting is still judged at the start. A block
+    that engaged (enemy in `from`, not its start) must stop (3.8). Back to the start clears its entry.
+  - `judge`, `revealed` and `canActivate` use the spent MP.
+  - Reset buttons: "Back to the start of this phase" (`reset(true)`: non-TL moves and ActivatedArt; Control from
+    `ControlMove`, saved when the Movement Phase begins) and "Back to the start of this Impulse" (`reset(false)`),
+    with Vassal's Undo for single actions.
+  - Mark asked that French cubes never go on French-start Areas. Checked: his game of 4 Dec put French cubes only on
+    Areas north of the red line or the Ohain stream (60, 45, 61, 46, 43, 29), which `areas.json` and the board
+    both make British. 1.5.2 already drops the cube when an Area returns to its first owner. Rule 2.0 (rules summary)
+    says Prussians and British take empty Areas from each other, so black cubes can appear on British Areas: asked
+    Mark whether he wants that changed.
+
+- 2026-12-04 (v0.27.0): `BattleOn` now has 9 fields. Field 8 is the Showdown summary (`Battle.summary()`, with
+  newlines saved as ~). Field 9 is what the loser took, set when he takes his hits. The losses dialog
+  (`Bar.takeHits`) shows the summary to both sides and the loser's losses to the winner only. Rule 6.2.3.1.7: the
+  loser applies losses first, then the winner, so the loser never sees the winner's choice and the winner does see
+  the loser's.
+
+- 2026-12-04 (v0.28.0): Mark's game was stuck. Two Heart Level Leaders were activated, units moved and fought, and
+  then the 6.2 check in `endImpulse` refused End the Impulse for good. Rule 6.2.1 is now checked by `heartCheck()`
+  when the Movement Phase begins (first non-TL move or Artillery activation) and at the first Battle. `canActivate`
+  and `revealed` stop a Heart Level Leader from taking the last free activation (`freeActivations`) when none
+  above Heart Level is activated. In `endImpulse` the check is now a `note` (logged, never refused). This follows
+  the stacking fix: never refuse at the end of the Impulse what nothing can put right. Mark (4 Dec): keep rule 2.0
+  for Prussian and British control, because the rules take precedence over his suggestions.
+
+- 2026-12-04 (v0.29.0): dialog text uses `Bar.wrapped(text, width)`, an HTML JLabel that reports its wrapped height.
+  A JTextArea measured its height before its width was known, so the losses dialog cut off its buttons. `Bar.fit`
+  scrolls a panel taller than 3/4 of the screen. `dlg.hits.ask1` is the 1-hit text. `battleLosses` and `battle`
+  call `endBattle()` as soon as the stage is "end", at Mark's request. The "end" stage and the End the Battle button
+  are kept only for saves made before v0.29.0.
+
+- 2026-12-04 (v0.30.0): the bar's refresh key (`Bar.refresh`) now includes `undoable()` (whether Vassal's Undo is
+  enabled) and the revealed state of each selected block. Mark reported that Undo wasn't offered after a selected
+  Leader was revealed by accident. No headless test could reproduce the stale bar, because the tests rebuild the bar
+  each time.
+
+- 2026-12-04 (v0.31.0): `movementChecks` called `Game.inLoc(b, before, st)`, which uses `b.area()`, the
+  destination, because the block has already moved. It now calls `Game.inLoc(b, start, before, st)`. Mark couldn't
+  make his Pass move: replaying his log (W200-MarkBVsOpen-26120403) headlessly showed every French unit in its LOC.
+  To replay a .vlog headlessly: `VassalTest.start(vmod)`, then `getGameState().loadGameInForeground(file)`, then
+  call the private `BasicLogger.step()` until `isReplaying()` is false.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
@@ -399,6 +522,20 @@ Status on 3 December 2026:
 - `CheckDiscord`: the Discord status lines for each state and level, and one status sent through the transport to a
   stand-in Discord socket (handshake with the Vassal application id, then SET_ACTIVITY).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
+
+- 2026-12-04 (v0.32.0): all fixes from Fable's review "Waterloo 200: game flow and UI review" (Claude Doc
+  https://claude.ai/artifact/6MT4hGPWnzBxeWN3jgYqZx). Rulings and readings, told to Mark:
+  - Losses (6.2.3.1.7): "strongest unit(s) must be reduced first", so hits can't be spread over equal white-dot
+    units to absorb both. `Battle.play` refuses a hit on another unit while one has partial hits pending.
+  - Strategic Action (6.1 A): at most 1 new engagement per Side, at most 1 Battle per Faction (`engagementLimit`,
+    `battleLimit`).
+  - Artillery in a Strategic Action (Mark, 4 Dec: "Yes, as one of the units moved"): it counts against the SV.
+  - LOC (6.4.1 "friendly-controlled", 2.0 British and Prussians friendly): `Game.reach` crosses ally Areas.
+  - A Leader's 1 MP reserve applies only when activating (`Engine.activating`: Tactical Action or Reorganization).
+  New global properties: `CheminAsk` (area|committed while the British answer the Chemin Creux question),
+  `CheminDone` (Areas where it was asked this Impulse) and `LastBy` (who made the last action, for Undo).
+  `Ops.noUndoPast()` calls `BasicLogger.blockUndo(1)` after a Showdown or a random draw. Two catch-all zones
+  ("Beside the board", "the board, outside the Areas") come last on the board, so Vassal never reports "offboard".
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

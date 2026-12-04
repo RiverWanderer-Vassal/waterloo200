@@ -245,7 +245,21 @@ public final class Ops {
   }
 
   public static <T> T random(List<T> l) {
+    if (!l.isEmpty()) noUndoPast();                 // a random draw is not taken back and drawn again (the review)
     return l.isEmpty() ? null : l.get(GameModule.getGameModule().getRNG().nextInt(l.size()));
+  }
+
+  /**
+   * The action under way shows something hidden or draws at random (a Showdown, a Reserve Pool draw): once it is logged,
+   * Vassal's Undo may not take it back (the review, 4 Dec 2026: undo and draw again; undo after seeing the enemy's
+   * blocks). Runs after the current Swing event, when the action has been logged.
+   */
+  public static void noUndoPast() {
+    if (Boolean.getBoolean("w200.test")) return;
+    javax.swing.SwingUtilities.invokeLater(() -> {
+      final VASSAL.build.module.BasicLogger bl = GameModule.getGameModule().getBasicLogger();
+      if (bl != null && !bl.isReplaying()) bl.blockUndo(1);
+    });
   }
 
   public static boolean inStackOrDeck(Game.Block b) { return b.p.getParent() instanceof Stack; }

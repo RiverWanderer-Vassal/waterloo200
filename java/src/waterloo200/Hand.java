@@ -37,7 +37,7 @@ import java.util.List;
 final class Hand implements Drawable {
   static final String BRITISH = "British Army, not yet deployed", FRENCH = "French Army, not yet deployed";
   /** A block's size in the band, and the gaps, in window pixels. */
-  static final int SIZE = 58, GAP = 6, CORPS_GAP = 16, TITLE = 26, PAD = 10;
+  static final int SIZE = 58, GAP = 6, CORPS_GAP = 16, TITLE = 26, PAD = 10, LINE = 18;
   private static final Color BAND = new Color(40, 34, 28, 235), INK = new Color(245, 236, 210);
 
   /** For the tests' pictures (a window that is not on a screen sees nothing): the part of the map seen, else null. */
@@ -152,7 +152,13 @@ final class Hand implements Drawable {
       }
     }
     final int rows = row + 1;
-    final int h = TITLE + rows * (SIZE + GAP) + PAD;
+    // the caption wraps onto more lines in a narrow window, never cut off (the review, 4 Dec 2026)
+    final String who = "French".equals(faction) ? "French" : "British";
+    final Font font = new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.round(14 * os));
+    final List<String> lines = wrap(hand.size() == 1 ? Tr.t("hand.caption1", Tr.side(who)) : Tr.t("hand.caption", Tr.side(who), hand.size()),
+                                    g2.getFontMetrics(font), (int) ((width - 2 * PAD) * os));
+    final int title = TITLE + (lines.size() - 1) * LINE;
+    final int h = title + rows * (SIZE + GAP) + PAD;
     band = new Rectangle(vis.x + PAD, vis.y + vis.height - h - PAD, width, h);
     final Rectangle d = m.componentToDrawing(band, os);
     final Object aa = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
@@ -162,13 +168,12 @@ final class Hand implements Drawable {
     g2.setColor(INK);
     g2.setStroke(new BasicStroke((float) Math.max(1, os)));
     g2.drawRoundRect(d.x, d.y, d.width, d.height, (int) (14 * os), (int) (14 * os));
-    g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.round(14 * os)));
-    final String who = "French".equals(faction) ? "French" : "British";
-    g2.drawString(hand.size() == 1 ? Tr.t("hand.caption1", Tr.side(who)) : Tr.t("hand.caption", Tr.side(who), hand.size()), (int) (d.x + PAD * os), (int) (d.y + 18 * os));
+    g2.setFont(font);
+    for (int i = 0; i < lines.size(); i++) g2.drawString(lines.get(i), (int) (d.x + PAD * os), (int) (d.y + (18 + i * LINE) * os));
     final Color wood = Solid.wood(who);
     for (int i = 0; i < order.size(); i++) {
       final GamePiece p = order.get(i);
-      final Rectangle r = new Rectangle(band.x + PAD + at.get(i)[0], band.y + TITLE + at.get(i)[1] * (SIZE + GAP), SIZE, SIZE);
+      final Rectangle r = new Rectangle(band.x + PAD + at.get(i)[0], band.y + title + at.get(i)[1] * (SIZE + GAP), SIZE, SIZE);
       spots.add(new Object[] {r, p});
       final Rectangle rd = m.componentToDrawing(r, os);
       final double z = rd.width / (double) Math.max(1, p.getShape().getBounds().width);
@@ -183,5 +188,23 @@ final class Hand implements Drawable {
       }
     }
     if (aa != null) g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
+  }
+
+  /** The text in lines no wider than w (in the metrics' units), broken between words. */
+  static List<String> wrap(String text, java.awt.FontMetrics fm, int w) {
+    final List<String> out = new ArrayList<>();
+    String line = "";
+    for (String word : text.split(" ")) {
+      final String t = line.isEmpty() ? word : line + " " + word;
+      if (fm.stringWidth(t) <= w) { line = t; continue; }
+      if (!line.isEmpty()) out.add(line);
+      line = "";
+      for (char ch : word.toCharArray()) {                  // a word wider than the band (Chinese, Japanese): by characters
+        if (!line.isEmpty() && fm.stringWidth(line + ch) > w) { out.add(line); line = ""; }
+        line += ch;
+      }
+    }
+    if (!line.isEmpty() || out.isEmpty()) out.add(line);
+    return out;
   }
 }

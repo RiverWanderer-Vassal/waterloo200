@@ -1,3 +1,115 @@
+v0.32.0
+Fixes from the game flow review, all of them:
+- Losses: hits must go on the strongest unit first, so 1 hit on each of two equal white-dot units is refused
+  (6.2.3.1.7). Two hits on one of them is allowed.
+- The game no longer ends when a Strategic Leader is dropped between Area outlines. Only one on his Morale track
+  counts as killed (6.2.3.1.9). A block dropped outside every Area is refused (1.2). Undo is offered after the game
+  ends.
+- Reorganization: each side sees only its own Factions' Reorganize buttons, each with "Do not reorganize" (6.4).
+  End the Turn is offered only once every Faction has reorganized or declined.
+- Battles: "Resolve a Battle" appears only while a Battle is left. An optional Battle is refused when the Battles
+  left are needed for the mandatory ones (6.2.3). A Strategic Action allows 1 new engagement per Side and 1 Battle
+  per Faction (6.1 A).
+- A Tactical Action that activates no Leader above Heart Level can be turned into a Pass ("Make this Impulse a
+  Pass"). The Tactical Action button is hidden when no Leader can be activated.
+- Artillery revealed in a Tactical Action is checked for the Combat Phase, enemy units, Tactical Range and MP
+  (3.10.1). In a Strategic Action, Artillery may be revealed as one of the units moved (Mark's ruling).
+- A Tactical Leader revealed after movement has begun, or moved without being revealed, is refused (3.9.1, 6.2.1).
+- Chemin Creux: the British are asked to call the reserve before the Showdown, once per Area per Impulse (6.2.3.1.2).
+- The first Battle's dialog says it ends the Movement Phase. The guide shows the Combat Phase and the Battles left.
+- Leaders and Artillery can never attack without a Combat Unit (3.4): refused at End the Impulse, with guide help.
+- The British and the Prussians may not end a move stacked together (2.0). Their Lines of Communication may run
+  through each other's Areas (6.4.1, 2.0).
+- Undo: offered only to the player who made the last action, and never past a Showdown or a random draw.
+- One Impulse at a time: a new Impulse is refused while one is under way (rules enforced).
+- A Leader moved in a Pass or a Strategic Action has his full MP. He keeps 1 MP back only when he is activated.
+- "Strategic Action: Reinforcements" is hidden when the Reserve Pool is empty.
+- No losses dialog when there are no hits to take. If the losses list is cut at 30 outcomes, the dialog says so.
+- A refusal stays in the bar until an accepted action, not just until a block is selected.
+- The log no longer says "offboard": places beside the board or between Areas are named.
+- Long text wraps in the Battle dialog, the Reorganization dialog and the hand band caption. Long beginner help
+  scrolls within a quarter of the map's height.
+- End the Impulse and End the Turn ask first when Reinforcements are not placed.
+v0.31.0
+- Fixed a wrong "isolated" refusal. A unit's Line of Communication (6.4.1) was judged from where the move ended, not
+  where it started. So a unit in its LOC was refused, as isolated, when it moved into an enemy Area with no French
+  Area beside it. Isolated units cannot move: that is now judged at the start of the move.
+v0.30.0
+- The bar now updates whenever Vassal's Undo becomes available, or a selected block is revealed or concealed. Before,
+  a reveal that changed nothing else the bar watches (a selected Leader revealed by accident) could leave the bar
+  without "Undo the last action" and still offering the Reveal.
+v0.29.0
+- The losses dialog sizes itself to its text, so its OK and Cancel buttons are never cut off. If it is taller than
+  the screen, it scrolls. The same fix is in the Reorganization dialog.
+- "1 hit", not "1 hits", in the losses dialog, in every language.
+- A Battle ends by itself once both sides have taken their losses (or at once when there are none), so there is no
+  separate End the Battle step. Undo still takes back the last losses.
+v0.28.0
+- Fixed a stuck Impulse: with only Heart Level Tactical Leaders activated, End the Impulse was refused, and nothing
+  could put it right once units had moved and fought. Rule 6.2.1 (at least one activated Tactical Leader above Heart
+  Level) is now checked when it can still be met: when the first unit moves, the first Artillery is activated or the
+  first Battle is fought, and a Heart Level Leader is not offered for the last activation if none above is activated.
+  At the end of the Impulse it is only logged.
+v0.27.0
+- The losses dialog now shows the Battle's result: Offensive and Defensive Fire, the Final Result and the hits each
+  side takes. The loser chooses first and sees only that (6.2.3.1.7: first the Losing Side, then the Winning Side).
+  The winner chooses second and also sees what the loser took.
+v0.26.0
+- Movement: the MP a unit spends add up from move to move in an Impulse. Each move is checked against what is left
+  (6.2.2), so a unit can no longer keep moving while each spot is within reach of where it started. A unit that
+  engaged must stop (3.8). Moving a unit back to where it started gives back its MP.
+- Taking back, three buttons on the bar:
+  - "Undo the last action".
+  - "Back to the start of this phase", in a Tactical Action once units move: the Movement Phase's moves and
+    Artillery activations are taken back, and the Leaders stay activated.
+  - "Back to the start of this Impulse".
+  Neither "Back to the start" button is offered once a Battle has been fought.
+v0.25.0
+- Battles go step by step when you Resolve a Battle (6.2.3.1). Each step is logged, and the Area stays lit for both
+  players.
+  - Showdown: every block in the Area is revealed, the defender's too, and the Fire and the Final Result are logged.
+  - The loser, then the winner, chooses which of his units take his hits (6.2.3.1.7). A dialog lists every outcome
+    the rules allow, with the strongest-first one already chosen.
+  - The attacker then ends the Battle, and the blocks are concealed again (6.2.3.1.10).
+  - Until the other side acts, Undo takes your hits back.
+  - A bot takes its own hits at once. The bots still fight their own Battles in one go.
+- "Take back all moves and activations": until the first Battle of an Impulse, the side moving can put every block
+  back where it started, concealed, with control as it was.
+v0.24.0
+- Reveal on the bar: when you click or move one of your blocks and the rules let you reveal it now to activate it, the
+  bar offers "Reveal <name> to activate it (1 MP)". A Tactical Leader is offered in your Tactical Action until other
+  units start moving, with 1 MP left, no enemy in his Area, not isolated and within your Strategic Value (3.9.1,
+  6.2.1). Artillery is offered before the first Battle when it is in an activated Leader's Tactical Range, has 1 MP
+  left, no enemy in its Area and is above Pawn Level (3.10.1, 6.2.2). Undo takes the reveal back.
+- Resolve a Battle: the chosen Area is lit on the map while the dialog is open. Before the first Battle, Artillery
+  or Tactical Leaders beside it that may still be revealed are offered there too (3.9.1, 3.10.1).
+- Revealed blocks show it: laid flat on the board in the standing views (3.9.1, "lay the unit flat"), and a yellow
+  outline with a dark edge in the Flat view (a colour read by every kind of colour vision).
+- Reorganize: a dialog shares out the Strategic Leader's steps among the Tactical Leaders in LOC (6.4), starting from
+  the most reduced first.
+- Area 54's outline (and Area 41's) now follows the printed border at its top right corner, along the road.
+v0.23.1
+- Help > About: the earlier Vassal module, Waterloo v1.0.0 (2015) by Filip Labarque, is now described as its own
+  information page has it, including that it was made with the permission of Vento Nuovo Games, who own the game.
+v0.23.0
+- Stacking (1.3): with the rules enforced, a move that would leave an Area over its Stacking Limit is refused at once,
+  with the reason ("move a unit out of it first"); the Area is crossed out while you drag. The same end position is
+  reached by moving a unit out first. The checks at the first Battle and at the end of the Impulse are now only
+  logged, never a stop, so a game can no longer get stuck on stacking.
+- Undo: the prompt bar has "Undo the last action" (Vassal's own Undo, shown to everyone as UNDO lines), for an
+  activation (reveal) made by mistake or a move to the wrong Area.
+v0.22.0
+- Game logs: the .vlog of each game now holds every action. Until now, from the log's second save on, each earlier
+  action kept only its first part, so deployment, reveals, activations and battle losses were missing and the log
+  replayed a different game (the chat file beside it was complete).
+- Stacking (1.3): units may overstack during movement, but not at its end. The prompt bar now says when an Area is
+  over its limit while you move, and the first Battle is refused until it is put right. The End of the Impulse no
+  longer stops on stacking once a Battle has been fought, as nothing could then be moved to clear it.
+- Rules enforced: a block can no longer lose or regain a step or be eliminated by hand (3.5, 3.6); that is done by
+  Battles, Deactivation and Reorganization. Free play still allows it, to correct the board.
+- A block eliminated by hand is logged with the Area it left ("eliminated in Area 44 (Papelotte)"), not "(Tracks)".
+- A check made by a Battle (a second Battle in one Area, more Battles than allowed) could be lost during the Battle's
+  own steps, so the enforced mode let it through; it is now refused.
 v0.21.0
 - Help > How to use this module opens in your Vassal language (Danish, Dutch, French, German, Italian, Japanese,
   Korean, Polish, Spanish, Chinese). Each translation links to the English page, the original, and the English page

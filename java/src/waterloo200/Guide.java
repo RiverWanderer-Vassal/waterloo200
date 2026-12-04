@@ -44,7 +44,7 @@ public final class Guide {
   private static String text(boolean bar) {
     if (!"true".equals(Game.prop("Deployed"))) return Tr.t("guide.setup");
     final String phase = Game.prop("Phase");
-    if ("Over".equals(phase)) return Tr.t("guide.over", Game.prop("Result"));
+    if ("Over".equals(phase)) return Tr.t("guide.over", Game.prop("Result").replaceAll("\\.+$", ""));
     final String turn = Game.prop("Turn");
     if ("Reorganization".equals(phase)) {
       final Set<String> done = Game.setProp("Reorganized");
@@ -72,10 +72,19 @@ public final class Guide {
     String s;
     switch (impulse) {
     case "Tactical":
+      if (!Game.setProp("Battles").isEmpty()) { s = Tr.t("guide.combat", side, Engine.battlesLeft()); break; }   // movement is over
       s = Game.setProp("Activated").isEmpty() ? Tr.t("guide.activation", side, svOf(Game.prop("ImpulseSide")))
                                               : Tr.t("guide.movement", side, Engine.battleLimit());
+      // the first unit moved ends the Activation Phase: say so while Leaders could still be activated (the review)
+      if (!Game.setProp("Activated").isEmpty() && !Engine.movementBegun()
+          && Engine.freeActivations(Game.prop("ImpulseSide"), Game.setProp("Activated")) > 0 && !Coach.leadersToActivate(Game.prop("ImpulseSide")).isEmpty()) {
+        s += " " + Tr.t("guide.activationOpen", Game.setProp("Activated").size(), svOf(Game.prop("ImpulseSide")));
+      }
       break;
-    case "Strategic": s = Tr.t("guide.strategic", side, svOf(Game.prop("ImpulseSide"))); break;
+    case "Strategic":
+      s = Game.setProp("Battles").isEmpty() ? Tr.t("guide.strategic", side, svOf(Game.prop("ImpulseSide")))
+                                            : Tr.t("guide.combat", side, Engine.battlesLeft());
+      break;
     case "Reinforcements": s = Tr.t("guide.reinforcements", side); break;
     default: s = Tr.t("guide.pass", side);
     }
@@ -83,6 +92,15 @@ public final class Guide {
     final Set<String> fought = Game.setProp("Battles");
     for (String id : Engine.newEngagements()) if (!fought.contains(id)) due.add(Data.AREAS.get(id).title);
     if (!due.isEmpty()) s += " " + Tr.t("guide.battleDue", String.join(", ", due));
+    final List<String> alone = Engine.engagedWithoutCombatUnit();
+    if (!alone.isEmpty() && fought.isEmpty()) s += " " + Tr.t("guide.noCombatUnit", String.join(", ", alone));
+    // still moving (no Battle yet): an Area left over its Stacking Limit must be put right before the first Battle
+    // or the end of the Impulse (1.3, 6.2.2; Mark's game, 3 Dec 2026)
+    if (fought.isEmpty()) {
+      final List<String> over = new ArrayList<>();
+      for (String[] o : Engine.overLimit(Game.prop("ImpulseSide"))) over.add(Tr.t("guide.overArea", o[0], o[1], o[2]));
+      if (!over.isEmpty()) s += " " + Tr.t("guide.overstack", String.join("; ", over));
+    }
     return s;
   }
 

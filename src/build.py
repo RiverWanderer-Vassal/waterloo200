@@ -103,7 +103,7 @@ def block(u):
         report([KEY_RESTORE], '$PlayerSide$: $LogName$ regains a step in $CurrentZone$ (now $Strength$)',
                'Report restore'),
         report([KEY_REVEAL], '$PlayerSide$: $LogName$ is $Shown$ in $CurrentZone$', 'Report reveal'),
-        report([KEY_ELIM], '$PlayerSide$: $UnitName$ is eliminated ($CurrentZone$)', 'Report elimination'),
+        report([KEY_ELIM], '$PlayerSide$: $UnitName$ is eliminated in $OldZone$', 'Report elimination'),
         report([KEY_POOL], '$PlayerSide$: a $Faction$ block goes to the $Faction$ Reserve Pool', 'Report to pool'),
         calc_prop('LogName', '{ObscuredToOthers ? "a " + Faction + " block" : UnitName}'),
         calc_prop('Shown', '{ObscuredToOthers ? "concealed" : "revealed"}'),
@@ -229,11 +229,17 @@ V.global_properties(x, [
     ('Phase', 'Setup', 'Phase: Setup, Impulse, Combat, Reorganization, Over'),
     ('Passes', '0', 'Consecutive passes'),
     ('Control', '', 'Areas that changed hands: Area:faction pairs'),
+    ('ControlStart', '', 'Control as it was at the start of the Impulse (to take moves back)'),
+    ('ControlMove', '', 'Control as it was at the start of the Movement Phase (to take it back)'),
     ('ContestedStart', '', 'Areas contested at the start of the Impulse'),
+    ('CheminAsk', '', 'A French Battle declared in a Chemin Creux Area, waiting for the British answer: area|committed'),
+    ('CheminDone', '', 'Areas where the Chemin Creux reserve was called this Impulse'),
+    ('LastBy', '', 'Who made the last action: French, Allies, Solitaire or Bot (Undo is offered to them only)'),
     ('Activated', '', 'Tactical Leaders activated this Impulse'),
     ('ActivatedArt', '', 'Artillery activated this Impulse'),
     ('Moved', '', 'Blocks moved this Impulse, with the Area each started from'),
     ('Battles', '', 'Areas whose battle was resolved this Impulse'),
+    ('BattleOn', '', 'The Battle being fought step by step: Area|attacker|committed|FR|loser hits|winner hits|stage'),
     ('Options', '', 'Optional rules in use'),
     ('Deployed', 'false', 'Armies deployed'),
     ('Prussians', '', 'Prussian arrivals made'),
@@ -295,6 +301,10 @@ for key, (title, box) in L.SIDE_BOXES.items():
         for turn in sorted(L.PRUSSIAN_CORPS_TURN.values()):
             zones.append((prussian_zone(turn), V.rect(*L.prussian_row(turn)), [], None))
     zones.append((title, V.rect(*box), regions, None))
+# last, so they only catch what no other zone does: the log says where a block went instead of Vassal's "offboard"
+# (the review, 4 Dec 2026: "moves within offboard")
+zones.append(('Beside the board', V.rect(L.BOARD_W, 0, L.TABLE_W, L.BOARD_H), [], None))
+zones.append(('the board, outside the Areas', V.rect(0, 0, L.BOARD_W, L.BOARD_H), [], None))
 area_board(x, BOARD, L.TABLE_IMAGE, zones)
 x.leaf(V.MAPP + 'StackMetrics', bottom=40, color='', disabled='false', downDistance=-6, exSepX=40, exSepY=40,
        unexSepX=8, unexSepY=8, top=38)

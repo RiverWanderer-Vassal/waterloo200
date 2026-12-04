@@ -252,10 +252,44 @@ public final class Battle {
 
   public String side(char f) { return f == 'F' ? "French" : (f == 'B' ? "British" : "Prussians"); }
 
-  /** Plays the battle: Showdown, losses, committed Artillery reduced, units concealed again; all logged. */
+  /** Plays the battle at once (the bots, and the tests): Showdown, both sides' losses, then the end; all logged. */
   public Command apply() {
+    Command c = showdown();
+    if (fr != 0) {
+      c = c.append(losses(true, allocate(units(true), hits(true))));
+      c = c.append(losses(false, allocate(units(false), hits(false))));
+    }
+    return c.append(finish());
+  }
+
+  /** The attacker won (FR above 0). */
+  public boolean attackerWins() { return fr > 0; }
+
+  /** The units of the losing (or winning) side in the Area, which take its hits. */
+  public List<Game.Block> units(boolean loser) {
+    final boolean att = attackerWins() != loser;    // the attacker's units: the winner's if he won, else the loser's
+    final List<Game.Block> l = new ArrayList<>(att ? attackers : defenders);
+    if (att) l.addAll(isolated);
+    return l;
+  }
+
+  public int hits(boolean loser) { return loser ? lossLoser : lossWinner; }
+
+  /** The losing (or winning) faction. */
+  public char faction(boolean loser) { return (attackerWins() != loser) ? attFac : defFac; }
+
+  /** The losing (or winning) Side: French or Allies. */
+  public String sideOf(boolean loser) {
+    return faction(loser) == 'F' ? "French" : "Allies";
+  }
+
+  /**
+   * Showdown (6.2.3.1.3): everyone in the Area is revealed, for both players to see; then the Fire, the Final Result
+   * and what each side must take, all logged (Mark, 4 Dec 2026: "the other side is supposed to reveal blocks too").
+   */
+  public Command showdown() {
+    Ops.noUndoPast();                               // every block in the Area is now seen by both sides
     Command c = new NullCommand();
-    // Showdown (6.2.3.1.3): everyone in the Area is revealed
     for (Game.Block b : attackers) c = c.append(Ops.reveal(b));
     for (Game.Block b : isolated) c = c.append(Ops.reveal(b));
     for (Game.Block b : defenders) c = c.append(Ops.reveal(b));
@@ -270,25 +304,42 @@ public final class Battle {
     }
     else {
       final String kind = afr <= 5 ? "Marginal Victory" : (afr <= 10 ? "Decisive Victory" : "Brilliant Victory");
-      final boolean attWins = fr > 0;
-      c = c.append(Ops.log("Final Result " + (fr > 0 ? "+" : "") + fr + ": the " + side(attWins ? attFac : defFac)
+      c = c.append(Ops.log("Final Result " + (fr > 0 ? "+" : "") + fr + ": the " + side(faction(false))
                            + " win (" + kind + ")."));
-      final List<Game.Block> loserUnits = new ArrayList<>(attWins ? defenders : attackers);
-      if (!attWins) loserUnits.addAll(isolated);
-      final List<Game.Block> winnerUnits = new ArrayList<>(attWins ? attackers : defenders);
-      if (attWins) winnerUnits.addAll(isolated);
-      final List<Hit> lh = allocate(loserUnits, lossLoser);
-      c = c.append(Ops.log("The " + side(attWins ? defFac : attFac) + " take " + lossLoser + (lossLoser == 1 ? " hit: " : " hits: ")
-                           + describe(lh) + "."));
-      final List<Hit> wh = allocate(winnerUnits, lossWinner);
-      c = c.append(Ops.log("The " + side(attWins ? attFac : defFac) + " take " + lossWinner + (lossWinner == 1 ? " hit: " : " hits: ")
-                           + describe(wh) + "."));
-      final List<Hit> all = new ArrayList<>(lh); all.addAll(wh);
-      for (Hit h : all) {
-        if (h.dead) c = c.append(Ops.eliminate(h.b));
-        else if (h.steps > 0) c = c.append(Ops.setStep(h.b, h.b.step() + h.steps));
-      }
     }
+    return c;
+  }
+
+  /** The result at the Showdown, in a few lines: the Fire, the Final Result, the hits each side must take. */
+  public String summary() {
+    final StringBuilder sb = new StringBuilder();
+    sb.append("Offensive Fire ").append(of).append(": ").append(String.join("; ", ofParts)).append(".\n");
+    sb.append("Defensive Fire ").append(df).append(": ").append(String.join("; ", dfParts)).append(".\n");
+    if (fr == 0) sb.append("Final Result 0: a tie, no losses.");
+    else {
+      final int afr = Math.abs(fr);
+      sb.append("Final Result ").append(fr > 0 ? "+" : "").append(fr).append(": the ").append(side(faction(false))).append(" win (")
+        .append(afr <= 5 ? "Marginal Victory" : (afr <= 10 ? "Decisive Victory" : "Brilliant Victory")).append(").\n");
+      sb.append("The ").append(side(faction(true))).append(" take ").append(lossLoser).append(" first (6.2.3.1.7), then the ")
+        .append(side(faction(false))).append(" take ").append(lossWinner).append(".");
+    }
+    return sb.toString();
+  }
+
+  /** One side's losses (6.2.3.1.7), the loser's first: applied and logged. */
+  public Command losses(boolean loser, List<Hit> hs) {
+    final int n = hits(loser);
+    Command c = Ops.log("The " + side(faction(loser)) + " take " + n + (n == 1 ? " hit: " : " hits: ") + describe(hs) + ".");
+    for (Hit h : hs) {
+      if (h.dead) c = c.append(Ops.eliminate(h.b));
+      else if (h.steps > 0) c = c.append(Ops.setStep(h.b, h.b.step() + h.steps));
+    }
+    return c;
+  }
+
+  /** The end of the Battle: committed Artillery reduced, units concealed again (3.10.1, 6.2.3.1.10). */
+  public Command finish() {
+    Command c = new NullCommand();
     // committed Artillery is reduced after firing (3.10.1); Leaders and Artillery in the Area are not
     for (Game.Block g : guns) {
       c = c.append(Ops.setStep(g, g.step() + 1));
@@ -304,5 +355,80 @@ public final class Battle {
     c = c.append(Ops.log(still ? "The Area is still contested: the attacking units stay revealed."
                               : "The Area is no longer contested."));
     return c;
+  }
+
+  /**
+   * The hits given one at a time to these units, as the player chose them (block ids, one per hit), checked against
+   * 6.2.3.1.7: each hit goes to a unit of the greatest Strength left (a unit with white or red dots, or the Heart,
+   * shields others of its Strength). Returns null if a hit breaks that.
+   */
+  public static List<Hit> play(List<Game.Block> units, List<String> order) {
+    final java.util.Map<String, Hit> res = new java.util.LinkedHashMap<>();
+    final java.util.Map<String, Integer> step = new HashMap<>(), pending = new HashMap<>();
+    final java.util.Map<String, Game.Block> by = new java.util.LinkedHashMap<>();
+    final Set<String> dead = new java.util.HashSet<>();
+    for (Game.Block b : units) { by.put(b.u.id, b); step.put(b.u.id, b.step()); pending.put(b.u.id, 0); }
+    for (String id : order) {
+      final Game.Block b = by.get(id);
+      if (b == null || dead.contains(id)) return null;
+      int top = 0;
+      for (Game.Block x : units) if (!dead.contains(x.u.id)) top = Math.max(top, x.u.strength[step.get(x.u.id)]);
+      if (b.u.strength[step.get(id)] < top) return null;
+      // a unit that has taken part of a Damage takes the next hit too, until it is reduced: hits are not spread so that
+      // nobody loses a step ("The strongest unit(s) must be reduced first", 6.2.3.1.7; Mark's question, 4 Dec 2026)
+      for (java.util.Map.Entry<String, Integer> e : pending.entrySet()) if (e.getValue() > 0 && !e.getKey().equals(id)) return null;
+      final Hit h = res.computeIfAbsent(id, k -> new Hit(b));
+      final int p = pending.get(id) + 1;
+      if (p >= b.u.hits[step.get(id)]) {
+        pending.put(id, 0);
+        h.absorbed = 0;
+        if (step.get(id) >= b.u.steps() - 1) { h.dead = true; dead.add(id); }
+        else { step.put(id, step.get(id) + 1); h.steps++; }
+      }
+      else { pending.put(id, p); h.absorbed = p; }
+    }
+    final List<Hit> out = new ArrayList<>();
+    for (Game.Block b : units) if (res.containsKey(b.u.id)) out.add(res.get(b.u.id));
+    return out;
+  }
+
+  /**
+   * The different outcomes the player may choose for these hits (6.2.3.1.7), each with one order of hits that gives it
+   * (block ids); the default allocation first. At most max outcomes.
+   */
+  public static java.util.LinkedHashMap<String, List<String>> choices(List<Game.Block> units, int hits, int max) {
+    final java.util.LinkedHashMap<String, List<String>> out = new java.util.LinkedHashMap<>();
+    explore(units, hits, new ArrayList<>(), out, max, new java.util.HashSet<>());
+    final java.util.LinkedHashMap<String, List<String>> sorted = new java.util.LinkedHashMap<>();
+    final String dk = describe(allocate(units, hits));
+    if (out.containsKey(dk)) sorted.put(dk, out.get(dk));
+    for (java.util.Map.Entry<String, List<String>> e : out.entrySet()) sorted.putIfAbsent(e.getKey(), e.getValue());
+    return sorted;
+  }
+
+  private static void explore(List<Game.Block> units, int hits, List<String> order,
+                              java.util.LinkedHashMap<String, List<String>> out, int max, Set<String> seen) {
+    if (out.size() >= max) return;
+    final List<Hit> now = play(units, order);
+    if (now == null) return;
+    final StringBuilder state = new StringBuilder().append(order.size()).append('|');
+    final Set<String> dead = new java.util.HashSet<>();
+    for (Hit h : now) {
+      state.append(h.b.u.id).append(':').append(h.steps).append(h.dead ? 'x' : '-').append(h.absorbed).append(';');
+      if (h.dead) dead.add(h.b.u.id);
+    }
+    if (!seen.add(state.toString())) return;               // reached already by another order of the same hits
+    boolean anyAlive = false;
+    for (Game.Block b : units) if (!dead.contains(b.u.id)) anyAlive = true;
+    if (order.size() == hits || !anyAlive) {               // excess hits are ignored (6.2.3.1.8)
+      out.putIfAbsent(describe(now), new ArrayList<>(order));
+      return;
+    }
+    for (Game.Block b : units) {
+      if (dead.contains(b.u.id)) continue;
+      order.add(b.u.id);
+      explore(units, hits, order, out, max, seen);
+      order.remove(order.size() - 1);
+    }
   }
 }

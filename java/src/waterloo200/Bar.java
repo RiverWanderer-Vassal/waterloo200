@@ -40,10 +40,12 @@ final class Bar {
 
   private static JPanel panel;
   private static JTextArea text, refusal, coach;
+  private static javax.swing.JScrollPane coachScroll;
   private static JPanel buttons;
   private static Timer timer;
   private static String key = "";
   private static String refused = "";
+  private static String gameKey = "";
   private static Map map;
 
   /** The current prompt and choices, worked out from the game (also for the tests). */
@@ -68,7 +70,14 @@ final class Bar {
     final JPanel words = new JPanel(new BorderLayout());
     words.setOpaque(false);
     words.add(text, BorderLayout.NORTH);
-    words.add(coach, BorderLayout.CENTER);
+    // long beginner help scrolls within a quarter of the map's height rather than pushing the map down (the review,
+    // 4 Dec 2026)
+    coachScroll = new javax.swing.JScrollPane(coach, javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                                              javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+    coachScroll.setBorder(BorderFactory.createEmptyBorder());
+    coachScroll.setOpaque(false);
+    coachScroll.getViewport().setOpaque(false);
+    words.add(coachScroll, BorderLayout.CENTER);
     words.add(refusal, BorderLayout.SOUTH);
     panel.add(words, BorderLayout.NORTH);
     panel.add(buttons, BorderLayout.CENTER);
@@ -90,6 +99,28 @@ final class Bar {
     timer = new Timer(500, e -> refresh(false));
     timer.start();
     panel.setVisible(false);
+  }
+
+  /**
+   * Dialog text that wraps at this width and reports its true height, so the dialog packs to fit it and its buttons
+   * are never cut off (Mark, 4 Dec 2026: a JTextArea's height was measured before its width was known).
+   */
+  static javax.swing.JLabel wrapped(String text, int width) {
+    final String h = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
+    final javax.swing.JLabel l = new javax.swing.JLabel("<html><body style='width:" + width + "px'>" + h + "</body></html>");
+    l.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+    return l;
+  }
+
+  /** The panel as it is, or in a scroll pane when it would be taller than most of the screen. */
+  static java.awt.Component fit(JPanel p) {
+    final int max = (int) (java.awt.Toolkit.getDefaultToolkit().getScreenSize().height * 0.75);
+    final java.awt.Dimension d = p.getPreferredSize();
+    if (d.height <= max) return p;
+    final javax.swing.JScrollPane sp = new javax.swing.JScrollPane(p);
+    sp.setPreferredSize(new java.awt.Dimension(d.width + 24, max));
+    sp.getVerticalScrollBar().setUnitIncrement(16);
+    return sp;
   }
 
   private static JTextArea area(int style, Color c) {
@@ -144,11 +175,13 @@ final class Bar {
     panel.doLayout();
     text.setSize(w - 20, 10);
     refusal.setSize(w - 20, 10);
-    coach.setSize(w - 20, 10);
+    coach.setSize(w - 36, 10);
     buttons.setSize(w - 20, 10);
+    final int ch = Math.min(coach.getPreferredSize().height, Math.max(60, lp.getHeight() / 4));
+    coachScroll.setPreferredSize(new java.awt.Dimension(w - 20, ch));
     int h = panel.getInsets().top + panel.getInsets().bottom + text.getPreferredSize().height
             + (refused.isEmpty() ? 0 : refusal.getPreferredSize().height)
-            + (help.isEmpty() ? 0 : coach.getPreferredSize().height + 4)
+            + (help.isEmpty() ? 0 : ch + 4)
             + (buttons.isVisible() ? buttons.getPreferredSize().height : 0);
     // the bar keeps its tallest height (for this width and help setting), so that it, and the map below it, stay put
     // from one step to the next (Mark, v0.6.0: "jerking the map between turns or actions is very annoying")
@@ -167,14 +200,19 @@ final class Bar {
 
   /** Works out the prompt and the choices again if the game has moved on (or always, if forced). */
   static void refresh(boolean force) {
-    final String k = Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
+    final String g = Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
                      + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
                      + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
-                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused + "|"
+                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|"
                      + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
-                     + Game.prop("Bot") + "|" + Bot.paused;
+                     + Game.prop("Bot") + "|" + Bot.paused + "|" + Game.prop("BattleOn") + "|"
+                     + Game.prop("CheminAsk") + "|" + Game.prop("LastBy");
+    final String k = g + "|" + refused + "|" + selected() + "|" + undoable();
     if (!force && k.equals(key)) return;
-    if (!k.equals(key) && !force) refused = "";
+    // the refusal stays until the game itself moves on (an accepted action), not when a block is selected or the
+    // Undo state changes (the review, 4 Dec 2026)
+    if (!force && !g.equals(gameKey)) refused = "";
+    gameKey = g;
     key = k;
     work();
     final String me = Engine.mySide();
@@ -183,6 +221,7 @@ final class Bar {
     text.setText(prompt);
     coach.setText(help);
     coach.setVisible(!help.isEmpty());
+    coachScroll.setVisible(!help.isEmpty());
     refusal.setText(refused.isEmpty() ? "" : Tr.t("bar.notAllowed", refused));
     refusal.setVisible(!refused.isEmpty());
     buttons.removeAll();
@@ -248,15 +287,40 @@ final class Bar {
       return;
     }
     final String phase = Game.prop("Phase");
-    if ("Over".equals(phase)) { prompt = Tr.t("guide.over", Game.prop("Result")); return; }
+    if ("Over".equals(phase)) {
+      prompt = Tr.t("guide.over", Game.prop("Result").replaceAll("\\.+$", ""));   // one full stop, not two
+      if (!me.isEmpty()) addUndo();                    // an ending by a slip can be taken back (the review, 4 Dec 2026)
+      return;
+    }
     final String bot = Bot.due();
     if (bot != null && !me.isEmpty()) {
       prompt = Bot.prompt(bot);
       Bot.choices(choices);
       return;
     }
+    if (!Game.prop("BattleOn").isEmpty() && battle(me, solo)) return;
+    if (!Game.prop("CheminAsk").isEmpty()) {
+      // the French declared a Battle in a Chemin Creux Area: the British answer first (6.2.3.1.2)
+      final Data.Area ca = Data.AREAS.get(Game.prop("CheminAsk").split("\\|")[0]);
+      final String title = ca == null ? "" : ca.title;
+      if (solo || "Allies".equals(Engine.sideOf(me))) {
+        prompt = Tr.t("bar.cheminAsk", title);
+        choices.add(new Choice(Tr.t("bar.cheminCall"), () -> act("cheminCall")));
+        choices.add(new Choice(Tr.t("bar.cheminNo"), () -> act("cheminNo")));
+      }
+      else prompt = Tr.t("bar.waiting", Tr.side("Allies"), Tr.t("bar.cheminAsk", title));
+      return;
+    }
     if (!Engine.enforced()) {
       prompt = Tr.t("bar.free", next);
+      if (!me.isEmpty()) {
+        addReveals(me, solo);
+        if (Engine.canReset() && (solo || Engine.sideOf(me).equals(Game.prop("ImpulseSide")))) {
+          if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
+          choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
+        }
+        addUndo();
+      }
       return;
     }
     final String actor = actor();
@@ -268,34 +332,47 @@ final class Bar {
     prompt = next;
     if (me.isEmpty()) return;   // an observer
     if ("Reorganization".equals(phase)) {
+      // 6.4: the side without the Disc first "may decide if it wishes to reorganize", then the other side. Only the side
+      // whose turn it is gets buttons, each Faction may decline, and the turn ends once every Faction has gone (the
+      // review, 4 Dec 2026: a side that declined had no button to say so, and End the Turn skipped the other side)
+      boolean pending = false;
       for (String f : new String[] {"French", "British", "Prussian"}) {
-        if (Game.setProp("Reorganized").contains(f)) continue;
-        if (!solo && !Engine.sideOf(me).equals("French".equals(f) ? "French" : "Allies")) continue;
-        final Game.Block sl = Game.leader(f);
-        if ("Prussian".equals(f) && (sl == null || !sl.onMap())) continue;
-        choices.add(new Choice(Tr.t("bar.reorganize", Tr.side(f)), () -> act("reorganize", f)));
-        if (Bot.waitsToReorganize()) choices.add(new Choice(Tr.t("bar.skipReorg", Tr.side(f)), () -> act("skipReorg", f)));
+        if (Game.setProp("Reorganized").contains(f) || !leaderOn(f)) continue;
+        pending = true;
+        final String fs = "French".equals(f) ? "French" : "Allies";
+        if (actor != null && !actor.equals(fs)) continue;
+        if (!solo && !Engine.sideOf(me).equals(fs)) continue;
+        choices.add(new Choice(Tr.t("bar.reorganize", Tr.side(f)), () -> reorganize(f)));
+        choices.add(new Choice(Tr.t("bar.skipReorg", Tr.side(f)), () -> act("skipReorg", f)));
       }
-      // the bot reorganizes after the player: the turn ends when it has (it ends the turn itself)
-      if (!Bot.waitsToReorganize()) choices.add(new Choice(Tr.t("bar.endTurn"), () -> act("endTurn")));
+      // with a bot still to reorganize, it ends the turn itself once it has
+      if (!pending) choices.add(new Choice(Tr.t("bar.endTurn"), () -> unplacedOk() ? act("endTurn") : null));
     }
     else {
       final String impulse = Game.prop("Impulse");
       if (impulse.isEmpty() || "None".equals(impulse)) {
         final String side = Engine.nextSide();
         final boolean disc = side.equals(Game.prop("Initiative"));
-        choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
+        // only when a Leader above Heart Level can be activated (6.2; the review, 4 Dec 2026)
+        if (Engine.canTactical(side)) choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
         if (disc) choices.add(new Choice(Tr.t("bar.strategicMove"), () -> act("impulse", "Strategic")));
         if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> act("impulse", "Reinforcements")));
         choices.add(new Choice(Tr.t("bar.pass"), () -> act("impulse", "Pass")));
       }
       else {
-        if (("Tactical".equals(impulse) || "Strategic".equals(impulse)) && !Engine.battleAreas().isEmpty()) {
+        // only while a Battle is left this Impulse (6.2.3; the review, 4 Dec 2026: offered, then refused)
+        if (("Tactical".equals(impulse) || "Strategic".equals(impulse)) && !Engine.battleAreas().isEmpty()
+            && Engine.battlesLeft() > 0) {
           choices.add(new Choice(Tr.t("bar.battle"), () -> { Engine.instance().battleDialog(); return null; }));
         }
-        choices.add(new Choice(Tr.t("bar.endImpulse"), () -> act("endImpulse")));
+        addReveals(me, solo);
+        if (Engine.canMakePass()) choices.add(new Choice(Tr.t("bar.makePass"), () -> act("makePass")));
+        choices.add(new Choice(Tr.t("bar.endImpulse"), () -> unplacedOk() ? act("endImpulse") : null));
+        if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
+        if (Engine.canReset()) choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
       }
     }
+    addUndo();
     choices.add(new Choice(Tr.t("bar.switchFree"), () -> {
       final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(),
           Tr.t("bar.switchFreeAsk"), "Waterloo 200",
@@ -304,10 +381,207 @@ final class Bar {
     }));
   }
 
+  /** The selected pieces (a block just moved stays selected), so that the bar follows a click. */
+  private static String selected() {
+    final StringBuilder sb = new StringBuilder();
+    try {
+      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) sb.append(q.getId()).append(q.getProperty(VASSAL.counters.Obscurable.ID) == null ? "+" : "-").append(',');   // revealed or not
+    } catch (Exception | LinkageError e) { /* no selection */ }
+    return sb.toString();
+  }
+
+  /**
+   * Reveal and activate a selected block of mine, while the rules allow it and it would still help (Engine.canActivate;
+   * Mark, 4 Dec 2026: "offer to reveal via a prompt" when a block is moved or clicked on). The reveal goes through the
+   * rules code as one done by hand (Engine.revealed), and Undo takes it back.
+   */
+  private static void addReveals(String me, boolean solo) {
+    final List<Game.Block> picked = new ArrayList<>();
+    try {
+      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) {
+        final Game.Block b = Game.block(q);
+        if (b != null && !picked.contains(b)) picked.add(b);
+      }
+    } catch (Exception | LinkageError e) { return; }
+    for (Game.Block b : picked) {
+      if (!solo && !Engine.sideOf(me).equals(b.side())) continue;
+      if (!Engine.canActivate(b)) continue;
+      choices.add(new Choice(Tr.t("bar.reveal", b.u.name), () -> reveal(b)));
+    }
+  }
+
+  /** Reveals and activates the block (3.9.1, 3.10.1), checked as a reveal by hand. */
+  static Command reveal(Game.Block b0) {
+    final Game.Block b = Game.byId(b0.u.id);
+    if (b == null || b.revealed() || !Engine.canActivate(b)) return null;
+    final List<String> outer = new ArrayList<>(Engine.FIRED);
+    Engine.FIRED.clear();
+    final Command c = Engine.vet(Ops.reveal(b).append(Engine.instance().revealed(b)));
+    Engine.FIRED.clear();
+    Engine.FIRED.addAll(outer);
+    return c;
+  }
+
+  /**
+   * Reorganize (6.4), choosing which Tactical Leaders get the steps the Strategic Value allows (Mark, 4 Dec 2026: "I
+   * never saw an option to recover leader steps"). The dialog starts from the default (the most reduced first); with
+   * no Leader to restore it reorganizes straight away. Cancel does nothing.
+   */
+  private static Command reorganize(String f) {
+    final List<Game.Block> ls = Engine.restorable(f);
+    final Game.Block sl = Game.leader(f);
+    final int sv = sl == null ? 0 : Game.sv(sl);
+    if (ls.isEmpty() || sv == 0) return act("reorganize", f);
+    final List<String> plan = Engine.restorePlan(f, sv);
+    final JPanel p = new JPanel();
+    p.setLayout(new javax.swing.BoxLayout(p, javax.swing.BoxLayout.Y_AXIS));
+    final java.util.Map<String, javax.swing.JSpinner> spin = new java.util.LinkedHashMap<>();
+    for (Game.Block l : ls) {
+      int n = 0;
+      for (String id : plan) if (id.equals(l.u.id)) n++;
+      final javax.swing.JSpinner sp = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(n, 0, Math.min(l.step(), sv), 1));
+      final JPanel row = new JPanel(new BorderLayout(8, 0));          // the line wraps beside its spinner (the review)
+      row.add(wrapped(Tr.t("dlg.reorg.leader", l.u.name, l.area().title, l.step()), 340), BorderLayout.CENTER);
+      final JPanel right = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+      right.add(sp);
+      row.add(right, BorderLayout.EAST);
+      p.add(row);
+      spin.put(l.u.id, sp);
+    }
+    final JPanel all = new JPanel(new BorderLayout(0, 8));
+    all.add(wrapped(Tr.t("dlg.reorg.steps", sv, sl.u.name), 420), BorderLayout.NORTH);
+    all.add(p, BorderLayout.CENTER);
+    while (true) {
+      final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), fit(all), Tr.t("bar.reorganize", Tr.side(f)),
+                                                   JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+      if (ok != JOptionPane.OK_OPTION) return null;
+      final List<String> chosen = new ArrayList<>();
+      for (java.util.Map.Entry<String, javax.swing.JSpinner> e : spin.entrySet()) {
+        for (int i = 0; i < (Integer) e.getValue().getValue(); i++) chosen.add(e.getKey());
+      }
+      if (chosen.size() <= sv) return act("reorganize", f, String.join(",", chosen));
+      JOptionPane.showMessageDialog(map == null ? null : map.getView(), Tr.t("dlg.reorg.tooMany", sv, chosen.size()));
+    }
+  }
+
+  /**
+   * Takes back the last action (Vassal's own Undo, logged as "UNDO:" lines for everyone): an activation made by
+   * mistake, a move to the wrong Area (Mark, 4 Dec 2026: "no undo when I accidentally activate (reveal) a block").
+   */
+  private static void addUndo() {
+    // only for the player who made the last action, not the next player for the other side's (the review, 4 Dec 2026)
+    final String by = Game.prop("LastBy"), me = Engine.mySide();
+    if (!by.isEmpty() && !"Solitaire".equals(me) && !"Bot".equals(by) && !by.equals(Engine.sideOf(me))) return;
+    final javax.swing.Action undo = undoAction();
+    if (undo != null && undo.isEnabled()) {
+      choices.add(new Choice(Tr.t("bar.undo"), () -> { undo.actionPerformed(null); return null; }));
+    }
+  }
+
+  /**
+   * Whether Vassal's Undo is enabled now. Part of the bar's refresh key: an action that changes nothing else the key
+   * watches (a selected Leader revealed by accident, Mark 4 Dec 2026) must still bring up "Undo the last action".
+   */
+  static boolean undoable() {
+    final javax.swing.Action undo = undoAction();
+    return undo != null && undo.isEnabled();
+  }
+
+  /** Vassal's Undo (the logger's own action), or null. */
+  static javax.swing.Action undoAction() {
+    try {
+      final VASSAL.build.module.BasicLogger bl = GameModule.getGameModule().getBasicLogger();
+      if (bl == null || bl.isReplaying()) return null;
+      final java.lang.reflect.Field f = VASSAL.build.module.BasicLogger.class.getDeclaredField("undoAction");
+      f.setAccessible(true);
+      return (javax.swing.Action) f.get(bl);
+    } catch (Exception | LinkageError e) {
+      return null;
+    }
+  }
+
+  /**
+   * A Battle fought step by step (Engine.battleStaged): the bar says what each side does now and offers the step to
+   * the side whose turn it is; both see the revealed blocks, the losses taken, and the end (Mark, 4 Dec 2026).
+   */
+  private static boolean battle(String me, boolean solo) {
+    final Battle bt = Engine.battleOn();
+    if (bt == null) return false;
+    final String stage = Engine.battleStage(), actor = Engine.battleActor();
+    final boolean loser = "loser".equals(stage);
+    final String text = "end".equals(stage) ? Tr.t("bar.battleOver", bt.area.title)
+        : Tr.t("bar.battleHits", bt.area.title, Tr.side(faction(bt.faction(loser))), bt.hits(loser));
+    final boolean mine = solo || (!me.isEmpty() && Engine.sideOf(me).equals(actor));
+    if (!mine) {
+      prompt = Tr.t("bar.waiting", Tr.side(actor), text);
+      // one's own hits may be taken back until the other side has acted (Mark, 4 Dec 2026: "as long as no hidden
+      // information has been revealed since"): the loser while the winner has not taken his, the winner before the end
+      final boolean justTook = !me.isEmpty() && (("winner".equals(stage) && Engine.sideOf(me).equals(bt.sideOf(true)))
+                                                 || ("end".equals(stage) && Engine.sideOf(me).equals(bt.sideOf(false))));
+      if (justTook) addUndo();
+      return true;
+    }
+    prompt = text;
+    if ("end".equals(stage)) choices.add(new Choice(Tr.t("bar.endBattle"), () -> act("endBattle")));
+    else choices.add(new Choice(Tr.t("bar.takeHits", bt.hits(loser)), () -> takeHits(bt, loser)));
+    addUndo();
+    return true;
+  }
+
+  private static String faction(char f) { return f == 'F' ? "French" : (f == 'B' ? "British" : "Prussian"); }
+
+  /** The losses dialog: each different outcome the rules allow, the default (strongest first) chosen. */
+  private static Command takeHits(Battle bt, boolean loser) {
+    final java.util.LinkedHashMap<String, List<String>> ways = Battle.choices(bt.units(loser), bt.hits(loser), 30);
+    if (ways.isEmpty() || bt.hits(loser) == 0) return act("losses");    // nothing to choose: no dialog (the review, 4 Dec 2026)
+    final JPanel p = new JPanel(new BorderLayout(0, 8));
+    // the result, and what the loser took when this is the winner: the loser chooses first, without knowing the
+    // winner's choice; the winner then chooses knowing it (6.2.3.1.7: "First the Losing Side, and then the Winning Side")
+    final String took = loser ? "" : Engine.loserTook();
+    final int n = bt.hits(loser);
+    p.add(wrapped(Engine.battleSummary() + (took.isEmpty() ? "" : "\n" + took) + "\n\n"
+                  + Tr.t(n == 1 ? "dlg.hits.ask1" : "dlg.hits.ask", Tr.side(faction(bt.faction(loser))), n), 460),
+          BorderLayout.NORTH);
+    final JPanel list = new JPanel();
+    list.setLayout(new javax.swing.BoxLayout(list, javax.swing.BoxLayout.Y_AXIS));
+    final javax.swing.ButtonGroup g = new javax.swing.ButtonGroup();
+    final List<javax.swing.JRadioButton> rs = new ArrayList<>();
+    for (String k : ways.keySet()) {
+      final javax.swing.JRadioButton r = new javax.swing.JRadioButton("<html><body style='width:440px'>" + k + "</body></html>", rs.isEmpty());
+      g.add(r); list.add(r); rs.add(r);
+    }
+    // the list is cut at 30 outcomes: say so, and how to reach the others (the review, 4 Dec 2026)
+    if (ways.size() >= 30) list.add(wrapped(Tr.t("dlg.hits.more", 30), 440));
+    p.add(list, BorderLayout.CENTER);
+    final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), fit(p), Tr.t("dlg.hits.title", bt.area.title),
+                                                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (ok != JOptionPane.OK_OPTION) return null;
+    int i = 0;
+    for (java.util.Map.Entry<String, List<String>> e : ways.entrySet()) {
+      if (rs.get(i++).isSelected()) return act("losses", String.join(",", e.getValue()));
+    }
+    return null;
+  }
+
+  /**
+   * Reinforcements still beside the board go back to the Reserve Pool at the end (5.0): ask first (the review, 4 Dec
+   * 2026: they went back without a question). True to go on.
+   */
+  static boolean unplacedOk() {
+    final int n = Game.setProp("Arriving").size();
+    if (n == 0 || Boolean.getBoolean("w200.test")) return true;
+    return JOptionPane.showConfirmDialog(map == null ? null : map.getView(), wrapped(Tr.t("dlg.unplaced", n), 380),
+                                         Tr.t("dlg.unplaced.title"), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
+  }
+
   /** The side whose turn it is now (French or Allies), or null when either may act. */
   static String actor() {
+    if (!Game.prop("BattleOn").isEmpty()) { final String a = Engine.battleActor(); if (a != null) return a; }
+    if (!Game.prop("CheminAsk").isEmpty()) return "Allies";
     final String phase = Game.prop("Phase");
     if ("Reorganization".equals(phase)) {
+      // a side placing its Reinforcements keeps the turn until its box is empty (the review, 4 Dec 2026)
+      for (String id : Game.setProp("Arriving")) { final Game.Block b = Game.byId(id); if (b != null) return b.side(); }
       final String first = Engine.other(Game.prop("Initiative"));
       for (String f : Engine.factions(first)) if (!Game.setProp("Reorganized").contains(f) && leaderOn(f)) return first;
       for (String f : Engine.factions(Engine.other(first))) if (!Game.setProp("Reorganized").contains(f) && leaderOn(f)) return Engine.other(first);

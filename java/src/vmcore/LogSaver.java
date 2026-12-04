@@ -2,7 +2,8 @@ package vmcore;
 
 // From cc-ue-core vassal/src/ccue/vassal/LogSaver.java (main b9e0692, 3 Dec 2026), unchanged but for its package and names: the shared
 // pieces of Mark's modules, kept in this package with nothing of Waterloo 200 in it so that vassal-module-core can
-// take it whole (core thread, 3 Dec 2026).
+// take it whole (core thread, 3 Dec 2026). Changed here on 3 Dec 2026: the logged commands keep their parts between
+// writes ({@link #keepParts}); cc-ue-core's copy has the same fault (told the coordinator).
 
 import VASSAL.build.GameModule;
 import VASSAL.build.module.BasicLogger;
@@ -19,6 +20,8 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -94,8 +97,12 @@ public final class LogSaver {
     Command log = (Command) get(bl, "beginningState");
     List<Command> in = (List<Command>) get(bl, "logInput");
     Action step = (Action) get(bl, "stepAction");
-    for (Command c : out) log.append(new BasicLogger.LogCommand(c, in, step));
-    String text = GameModule.getGameModule().encode(log);
+    final Runnable restore = keepParts(out);
+    String text;
+    try {
+      for (Command c : out) log.append(new BasicLogger.LogCommand(c, in, step));
+      text = GameModule.getGameModule().encode(log);
+    } finally { restore.run(); }
     SaveMetaData meta = (SaveMetaData) get(bl, "metadata");
     long n = asked.incrementAndGet();
     Stamp before = Stamp.of(file);
@@ -114,13 +121,48 @@ public final class LogSaver {
     });
   }
 
+  /**
+   * VASSAL's {@code BasicLogger.LogCommand} takes each part of a logged command as a log step of its own and then strips
+   * the parts from the command it was given ({@code Command.stripSubCommands}). VASSAL writes a log once, at its end, so
+   * that does no harm there; written after every step, as here, the second write found every earlier action without
+   * its parts and wrote only its first line (Waterloo 200, Mark's game of 3 Dec 2026: the deployment, reveals,
+   * activations and battle losses were missing from the .vlog, which replayed a different game). So the parts are
+   * noted before the log is made and put back after, at every depth.
+   */
+  @SuppressWarnings("unchecked")
+  static Runnable keepParts(List<Command> logged) {
+    final IdentityHashMap<Command, List<Command>> parts = new IdentityHashMap<>();
+    final Field seq;
+    try {
+      seq = Command.class.getDeclaredField("seq");
+      seq.setAccessible(true);
+      final List<Command> todo = new ArrayList<>(logged);
+      while (!todo.isEmpty()) {
+        final Command c = todo.remove(todo.size() - 1);
+        if (c == null || parts.containsKey(c)) continue;
+        final List<Command> l = (List<Command>) seq.get(c);
+        parts.put(c, l);
+        if (l != null) todo.addAll(l);
+      }
+    } catch (Exception | LinkageError e) {
+      return () -> { };
+    }
+    return () -> {
+      for (java.util.Map.Entry<Command, List<Command>> e : parts.entrySet()) {
+        try { seq.set(e.getKey(), e.getValue()); } catch (Exception ignored) { }
+      }
+    };
+  }
+
   /** Writes the log now, on the calling thread (the event thread), as {@code BasicLogger.write()}; any background write
    *  still on its way is dropped. */
   public static void writeNow(BasicLogger bl) throws Exception { writeNow(bl, bl::write); }
   /** {@link #writeNow(BasicLogger)} with the game's own way of writing (CCN: a copy when the file is held open). */
+  @SuppressWarnings("unchecked")
   public static void writeNow(BasicLogger bl, Write how) throws Exception {
     placed = asked.incrementAndGet();
-    how.run();
+    final Runnable restore = keepParts((List<Command>) get(bl, "logOutput"));
+    try { how.run(); } finally { restore.run(); }
     try { ours = Stamp.of((File) get(bl, "outputFile")); } catch (Exception ignored) { ours = null; }
   }
   /** A way of writing the log now. */

@@ -55,7 +55,7 @@ public class RulesMover extends PieceMover {
       c = c == null ? r : c.append(r);
     }
     // rules enforced: a drag that breaks a rule is put back (Mark: hand dragging allowed, but rules enforced)
-    c = Engine.vet(c);
+    c = Engine.marked(Engine.vet(c));
     Engine.FIRED.clear();
     if (c != null && !c.isNull() && !dragged.isEmpty()) Sounds.play(Sounds.PLACE);
     return c;
