@@ -340,12 +340,19 @@ public class CheckRules extends VassalTest {
       final Object units = bc.getMethod("units", boolean.class).invoke(bt, false);
       final java.util.Map<?, ?> ways = (java.util.Map<?, ?>) bc.getMethod("choices", java.util.List.class, int.class, int.class).invoke(null, units, 1, 30);
       expect("losses: the winner has a choice", ways.size(), 2);
-      expect("losses: the default first", ways.keySet().iterator().next(), "Charlet absorbs 1 hit without loss");
+      expect("losses: the default first", ways.keySet().iterator().next(), "Charlet absorbs 1 hit without loss");      // the dialog's text reports its wrapped height, so the dialog packs to fit and its buttons show (Mark, 4 Dec 2026)
+      final Method wr = cl.loadClass("waterloo200.Bar").getDeclaredMethod("wrapped", String.class, int.class);
+      wr.setAccessible(true);
+      final String one = "Final Result +13: the French win.";
+      final int h1 = ((java.awt.Component) wr.invoke(null, one, 460)).getPreferredSize().height;
+      final int h6 = ((java.awt.Component) wr.invoke(null, String.join(" ", java.util.Collections.nCopies(30, one)) + "\n\nChoose:", 460)).getPreferredSize().height;
+      expect("losses dialog: long text is measured at its wrapped height", h6 > 5 * h1, true);
+      final Method t = cl.loadClass("waterloo200.Tr").getMethod("t", String.class, Object[].class);
+      expect("losses dialog: 1 hit, not 1 hits", String.valueOf(t.invoke(null, "dlg.hits.ask1", new Object[] {"French", 1})).startsWith("The French take 1 hit."), true);
     }
     log += act("losses");
-    expect("losses: then the attacker ends the Battle", barLabels().contains("End the Battle"), true);
-    log += act("endBattle");
-    expect("the Battle is over", prop("BattleOn"), "");
+    expect("the Battle is over once both sides took their losses", prop("BattleOn"), "");
+    expect("losses: no separate End the Battle step", barLabels().contains("End the Battle"), false);
     logged("battle", log, "Battle in Area 57: the French attack the British");
     logged("battle", log, "Offensive Fire 15: units 8 (Charlet 4, Bourgeois 4); Tactical Leaders 4 (d'Erlon 4); committed Artillery 3");
     logged("battle", log, "Defensive Fire 4: units 4 (Somerset 4); Terrain Bonus 0");

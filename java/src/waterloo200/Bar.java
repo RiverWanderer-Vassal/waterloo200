@@ -92,6 +92,28 @@ final class Bar {
     panel.setVisible(false);
   }
 
+  /**
+   * Dialog text that wraps at this width and reports its true height, so the dialog packs to fit it and its buttons
+   * are never cut off (Mark, 4 Dec 2026: a JTextArea's height was measured before its width was known).
+   */
+  static javax.swing.JLabel wrapped(String text, int width) {
+    final String h = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
+    final javax.swing.JLabel l = new javax.swing.JLabel("<html><body style='width:" + width + "px'>" + h + "</body></html>");
+    l.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+    return l;
+  }
+
+  /** The panel as it is, or in a scroll pane when it would be taller than most of the screen. */
+  static java.awt.Component fit(JPanel p) {
+    final int max = (int) (java.awt.Toolkit.getDefaultToolkit().getScreenSize().height * 0.75);
+    final java.awt.Dimension d = p.getPreferredSize();
+    if (d.height <= max) return p;
+    final javax.swing.JScrollPane sp = new javax.swing.JScrollPane(p);
+    sp.setPreferredSize(new java.awt.Dimension(d.width + 24, max));
+    sp.getVerticalScrollBar().setUnitIncrement(16);
+    return sp;
+  }
+
   private static JTextArea area(int style, Color c) {
     final JTextArea t = new JTextArea();
     t.setEditable(false);
@@ -380,13 +402,10 @@ final class Bar {
       spin.put(l.u.id, sp);
     }
     final JPanel all = new JPanel(new BorderLayout(0, 8));
-    final JTextArea head = area(Font.PLAIN, new Color(20, 20, 20));
-    head.setText(Tr.t("dlg.reorg.steps", sv, sl.u.name));
-    head.setColumns(36);
-    all.add(head, BorderLayout.NORTH);
+    all.add(wrapped(Tr.t("dlg.reorg.steps", sv, sl.u.name), 420), BorderLayout.NORTH);
     all.add(p, BorderLayout.CENTER);
     while (true) {
-      final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), all, Tr.t("bar.reorganize", Tr.side(f)),
+      final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), fit(all), Tr.t("bar.reorganize", Tr.side(f)),
                                                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
       if (ok != JOptionPane.OK_OPTION) return null;
       final List<String> chosen = new ArrayList<>();
@@ -457,24 +476,23 @@ final class Bar {
     final java.util.LinkedHashMap<String, List<String>> ways = Battle.choices(bt.units(loser), bt.hits(loser), 30);
     if (ways.isEmpty()) return act("losses");
     final JPanel p = new JPanel(new BorderLayout(0, 8));
-    final JTextArea head = area(Font.PLAIN, new Color(20, 20, 20));
-    head.setColumns(40);
     // the result, and what the loser took when this is the winner: the loser chooses first, without knowing the
     // winner's choice; the winner then chooses knowing it (6.2.3.1.7: "First the Losing Side, and then the Winning Side")
     final String took = loser ? "" : Engine.loserTook();
-    head.setText(Engine.battleSummary() + (took.isEmpty() ? "" : "\n" + took) + "\n\n"
-                 + Tr.t("dlg.hits.ask", Tr.side(faction(bt.faction(loser))), bt.hits(loser)));
-    p.add(head, BorderLayout.NORTH);
+    final int n = bt.hits(loser);
+    p.add(wrapped(Engine.battleSummary() + (took.isEmpty() ? "" : "\n" + took) + "\n\n"
+                  + Tr.t(n == 1 ? "dlg.hits.ask1" : "dlg.hits.ask", Tr.side(faction(bt.faction(loser))), n), 460),
+          BorderLayout.NORTH);
     final JPanel list = new JPanel();
     list.setLayout(new javax.swing.BoxLayout(list, javax.swing.BoxLayout.Y_AXIS));
     final javax.swing.ButtonGroup g = new javax.swing.ButtonGroup();
     final List<javax.swing.JRadioButton> rs = new ArrayList<>();
     for (String k : ways.keySet()) {
-      final javax.swing.JRadioButton r = new javax.swing.JRadioButton("<html><body style='width:380px'>" + k + "</body></html>", rs.isEmpty());
+      final javax.swing.JRadioButton r = new javax.swing.JRadioButton("<html><body style='width:440px'>" + k + "</body></html>", rs.isEmpty());
       g.add(r); list.add(r); rs.add(r);
     }
     p.add(list, BorderLayout.CENTER);
-    final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), p, Tr.t("dlg.hits.title", bt.area.title),
+    final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), fit(p), Tr.t("dlg.hits.title", bt.area.title),
                                                  JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
     if (ok != JOptionPane.OK_OPTION) return null;
     int i = 0;
