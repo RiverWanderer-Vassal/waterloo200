@@ -345,6 +345,7 @@ final class Bot {
     return () -> {
       final Game.Block l = Game.byId(l0.u.id);
       if (l == null || !l.onMap() || l.revealed()) return null;
+      doing = "reveal " + l.u.name;
       return reveal(l);
     };
   }
@@ -371,6 +372,10 @@ final class Bot {
         cost = p == null ? 99 : p.cost;
       }
       if (cost + 1 > g.u.mp + 1) return null;
+      // the tests the rules make of a reveal, as the bar's Reveal button makes them (3.10.1, 6.2.2): the battery may have
+      // left its Leader's Tactical Range on the way (BotLab, 4 Dec 2026: 1 game in 15 refused)
+      if (!Engine.canActivate(g)) return null;
+      doing = "reveal " + g.u.name;
       return reveal(g);
     };
   }

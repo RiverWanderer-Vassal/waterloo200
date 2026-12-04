@@ -354,7 +354,21 @@ final class Bar {
         final String side = Engine.nextSide();
         final boolean disc = side.equals(Game.prop("Initiative"));
         // only when a Leader above Heart Level can be activated (6.2; the review, 4 Dec 2026)
-        if (Engine.canTactical(side)) choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
+        if (Engine.canTactical(side)) {
+          // a concealed Tactical Leader of one's own selected: a Tactical Action activating him (Mark, 4 Dec 2026:
+          // "clicking on a leader should initiate tactical action")
+          for (Game.Block b : selectedBlocks()) {
+            if (!"TL".equals(b.u.type) || !b.side().equals(side) || b.revealed() || !b.onMap() || b.area() == null) continue;
+            if (Game.enemyIn(b.area(), b.faction(), Game.byArea()) || !Game.inLoc(b, Game.byArea(), Game.stored())) continue;
+            choices.add(new Choice(Tr.t("bar.tacticalWith", b.u.name), () -> {
+              final Command c = act("impulse", "Tactical");
+              if (c == null) return null;
+              final Command r = reveal(b);
+              return r == null ? c : c.append(r);
+            }));
+          }
+          choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
+        }
         if (disc) choices.add(new Choice(Tr.t("bar.strategicMove"), () -> act("impulse", "Strategic")));
         if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> act("impulse", "Reinforcements")));
         choices.add(new Choice(Tr.t("bar.pass"), () -> act("impulse", "Pass")));
@@ -366,6 +380,10 @@ final class Bar {
           choices.add(new Choice(Tr.t("bar.battle"), () -> { Engine.instance().battleDialog(); return null; }));
         }
         addReveals(me, solo);
+        // the Movement Phase begins when the player says so, or by itself once every activation is used (6.2.2)
+        if (Engine.inActivation() && !Game.setProp("Activated").isEmpty()) {
+          choices.add(new Choice(Tr.t("bar.startMovement"), () -> act("startMovement")));
+        }
         if (Engine.canMakePass()) choices.add(new Choice(Tr.t("bar.makePass"), () -> act("makePass")));
         choices.add(new Choice(Tr.t("bar.endImpulse"), () -> unplacedOk() ? act("endImpulse") : null));
         if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
@@ -395,6 +413,18 @@ final class Bar {
    * Mark, 4 Dec 2026: "offer to reveal via a prompt" when a block is moved or clicked on). The reveal goes through the
    * rules code as one done by hand (Engine.revealed), and Undo takes it back.
    */
+  /** The rules blocks now selected. */
+  private static List<Game.Block> selectedBlocks() {
+    final List<Game.Block> out = new ArrayList<>();
+    try {
+      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) {
+        final Game.Block b = Game.block(q);
+        if (b != null && !out.contains(b)) out.add(b);
+      }
+    } catch (Exception | LinkageError e) { /* none */ }
+    return out;
+  }
+
   private static void addReveals(String me, boolean solo) {
     final List<Game.Block> picked = new ArrayList<>();
     try {

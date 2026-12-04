@@ -389,6 +389,10 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "endBattle": return endBattle();
     case "reset": return resetImpulse();
     case "resetPhase": return reset(true);
+    case "startMovement": {
+      if (!inActivation()) return check("6.2.2", "the Movement Phase starts once, after the Activation Phase of a Tactical Action.");
+      return beginMovement();
+    }
     case "battleRevealing": return battleRevealing(Data.AREAS.get(a[0]), a[1].isEmpty() ? new ArrayList<>() : Arrays.asList(a[1].split(",")),
                                                    a[2].isEmpty() ? new ArrayList<>() : Arrays.asList(a[2].split(",")));
     case "chemin":
@@ -507,7 +511,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
          .append(Game.set("Phase", "Impulse"))
          .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control"))).append(Game.set("ControlMove", Game.prop("Control"))).append(Game.set("CheminDone", "")).append(Game.set("CheminAsk", ""))
          .append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
-         .append(Game.set("Battles", ""));
+         .append(Game.set("Battles", "")).append(Game.set("Moving", ""));
     if ("Reinforcements".equals(type)) {
       // each Faction whose Strategic Leader is in his General HQ Area calls its own (5.0); if none can, the check says so
       boolean any = false;
@@ -654,12 +658,48 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   /** Whether the phasing side's Movement Phase has begun: a unit other than a Leader moved, or Artillery activated. */
   static boolean movementBegun() {
+    if ("true".equals(Game.prop("Moving"))) return true;
     if (!Game.setProp("ActivatedArt").isEmpty()) return true;
     for (String id : moved().keySet()) {
       final Game.Block x = Game.byId(id);
       if (x != null && x.side().equals(Game.prop("ImpulseSide")) && !"TL".equals(x.u.type)) return true;
     }
     return false;
+  }
+
+  /**
+   * The Movement Phase of a Tactical Action begins (6.2.2): by the bar's button, or by itself once every activation
+   * is used (Mark, 4 Dec 2026: "don't allow movement of units until leader activation is completed"). 6.2.1 (a Leader
+   * above Heart Level, no Leader moved and not revealed) is checked here.
+   */
+  Command beginMovement() {
+    if (!"Tactical".equals(Game.prop("Impulse")) || "true".equals(Game.prop("Moving"))) return new NullCommand();
+    return Game.set("Moving", "true").append(Game.set("ControlMove", Game.prop("Control"))).append(heartCheck())
+               .append(Ops.log("The " + Game.prop("ImpulseSide") + " begin the Movement Phase (6.2.2): "
+                               + String.join(", ", activatedNames()) + " activated."));
+  }
+
+  private static List<String> activatedNames() {
+    final List<String> out = new ArrayList<>();
+    for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null) out.add(l.u.name); }
+    if (out.isEmpty()) out.add("no Tactical Leader");
+    return out;
+  }
+
+  /** A unit moved or Artillery revealed in the Activation Phase: refused (rules enforced, a player) or the Movement Phase begins. */
+  private Command movementNeeded(String what) {
+    if (movementBegun()) return new NullCommand();
+    if (enforced() && Bot.acting == null) {
+      return check("6.2.1", "the Activation Phase comes first: " + what + " once it is over. Activate your Tactical Leaders, then"
+                            + " press Start the Movement Phase (it starts by itself when every activation is used).");
+    }
+    return beginMovement();
+  }
+
+  /** Whether the phasing side is in the Activation Phase of a Tactical Action, with the Movement Phase still to start. */
+  static boolean inActivation() {
+    return "Tactical".equals(Game.prop("Impulse")) && "Impulse".equals(Game.prop("Phase")) && !movementBegun()
+           && Game.prop("BattleOn").isEmpty() && Game.setProp("Battles").isEmpty();
   }
 
   /**
@@ -882,10 +922,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         continue;
       }
       if ("Tactical".equals(Game.prop("Impulse")) && !"TL".equals(b.u.type)) {
-        boolean first = true;
-        for (String id : movedFrom.keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) first = false; }
-        if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(Game.set("ControlMove", Game.prop("Control")));   // the Movement Phase begins
-        if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(heartCheck());
+        c = c.append(movementNeeded("units move"));                 // the Movement Phase begins (6.2.2)
       }
       movedFrom.putIfAbsent(b.u.id, startId);
       final int before = mv.from.equals(start) ? 0 : spent().getOrDefault(b.u.id, 0);
@@ -1333,6 +1370,12 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     Data.load();
     if (!"true".equals(Game.prop("Deployed")) || !b.onMap()) return new NullCommand();
     Command c = new NullCommand();
+    // a Tactical Leader of the side to play revealed before any Impulse is chosen: that is a Tactical Action, the only
+    // one that activates Tactical Leaders (3.9.1, 6.2; Mark, 4 Dec 2026: "clicking on a leader should initiate tactical action")
+    if ("TL".equals(b.u.type) && ("None".equals(Game.prop("Impulse")) || Game.prop("Impulse").isEmpty())
+        && "Impulse".equals(Game.prop("Phase")) && b.side().equals(nextSide())) {
+      c = c.append(startImpulse("Tactical"));
+    }
     final String impulse = Game.prop("Impulse");
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     final Data.Area a = b.area();
@@ -1374,15 +1417,15 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         c = c.append(check("6.2.1", "at least one activated Tactical Leader must be above Heart Level; with " + b.u.name
                                     + " every activation is used and none is."));
       }
+      // every activation used: the Movement Phase begins by itself (Mark, 4 Dec 2026)
+      else if (freeActivations(b.side(), act) == 0 && FIRED.isEmpty() && !movementBegun()) c = c.append(beginMovement());
     }
     else if (b.u.artillery()) {
       if ("Pass".equals(impulse) || "None".equals(impulse) || !b.side().equals(Game.prop("ImpulseSide"))) {
         return c;                                                  // revealed for another reason (a battle, by hand)
       }
       final Set<String> act = Game.setProp("ActivatedArt");
-      boolean moving = !act.isEmpty();
-      for (String id : moved().keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) moving = true; }
-      if (!moving) c = c.append(Game.set("ControlMove", Game.prop("Control"))).append(heartCheck());   // the Movement Phase begins
+      if ("Tactical".equals(impulse)) c = c.append(movementNeeded("Artillery is revealed"));   // in the Movement Phase (3.10.1)
       act.add(b.u.id);
       c = c.append(Game.set("ActivatedArt", act)).append(Ops.log(b.u.name + " is activated and may be committed to a Battle in an adjacent Area (3.10.1)."));
       if (b.value() == 0) c = c.append(check("3.10.2", "at Pawn Level, Artillery cannot fire into adjacent Areas."));
@@ -1557,7 +1600,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       kept.add(e.getKey() + ":" + e.getValue() + (n == null || n == 0 ? "" : ";" + n));
     }
     c = c.append(Game.set("ActivatedArt", "")).append(Game.set("Moved", kept));
-    if (!phaseOnly) c = c.append(Game.set("Activated", ""));
+    if (!phaseOnly) c = c.append(Game.set("Activated", "")).append(Game.set("Moving", ""));
     c = c.append(Game.set("Control", Game.prop(phaseOnly ? "ControlMove" : "ControlStart")));
     return c.append(Ops.log(phaseOnly
         ? "The " + Game.prop("ImpulseSide") + " take back their Movement Phase: every unit is back where it started;"

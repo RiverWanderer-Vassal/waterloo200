@@ -1016,9 +1016,60 @@ public class CheckRules extends VassalTest {
       logged("refusal kept while a block is selected", (String) bar("refused"), "moved by the game while the rules are enforced");
       VASSAL.counters.KeyBuffer.getBuffer().clear();
     }
-    // an activation outside a Tactical Action: refused, the Leader stays concealed
-    key(b, KeyEvent.VK_V);
-    expect("activation out of turn refused: still concealed", b.getProperty("ObscuredToOthers"), true);
+    // revealing a Tactical Leader of the side to play, with no Impulse chosen, starts a Tactical Action with him
+    // (Mark, 4 Dec 2026: "clicking on a leader should initiate tactical action"); undone here
+    {
+      final Method press = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("press", String.class);
+      press.setAccessible(true);
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+      VASSAL.counters.KeyBuffer.getBuffer().add(b);
+      expect("a Leader selected: a Tactical Action with him offered", barLabels().contains("Tactical Action: activate d'Erlon"), true);
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+      b.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) b).getProperties());
+      GameModule.getGameModule().sendAndLog(b.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+      expect("a Leader revealed with no Impulse: a Tactical Action", prop("Impulse"), "Tactical");
+      expect("a Leader revealed with no Impulse: he is activated", prop("Activated"), "France-002");
+      // the Activation Phase: no other unit moves until the Movement Phase begins (6.2.1, 6.2.2)
+      expect("activation phase: Start the Movement Phase offered", barLabels().contains("Start the Movement Phase"), true);
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null);
+      GamePiece inf = null; Object a = null;
+      for (int i = 4; i <= 12 && a == null; i++) {
+        inf = id(String.format("France-%03d", i));
+        a = areas.get(area(inf).replaceFirst("^Main Map: Area (\\w+).*$", "$1"));
+      }
+      final String wasA = area(inf);
+      final String next = String.valueOf(((java.util.List<?>) a.getClass().getField("adj").get(a)).get(0));
+      move(inf, next);
+      expect("activation phase: a unit's move refused", area(inf), wasA);
+      logged("activation phase: the reason", (String) bar("refused"), "Activation Phase comes first");
+      press.invoke(null, "Start the Movement Phase");
+      expect("activation phase: Start the Movement Phase", prop("Moving"), "true");
+      expect("movement phase: the button is gone", barLabels().contains("Start the Movement Phase"), false);
+      for (int i = 0; i < 6 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
+      expect("undone: no Impulse", prop("Impulse").isEmpty() || "None".equals(prop("Impulse")), true);
+      expect("undone: d'Erlon concealed", b.getProperty("ObscuredToOthers"), true);
+      // the last activation the Strategic Value allows starts the Movement Phase by itself (6.2.1, 6.2.2)
+      int n = 0;
+      for (String tl : new String[] {"France-002", "France-013", "France-024", "France-028", "France-041", "France-047"}) {
+        if ("true".equals(prop("Moving"))) break;
+        final GamePiece tlp = id(tl);
+        if (!Boolean.TRUE.equals(tlp.getProperty("ObscuredToOthers"))) continue;
+        tlp.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) tlp).getProperties());
+        GameModule.getGameModule().sendAndLog(tlp.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+        n++;
+      }
+      expect("activation limit: the Movement Phase begins by itself", prop("Moving"), "true");
+      expect("activation limit: no Start button", barLabels().contains("Start the Movement Phase"), false);
+      for (int i = 0; i < n + 2 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
+      expect("activation limit: undone", prop("Activated"), "");
+    }
+    // an activation out of turn: refused, the Leader stays concealed
+    Check.side("Allies");
+    final GamePiece pic = id("British-035");
+    key(pic, KeyEvent.VK_V);
+    expect("activation out of turn refused: still concealed", pic.getProperty("ObscuredToOthers"), true);
+    Check.side("French");
     // free play for the rest of the checks
     logged("free play", act("mode", "Free"), "the game is in free play");
     logged("bar: free play", barPrompt(), "Free play");
