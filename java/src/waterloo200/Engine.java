@@ -960,8 +960,14 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if ("Tactical".equals(impulse) && "TL".equals(b.u.type) && b.side().equals(side) && !Game.setProp("Activated").contains(b.u.id)) {
       int n = 0;
       for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
+      // Leaders already moved to be activated, not yet revealed, count too (Mark's game, 4 Dec 2026: Drouot moved with
+      // three activated, Milhaud was then revealed as the fourth, and Drouot could neither be revealed nor go on)
+      final List<String> going = new ArrayList<>();
+      for (Game.Block l : pendingLeaders(side)) if (!l.u.id.equals(b.u.id) && l.faction() == b.faction()) going.add(l.u.name);
       final int sv = sv(b.u.faction);
       final String why = n >= sv ? "the " + b.u.faction + " have already activated " + n + " Tactical Leaders, all their Strategic Value allows (6.2.1)"
+          : n + going.size() >= sv ? "the " + b.u.faction + " have activated " + n + " Tactical Leaders and " + String.join(", ", going)
+                                     + " moved to be activated: " + (n + going.size()) + ", all their Strategic Value allows (6.2.1)"
           : movementBegun() ? "the Activation Phase is over: units have moved or Artillery has been revealed (6.2.1)" : null;
       if (why != null) {
         c = c.append(check("3.9.1", "a " + b.u.faction + " Tactical Leader may not move" + route + ": Leaders move only to be activated, and " + why + ".",
@@ -1342,6 +1348,18 @@ public class Engine extends AbstractConfigurable implements GameComponent {
    * 6.2.1: "at least one of which must have a Tactical Value greater than 0". Checked when the Movement Phase begins
    * (the first unit moved or Artillery activated) and at the first Battle, while another Leader can still be activated.
    */
+  /** The side's Tactical Leaders who moved this Impulse to be activated but are not yet revealed (3.9.1). */
+  static List<Game.Block> pendingLeaders(String side) {
+    final List<Game.Block> out = new ArrayList<>();
+    if (!"Tactical".equals(Game.prop("Impulse"))) return out;
+    final Set<String> act = Game.setProp("Activated");
+    for (String id : moved().keySet()) {
+      final Game.Block l = Game.byId(id);
+      if (l != null && "TL".equals(l.u.type) && !act.contains(id) && l.side().equals(side) && !l.revealed()) out.add(l);
+    }
+    return out;
+  }
+
   Command heartCheck() {
     if (!"Tactical".equals(Game.prop("Impulse"))) return new NullCommand();
     Command c = new NullCommand();
@@ -1395,6 +1413,19 @@ public class Engine extends AbstractConfigurable implements GameComponent {
                    + (Game.range(b) == 1 ? " Area" : " Areas") + ")."));
       if (n > sv) c = c.append(check("6.2.1", "the " + b.u.faction + " may activate up to " + sv
                                                + " Tactical Leaders (their Strategic Value); this is number " + n + "."));
+      else {
+        // a Leader moved to be activated but not yet revealed holds his place (3.9.1, 6.2.1): name him (Mark's game,
+        // 4 Dec 2026: Drouot)
+        final List<Game.Block> going = new ArrayList<>();
+        for (Game.Block l : pendingLeaders(b.side())) if (!l.u.id.equals(b.u.id) && l.faction() == b.faction()) going.add(l);
+        if (n + going.size() > sv) {
+          final Game.Block l = going.get(0);
+          final Data.Area from = Data.AREAS.get(moved().get(l.u.id));
+          c = c.append(check("6.2.1", "the " + b.u.faction + " may activate up to " + sv + " Tactical Leaders (their Strategic"
+                                      + " Value), and " + l.u.name + " has moved to be activated: reveal him, or move him back"
+                                      + (from == null ? "" : " to " + from.title) + ", before activating " + b.u.name + "."));
+        }
+      }
       if (Game.enemyIn(a, b.faction(), where)) c = c.append(check("3.9.1", "a Leader cannot be revealed in an Area with enemy units."));
       if (!Game.inLoc(b, where, Game.stored())) c = c.append(check("6.2.1", b.u.name + " is isolated and may not be activated."));
       if (spent + 1 > b.u.mp) c = c.append(check("3.9.1", b.u.name + " moved " + spent + " MP and revealing costs 1 more: the"
@@ -1418,7 +1449,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
                                     + " every activation is used and none is."));
       }
       // every activation used: the Movement Phase begins by itself (Mark, 4 Dec 2026)
-      else if (freeActivations(b.side(), act) == 0 && FIRED.isEmpty() && !movementBegun()) c = c.append(beginMovement());
+      else if (freeActivations(b.side(), act) == 0 && FIRED.isEmpty() && !movementBegun() && pendingLeaders(b.side()).isEmpty()) {
+        c = c.append(beginMovement());
+      }
     }
     else if (b.u.artillery()) {
       if ("Pass".equals(impulse) || "None".equals(impulse) || !b.side().equals(Game.prop("ImpulseSide"))) {

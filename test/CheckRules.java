@@ -433,6 +433,21 @@ public class CheckRules extends VassalTest {
       for (int x = 0; x < im.getWidth(); x += 2) for (int y = 0; y < im.getHeight(); y += 2) colours.add(im.getRGB(x, y));
       expect("losses dialog: a block's picture is drawn", im.getWidth() == 56 && colours.size() > 8, true);
       javax.imageio.ImageIO.write(im, "png", new java.io.File("out/losses-block.png"));   // to look at
+      // outcomes alike on the board are one choice; one result alone is taken at once (Mark, 4 Dec 2026)
+      {
+        final java.util.List<Object> two = new java.util.ArrayList<>();
+        two.add(cl.loadClass("waterloo200.Game").getMethod("byId", String.class).invoke(null, "France-006"));
+        two.add(cl.loadClass("waterloo200.Game").getMethod("byId", String.class).invoke(null, "France-007"));
+        final Method ch = cl.loadClass("waterloo200.Battle").getMethod("choices", java.util.List.class, int.class, int.class);
+        final Method di = cl.loadClass("waterloo200.Bar").getDeclaredMethod("distinct", java.util.List.class, java.util.LinkedHashMap.class);
+        di.setAccessible(true);
+        final java.util.Map<?, ?> w1 = (java.util.Map<?, ?>) ch.invoke(null, two, 1, 30);
+        System.out.println("  one hit on two like units: " + w1.keySet());
+        expect("losses: one hit absorbed by either of two like units is one choice", ((java.util.Map<?, ?>) di.invoke(null, two, w1)).size(), 1);
+        final java.util.Map<?, ?> w3 = (java.util.Map<?, ?>) ch.invoke(null, two, 3, 30);
+        System.out.println("  three hits: " + w3.keySet() + " -> " + ((java.util.Map<?, ?>) di.invoke(null, two, w3)).keySet());
+        expect("losses: different results stay choices", ((java.util.Map<?, ?>) di.invoke(null, two, w3)).size() <= w3.size(), true);
+      }
       expect("losses dialog: what each block takes, in words", String.valueOf(t.invoke(null, "dlg.hits.steps", new Object[] {2})), "loses 2 steps");
     }
     log += act("losses");
@@ -1074,6 +1089,48 @@ public class CheckRules extends VassalTest {
       expect("activation limit: no Start button", barLabels().contains("Start the Movement Phase"), false);
       for (int i = 0; i < n + 2 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
       expect("activation limit: undone", prop("Activated"), "");
+      // a Leader moved to be activated holds his place (6.2.1; Mark's game, 4 Dec 2026: Drouot moved with three
+      // activated, then Milhaud was revealed as the fourth and Drouot was stuck, unnamed)
+      {
+        final Method svm = cl.loadClass("waterloo200.Engine").getDeclaredMethod("sv", String.class);
+        svm.setAccessible(true);
+        final int sv = (Integer) svm.invoke(null, "French");
+        final java.util.List<GamePiece> rest = new java.util.ArrayList<>();
+        int on = 0, logged0 = 0;
+        for (String tl : new String[] {"France-002", "France-013", "France-024", "France-028", "France-041", "France-047"}) {
+          final GamePiece tlp = id(tl);
+          if (on < sv - 1) {
+            tlp.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) tlp).getProperties());
+            GameModule.getGameModule().sendAndLog(tlp.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+            if (!Boolean.TRUE.equals(tlp.getProperty("ObscuredToOthers"))) { on++; logged0++; }
+          }
+          else rest.add(tlp);
+        }
+        expect("pending Leader: " + (sv - 1) + " activated first", on, sv - 1);
+        final GamePiece walker = rest.get(0), late = rest.get(1);
+        final String whome = area(walker);
+        final Object wa = areas.get(whome.replaceFirst("^Main Map: Area (\\w+).*$", "$1"));
+        String dest = null;
+        for (Object n2 : (java.util.List<?>) wa.getClass().getField("adj").get(wa)) {
+          move(walker, String.valueOf(n2));
+          if (!area(walker).equals(whome)) { dest = String.valueOf(n2); break; }
+        }
+        expect("pending Leader: he moves to be activated", dest != null, true);
+        late.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) late).getProperties());
+        GameModule.getGameModule().sendAndLog(late.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+        expect("pending Leader: another's reveal refused", late.getProperty("ObscuredToOthers"), true);
+        logged("pending Leader: the refusal names him", (String) bar("refused"), "has moved to be activated: reveal him, or move him back");
+        final String lhome = area(late);
+        final Object la = areas.get(lhome.replaceFirst("^Main Map: Area (\\w+).*$", "$1"));
+        move(late, String.valueOf(((java.util.List<?>) la.getClass().getField("adj").get(la)).get(0)));
+        expect("pending Leader: another's move refused", area(late), lhome);
+        logged("pending Leader: the move's refusal says why", (String) bar("refused"), "moved to be activated");
+        expect("pending Leader: the Movement Phase not started", prop("Moving"), "");
+        move(walker, whome.replaceFirst("^Main Map: Area (\\w+).*$", "$1"));
+        expect("pending Leader: moved back", area(walker), whome);
+        for (int i = 0; i < logged0 + 2 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
+        expect("pending Leader: undone", prop("Activated"), "");
+      }
     }
     // an activation out of turn: refused, the Leader stays concealed
     Check.side("Allies");
