@@ -63,7 +63,7 @@ public class Rules extends Decorator implements EditablePiece {
     // action has already made: they are put back afterwards (else the outer action was never refused)
     final List<String> outer = new ArrayList<>(Engine.FIRED);
     Engine.FIRED.clear();
-    final Command c = Engine.vet(blockKey(b, stroke));
+    final Command c = outer.isEmpty() ? Engine.marked(Engine.vet(blockKey(b, stroke))) : Engine.vet(blockKey(b, stroke));
     Engine.FIRED.clear();
     Engine.FIRED.addAll(outer);
     return c;
@@ -84,6 +84,12 @@ public class Rules extends Decorator implements EditablePiece {
       return c.append(Engine.instance().eliminated(b));
     }
     if (is(stroke, Ops.KEY_RESTORE) && b.step() == 0) return new NullCommand();
+    if (is(stroke, Ops.KEY_POOL) && Engine.enforced() && "true".equals(Game.prop("Deployed")) && b.area() != null) {
+      // a deployed block goes back to the Reserve Pool only as a Reinforcement that cannot be placed (5.0), which the
+      // game does itself (the review, 4 Dec 2026: Ctrl+P took a deployed block off the board unchecked)
+      return Engine.check("5.0", "with the rules enforced, a block on the board goes back to the Reserve Pool only as a"
+          + " Reinforcement that cannot be placed; to correct the board by hand, switch to free play");
+    }
     if (is(stroke, Ops.KEY_POOL)) {
       // back to the Reserve Pool: hidden from everyone there (Ops.poolMask)
       final Command c = piece.keyEvent(stroke);

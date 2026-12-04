@@ -95,7 +95,7 @@ final class Coach {
     if (!due.isEmpty()) return combat(side, due, true);
     final List<String> movers = movers(side);
     final String todo = (movers.isEmpty() ? Tr.t("coach.move.none") : Tr.t("coach.move.units", String.join("; ", movers))) + " "
-      + Tr.t("coach.move.todo", Engine.battleLimit(), Engine.newEngagements().size(), endImpulse());
+      + Tr.t("coach.move.todo", Engine.engagementLimit(), Engine.newEngagements().size(), endImpulse());
     return para(Tr.t("coach.move.means", String.join(", ", names)), todo, Tr.t("coach.move.why"));
   }
 
