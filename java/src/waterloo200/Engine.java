@@ -776,7 +776,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if ("Combat".equals(Game.prop("Phase"))) {
       c = c.append(check("6.2.3", who + " moved" + route + " after a Battle was resolved this Impulse."));
     }
-    if (!Game.inLoc(b, before, st)) {
+    // judged where the move started, the blocks as they were (6.4.1: Isolated units cannot move), not where it ended
+    if (!Game.inLoc(b, start, before, st)) {
       c = c.append(check("6.4.1", who + " is isolated (no Line of Communication to its Strategic Leader) and may not move."));
     }
     // how many units may move

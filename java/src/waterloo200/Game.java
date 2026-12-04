@@ -258,7 +258,11 @@ public final class Game {
 
   /** True if the block can trace a LOC to its Strategic Leader (6.4.1). */
   public static boolean inLoc(Block b, java.util.Map<String, List<Block>> where, java.util.Map<String, Character> st) {
-    final Data.Area a = b.area();
+    return inLoc(b, b.area(), where, st);
+  }
+
+  /** True if the block, standing in Area a, could trace a LOC to its Strategic Leader (6.4.1). */
+  public static boolean inLoc(Block b, Data.Area a, java.util.Map<String, List<Block>> where, java.util.Map<String, Character> st) {
     if (a == null) return true;
     final Block sl = leader(b.u.faction);
     final Data.Area sa = sl == null ? null : sl.area();
