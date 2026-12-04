@@ -54,6 +54,13 @@ public class BotLab extends VassalTest {
       }
       c[6] = count(gl, "British Morale");
       c[7] = count(gl, "French Morale");
+      // steps the rules refused (the bots should make none): printed with the log up to the first one
+      final java.util.List<?> ref = (java.util.List<?>) CheckBot.bot("REFUSED");
+      if (!ref.isEmpty()) {
+        System.out.println("game " + (g + 1) + " refused: " + ref);
+        if (System.getProperty("botlab.log") != null) System.out.println(gl);
+        ref.clear();
+      }
       final String res = CheckRules.prop("Result");
       final boolean allies = !res.contains("for the French");
       if (allies) alliedWins++;

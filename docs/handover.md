@@ -587,6 +587,8 @@ Status on 4 December 2026:
   Impulse chosen, selecting one's own concealed Tactical Leader offers "Tactical Action: activate <Leader>", and
   revealing him (Ctrl+V) starts a Tactical Action with him activated (3.9.1: only a Tactical Action activates
   Tactical Leaders). A plain click or drag does not start one (a drag may be a mistake; Undo is on the bar).
+  Also: the bot reveals a battery only when `Engine.canActivate` allows it (it could leave its Leader's Tactical
+  Range on the way: 1 BotLab game in 15 was refused, on main too); BotLab prints the steps refused per game.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
