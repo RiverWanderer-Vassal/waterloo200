@@ -409,6 +409,23 @@ Status on 3 December 2026:
   allows no Combat at all, even in Areas already contested (6.3). Area 54/41 polygons fixed at the road (top right of
   54), checked against Map.jpg.
 
+- 2026-12-04 (v0.25.0): Mark asked for Battles both players can follow, with each side adjusting its own blocks. Rules:
+  Showdown reveals all units in the Area (6.2.3.1.3). The loser, then the winner, applies losses, and the controlling
+  player chooses within strongest-first and shielding (6.2.3.1.7). Then the defenders are concealed (6.2.3.1.10).
+  - Code: `Battle.apply` is split into `showdown`, `losses(loser, hits)` and `finish`. `Battle.play(units, order)`
+    checks a chosen hit order, and `Battle.choices` lists the distinct legal outcomes, the default first.
+  - `Engine.battleStaged` (actions "showdown", "losses" [ids], "endBattle") keeps the step in the global property
+    `BattleOn` ("Area|attacker|committed|FR|loser hits|winner hits|stage"). Stages are loser, winner and end.
+    `Bar.actor` follows the stage.
+  - The bar shows the step to the side whose turn it is, and Undo to the side that just took its hits while the
+    other has not acted.
+  - The bots take their hits at once (`botBattleSteps`, and `Bot.doStep` when `BattleOn` is set). Bot battles, and
+    the tests' "battle" action, are still fought in one go.
+  - The battle dialog (`battleRevealing`) uses the staged path.
+  - "reset" (`Engine.resetImpulse`, shown while `canReset`) puts blocks back at their start Area from `Moved`,
+    conceals activations and restores `Control` from `ControlStart` (saved at the start of each Impulse). It is
+    allowed until the first Battle.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:

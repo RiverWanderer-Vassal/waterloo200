@@ -361,6 +361,10 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "deploy": return deploy();
     case "impulse": return startImpulse(a[0]);
     case "battle": return battle(Data.AREAS.get(a[0]), a.length > 1 && !a[1].isEmpty() ? Arrays.asList(a[1].split(",")) : new ArrayList<>());
+    case "showdown": return battleStaged(Data.AREAS.get(a[0]), a.length > 1 && !a[1].isEmpty() ? Arrays.asList(a[1].split(",")) : new ArrayList<>());
+    case "losses": return battleLosses(a.length > 0 ? (a[0].isEmpty() ? new ArrayList<>() : Arrays.asList(a[0].split(","))) : null);
+    case "endBattle": return endBattle();
+    case "reset": return resetImpulse();
     case "battleRevealing": return battleRevealing(Data.AREAS.get(a[0]), a[1].isEmpty() ? new ArrayList<>() : Arrays.asList(a[1].split(",")),
                                                    a[2].isEmpty() ? new ArrayList<>() : Arrays.asList(a[2].split(",")));
     case "chemin": return chemin(Data.AREAS.get(a[0]));
@@ -461,7 +465,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     c = c.append(Game.set("ImpulseSide", side)).append(Game.set("Impulse", type))
          .append(Game.set("Phase", "Impulse"))
-         .append(Game.set("ContestedStart", Game.contestedNow()))
+         .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control")))
          .append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
          .append(Game.set("Battles", ""));
     if ("Reinforcements".equals(type)) {
@@ -521,6 +525,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (type.isEmpty() || "None".equals(type)) return new NullCommand();
     final String side = Game.prop("ImpulseSide");
     Command c = new NullCommand();
+    if (!Game.prop("BattleOn").isEmpty()) return check("6.2.3", "the Battle in progress must be finished before the Impulse ends.");
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     // mandatory battles (6.2.3)
     final Set<String> fought = Game.setProp("Battles");
@@ -1115,6 +1120,37 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return false;
   }
 
+  /**
+   * Whether the side may take back its moves and activations this Impulse: something was moved or activated, and no
+   * Battle has been fought yet, so nothing hidden has been shown (Mark, 4 Dec 2026: "movement and activation until a
+   * battle is fought").
+   */
+  static boolean canReset() {
+    final String imp = Game.prop("Impulse");
+    if (!("Tactical".equals(imp) || "Strategic".equals(imp) || "Pass".equals(imp))) return false;
+    if (!Game.setProp("Battles").isEmpty() || !Game.prop("BattleOn").isEmpty()) return false;
+    return !Game.prop("Moved").isEmpty() || !Game.prop("Activated").isEmpty() || !Game.prop("ActivatedArt").isEmpty();
+  }
+
+  /** Takes back the Impulse's moves and activations: blocks back where they started, concealed, control as it was. */
+  Command resetImpulse() {
+    if (!canReset()) return check("6.2", "moves and activations can be taken back only before the first Battle of the Impulse.");
+    Command c = new NullCommand();
+    for (java.util.Map.Entry<String, String> e : moved().entrySet()) {
+      final Game.Block b = Game.byId(e.getKey());
+      final Data.Area start = Data.AREAS.get(e.getValue());
+      if (b == null || start == null || start.equals(b.area())) continue;
+      c = c.append(Ops.place(b, start, Ops.spotFor(start, b.faction())));
+    }
+    final Set<String> act = Game.setProp("Activated");
+    act.addAll(Game.setProp("ActivatedArt"));
+    for (String id : act) { final Game.Block b = Game.byId(id); if (b != null) c = c.append(Ops.conceal(b)); }
+    c = c.append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
+         .append(Game.set("Control", Game.prop("ControlStart")));
+    return c.append(Ops.log("The " + Game.prop("ImpulseSide") + " take back their moves and activations this Impulse:"
+                            + " every block is back where it started."));
+  }
+
   /** After a block is eliminated (by hand or by a battle). */
   Command eliminated(Game.Block b) {
     return syncControl().append(victory());
@@ -1148,9 +1184,113 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     c = c.append(Bot.beforeBattle(a));                      // the Chemin Creux reserve, when a bot plays
     final Battle bt = Battle.compute(a, side, committed);
-    c = c.append(bt.apply());
+    if (!staged) {
+      c = c.append(bt.apply());
+      c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
+      return c.append(syncControl()).append(victory());
+    }
+    // step by step (Mark, 4 Dec 2026: "a stop per battle so that each side is able to see all involved blocks ...
+    // and to adjust their own blocks and to see this happen for the opponent too"): the Showdown now; then the
+    // loser, then the winner, each takes his own hits (6.2.3.1.7); then the attacker ends the Battle (6.2.3.1.10)
+    c = c.append(bt.showdown());
     c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
+    c = c.append(Game.set("BattleOn", String.join("|", a.id, side, String.join(",", committed), String.valueOf(bt.fr),
+                                                   String.valueOf(bt.lossLoser), String.valueOf(bt.lossWinner),
+                                                   bt.fr == 0 ? "end" : "loser")));
+    return c.append(botBattleSteps());
+  }
+
+  /** A Battle fought step by step by players (Resolve a Battle); the bots and the tests' "battle" fight it at once. */
+  private boolean staged;
+
+  Command battleStaged(Data.Area a, List<String> committed) {
+    if (!Game.prop("BattleOn").isEmpty()) return check("6.2.3", "finish the Battle in progress first.");
+    staged = true;
+    try { return battle(a, committed); }
+    finally { staged = false; }
+  }
+
+  /** The Battle being fought step by step (from BattleOn), with its stored numbers, or null. */
+  static Battle battleOn() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    if (f.length < 7) return null;
+    final Data.Area a = Data.AREAS.get(f[0]);
+    if (a == null) return null;
+    final Battle bt = Battle.compute(a, f[1], f[2].isEmpty() ? new ArrayList<>() : Arrays.asList(f[2].split(",")));
+    bt.fr = Integer.parseInt(f[3]);
+    bt.lossLoser = Integer.parseInt(f[4]);
+    bt.lossWinner = Integer.parseInt(f[5]);
+    return bt;
+  }
+
+  /** The step of the Battle being fought: loser, winner or end; "" when none. */
+  static String battleStage() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    return f.length < 7 ? "" : f[6];
+  }
+
+  /** The Side whose turn it is in the Battle being fought (the one to take hits, or the attacker to end it), or null. */
+  static String battleActor() {
+    final Battle bt = battleOn();
+    if (bt == null) return null;
+    switch (battleStage()) {
+      case "loser": return bt.sideOf(true);
+      case "winner": return bt.sideOf(false);
+      default: return bt.attackerSide;
+    }
+  }
+
+  private static Command setStage(String stage) {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    f[6] = stage;
+    return Game.set("BattleOn", String.join("|", f));
+  }
+
+  /**
+   * A side takes its hits in the Battle being fought (6.2.3.1.7): order is the units hit, one block id per hit, as the
+   * player chose; null for the default (the strongest first).
+   */
+  Command battleLosses(List<String> order) {
+    final Battle bt = battleOn();
+    final String stage = battleStage();
+    if (bt == null || !("loser".equals(stage) || "winner".equals(stage))) return new NullCommand();
+    final boolean loser = "loser".equals(stage);
+    final List<Game.Block> units = bt.units(loser);
+    List<Battle.Hit> hs = order == null ? null : Battle.play(units, order);
+    if (hs != null && order.size() < bt.hits(loser)) {                 // every hit placed, unless all are eliminated
+      for (Game.Block b : units) { boolean d = false; for (Battle.Hit h : hs) if (h.b.equals(b) && h.dead) d = true; if (!d) { hs = null; break; } }
+    }
+    Command c = new NullCommand();
+    if (order != null && hs == null) {
+      c = c.append(check("6.2.3.1.7", "the strongest units must be reduced first; a unit with white or red dots or the Heart"
+                                      + " may shield others of the same Strength."));
+      hs = Battle.allocate(units, bt.hits(loser));
+    }
+    if (hs == null) hs = Battle.allocate(units, bt.hits(loser));
+    c = c.append(bt.losses(loser, hs));
+    c = c.append(setStage(loser && bt.hits(false) > 0 ? "winner" : "end"));
+    if (loser && bt.hits(false) == 0) c = c.append(Ops.log("The " + bt.side(bt.faction(false)) + " take no hits."));
+    return c.append(botBattleSteps());
+  }
+
+  /** The attacker ends the Battle being fought: Artillery reduced, blocks concealed (3.10.1, 6.2.3.1.10). */
+  Command endBattle() {
+    final Battle bt = battleOn();
+    if (bt == null) return new NullCommand();
+    final Command c = bt.finish().append(Game.set("BattleOn", ""));
     return c.append(syncControl()).append(victory());
+  }
+
+  /** A bot's own steps in a Battle fought by a player: it takes its hits as the default allocates them, at once. */
+  private Command botBattleSteps() {
+    Command c = new NullCommand();
+    for (int i = 0; i < 3; i++) {
+      final String who = battleActor();
+      if (who == null || !Bot.plays(who)) break;
+      if ("end".equals(battleStage())) { c = c.append(endBattle()); break; }
+      c = c.append(battleLosses(null));
+    }
+    return c;
   }
 
   /** Le Chemin Creux (1.7, 6.2.3.1.2): the British add a random unit of the right colour from their Reserve Pool. */
@@ -1661,7 +1801,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       final Command r = Bar.reveal(Game.byId(id));
       if (r != null) c = c.append(r);
     }
-    return c.append(battle(a, committed));
+    return c.append(battleStaged(a, committed));
   }
 
   private void cheminDialog() {

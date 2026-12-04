@@ -190,6 +190,8 @@ final class Bot {
   }
 
   private static Command doStep(String side) {
+    // a Battle a player is fighting step by step: the bot takes its hits (the default allocation) or ends it
+    if (!Game.prop("BattleOn").isEmpty()) return act("end".equals(Engine.battleStage()) ? "endBattle" : "losses");
     final Command arrival = placeArrival(side);
     if (arrival != null) return arrival;
     if ("Reorganization".equals(Game.prop("Phase"))) return reorganize(side);

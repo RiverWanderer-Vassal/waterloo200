@@ -276,7 +276,37 @@ public class CheckRules extends VassalTest {
       for (java.util.Map.Entry<GamePiece, java.awt.Point> e : back.entrySet()) Check.mapNamed("Main Map").placeOrMerge(e.getKey(), e.getValue());
       expect("over the Stacking Limit: nothing on the bar once put right", (barPrompt()).contains("Stacking Limit"), false);
     }
-    log = act("battle", "57", "France-003");
+    // fought step by step, as a player's Resolve a Battle does (Mark, 4 Dec 2026): the Showdown reveals both sides, the
+    // loser then the winner takes his hits, the attacker ends it
+    log = act("showdown", "57", "France-003");
+    expect("showdown: the defender revealed", id("British-004").getProperty("ObscuredToOthers"), false);
+    expect("showdown: the attacker revealed", id("France-006").getProperty("ObscuredToOthers"), false);
+    logged("showdown: the bar says so", barPrompt(), "every block in the Area is revealed. The British take 9 hits");
+    expect("showdown: no losses yet", area(id("British-004")), "Main Map: Area 57");
+    expect("showdown: the Impulse cannot end now", act("endImpulse").contains("Rules check (6.2.3)"), true);
+    Check.side("Allies");
+    expect("showdown: the loser chooses his hits", barLabels().contains("Choose which units take the hits (9)..."), true);
+    Check.side("French");
+    logged("showdown: the winner waits", barPrompt(), "Waiting for the Allies");
+    log += act("losses");
+    expect("losses: Somerset gone before the French take theirs", area(id("British-004")), "Main Map: British Morale 10");
+    expect("losses: the winner's turn", barLabels().contains("Choose which units take the hits (1)..."), true);
+    {
+      // the winner may put his 1 hit on either of his two Strength 4 units (6.2.3.1.7)
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Method bo = cl.loadClass("waterloo200.Engine").getDeclaredMethod("battleOn");
+      bo.setAccessible(true);
+      final Object bt = bo.invoke(null);
+      final Class<?> bc = cl.loadClass("waterloo200.Battle");
+      final Object units = bc.getMethod("units", boolean.class).invoke(bt, false);
+      final java.util.Map<?, ?> ways = (java.util.Map<?, ?>) bc.getMethod("choices", java.util.List.class, int.class, int.class).invoke(null, units, 1, 30);
+      expect("losses: the winner has a choice", ways.size(), 2);
+      expect("losses: the default first", ways.keySet().iterator().next(), "Charlet absorbs 1 hit without loss");
+    }
+    log += act("losses");
+    expect("losses: then the attacker ends the Battle", barLabels().contains("End the Battle"), true);
+    log += act("endBattle");
+    expect("the Battle is over", prop("BattleOn"), "");
     logged("battle", log, "Battle in Area 57: the French attack the British");
     logged("battle", log, "Offensive Fire 15: units 8 (Charlet 4, Bourgeois 4); Tactical Leaders 4 (d'Erlon 4); committed Artillery 3");
     logged("battle", log, "Defensive Fire 4: units 4 (Somerset 4); Terrain Bonus 0");
@@ -346,6 +376,29 @@ public class CheckRules extends VassalTest {
     final int britishPool = poolSize("British");
     Check.side("Allies");
     logged("Allied pass", act("impulse", "Pass"), "Turn 1: the Allies play a Pass");
+    {
+      // a move taken back before any Battle (Mark, 4 Dec 2026: "ability to back and reset the current phase")
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null);
+      GamePiece mover = null; String to = null, from = null;
+      for (GamePiece p : Check.blocks()) {
+        if (mover != null || !"British".equals(p.getProperty("Faction")) || !"INF".equals(p.getProperty("UnitType"))) continue;
+        final String at = area(p).replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+        final Object a = areas.get(at);
+        if (a == null) continue;
+        for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+          final Object na = areas.get(n.toString());
+          if (na != null && "B".equals(String.valueOf(na.getClass().getField("start").get(na))) && to == null) { to = n.toString(); }
+        }
+        if (to != null) { mover = p; from = area(p); }
+      }
+      move(mover, to);
+      expect("reset: the unit moved", area(mover).equals(from), false);
+      expect("reset: offered on the bar", barLabels().contains("Take back all moves and activations"), true);
+      logged("reset: logged", act("reset"), "The Allies take back their moves and activations");
+      expect("reset: back where it started", area(mover), from);
+      expect("reset: nothing moved now", prop("Moved"), "");
+    }
     Check.side("French");
     act("impulse", "Pass");
     log = act("endImpulse");
