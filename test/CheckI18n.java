@@ -149,6 +149,8 @@ public class CheckI18n extends VassalTest {
     for (String w : new String[] {"Emanuele Santandrea", "Vento Nuovo Games", "second edition", "Filip Labarque", "Waterloo v1.0.0",
                                   "Jim O'Neill", "Mark Benson", "Waterloo 200 v" + gm.getGameVersion(), "unofficial"})
       expect("About names " + w, all.contains(w), true);
+    // the permission claim is the v1.0.0 module's own (its Info page), and About says so (4 Dec 2026)
+    expect("About cites the permission to its source", all.contains("information page says it was made with the permission of Vento Nuovo Games"), true);
     forced.set(null, "it");
     all = String.join(" ", (String[]) sections.invoke(null));
     expect("About in Italian", all.contains("Il modulo Vassal") && all.contains("Filip Labarque"), true);
