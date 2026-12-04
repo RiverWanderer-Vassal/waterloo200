@@ -1,3 +1,12 @@
+v0.32.1
+- A Tactical Leader who can no longer be activated (all activations used, or movement already begun) is refused as
+  soon as he is dragged, and the bar names him (3.9.1, 6.2.1). Before, the move was accepted and a later refusal
+  said only "a French Tactical Leader moved but was not revealed" (it was Milhaud, not Drouot).
+- That later message now names the Leader in the bar, and gives the Areas he moved from and to.
+- The bar keeps offering "Activate <Leader>" for a Leader you moved or clicked, after you click something else, and
+  says how many activations are left, his included.
+- Moves between Areas are now in the chat log ("<block> moves from Area A to Area B"). Before, only moves within an
+  Area were logged, so no move between Areas ever reached the log.
 v0.32.0
 Fixes from the game flow review, all of them:
 - Losses: hits must go on the strongest unit first, so 1 hit on each of two equal white-dot units is refused

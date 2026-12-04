@@ -403,12 +403,34 @@ final class Bar {
         if (b != null && !picked.contains(b)) picked.add(b);
       }
     } catch (Exception | LinkageError e) { return; }
-    for (Game.Block b : picked) {
+    // a Tactical Leader moved but not revealed, or the last one clicked, stays offered after the player turns to
+    // another block, with the activations left (Mark, 4 Dec 2026: "prompt to activate AND say how many activations
+    // remain possible, including that one")
+    final String impulseKey = Game.prop("Turn") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|" + Game.prop("Passes");
+    if (!impulseKey.equals(clickedKey)) { clickedKey = impulseKey; clicked = ""; }
+    for (Game.Block b : picked) if ("TL".equals(b.u.type) && Engine.canActivate(b)) clicked = b.u.id;
+    final List<Game.Block> offer = new ArrayList<>(picked);
+    for (String id : Engine.moved().keySet()) {
+      final Game.Block l = Game.byId(id);
+      if (l != null && "TL".equals(l.u.type) && !offer.contains(l)) offer.add(l);
+    }
+    final Game.Block last = clicked.isEmpty() ? null : Game.byId(clicked);
+    if (last != null && !offer.contains(last)) offer.add(last);
+    for (Game.Block b : offer) {
       if (!solo && !Engine.sideOf(me).equals(b.side())) continue;
       if (!Engine.canActivate(b)) continue;
-      choices.add(new Choice(Tr.t("bar.reveal", b.u.name), () -> reveal(b)));
+      if ("TL".equals(b.u.type)) {
+        int n = 0;
+        for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
+        final int sv = Engine.sv(b.u.faction);
+        choices.add(new Choice(Tr.t("bar.activateLeader", b.u.name, sv - n, sv), () -> reveal(b)));
+      }
+      else choices.add(new Choice(Tr.t("bar.reveal", b.u.name), () -> reveal(b)));
     }
   }
+
+  /** The last concealed Tactical Leader of one's own clicked this Impulse (offered for activation until then). */
+  private static String clicked = "", clickedKey = "";
 
   /** Reveals and activates the block (3.9.1, 3.10.1), checked as a reveal by hand. */
   static Command reveal(Game.Block b0) {

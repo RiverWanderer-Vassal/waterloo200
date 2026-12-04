@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.32.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.32.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -536,6 +536,15 @@ Status on 4 December 2026:
   `CheminDone` (Areas where it was asked this Impulse) and `LastBy` (who made the last action, for Undo).
   `Ops.noUndoPast()` calls `BasicLogger.blockUndo(1)` after a Showdown or a random draw. Two catch-all zones
   ("Beside the board", "the board, outside the Areas") come last on the board, so Vassal never reports "offboard".
+
+- 2026-12-04 (v0.32.1): Mark's log W200-MarkBVsOpen-26120405, replayed: Milhaud moved from Area 29 to 58 with all 3
+  French activations used, and the 3.9.1 refusal named no one. `movementChecks` now refuses an unactivated Tactical
+  Leader's move when he can't be activated. `check(rule, msg, mine)` logs msg but shows mine (with the name of the
+  player's own concealed block) in the bar. Move logging: Vassal reports a move on one map with the Map's
+  moveWithinFormat, and the core template's "$pieceName$ moves within $location$ *" named only the end Area.
+  `W200Map` overrides `getMoveWithinFormat` ("moves from $previousLocation$ to $location$") and
+  `isOnlyReportChangedLocation`. Asked the core thread to fix the format in `src/vmod.py` for every module.
+  `Bar.addReveals` keeps offering the last Leader clicked, and any Leader moved but not revealed.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
