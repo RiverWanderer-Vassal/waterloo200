@@ -426,6 +426,20 @@ Status on 3 December 2026:
     conceals activations and restores `Control` from `ControlStart` (saved at the start of each Impulse). It is
     allowed until the first Battle.
 
+- 2026-12-04 (v0.26.0): `Moved` entries are now "id:start;spent", with the MP spent this Impulse (`Engine.spent()`).
+  - `movementChecks(b, start, from, spentBefore, to, ...)` prices the move from where the block is now and checks
+    spent plus cost against the allowance. The allowance's Movement Boosting is still judged at the start. A block
+    that engaged (enemy in `from`, not its start) must stop (3.8). Back to the start clears its entry.
+  - `judge`, `revealed` and `canActivate` use the spent MP.
+  - Reset buttons: "Back to the start of this phase" (`reset(true)`: non-TL moves and ActivatedArt; Control from
+    `ControlMove`, saved when the Movement Phase begins) and "Back to the start of this Impulse" (`reset(false)`),
+    with Vassal's Undo for single actions.
+  - Mark asked that French cubes never go on French-start Areas. Checked: his game of 4 Dec put French cubes only on
+    Areas north of the red line or the Ohain stream (60, 45, 61, 46, 43, 29), which `areas.json` and the board
+    both make British. 1.5.2 already drops the cube when an Area returns to its first owner. Rule 2.0 (rules summary)
+    says Prussians and British take empty Areas from each other, so black cubes can appear on British Areas: asked
+    Mark whether he wants that changed.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:

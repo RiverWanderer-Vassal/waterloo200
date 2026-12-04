@@ -1,3 +1,13 @@
+v0.26.0
+- Movement: the MP a unit spends add up from move to move in an Impulse. Each move is checked against what is left
+  (6.2.2), so a unit can no longer keep moving while each spot is within reach of where it started. A unit that
+  engaged must stop (3.8). Moving a unit back to where it started gives back its MP.
+- Taking back, three buttons on the bar:
+  - "Undo the last action".
+  - "Back to the start of this phase", in a Tactical Action once units move: the Movement Phase's moves and
+    Artillery activations are taken back, and the Leaders stay activated.
+  - "Back to the start of this Impulse".
+  Neither "Back to the start" button is offered once a Battle has been fought.
 v0.25.0
 - Battles go step by step when you Resolve a Battle (6.2.3.1). Each step is logged, and the Area stays lit for both
   players.

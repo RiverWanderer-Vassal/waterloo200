@@ -365,6 +365,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "losses": return battleLosses(a.length > 0 ? (a[0].isEmpty() ? new ArrayList<>() : Arrays.asList(a[0].split(","))) : null);
     case "endBattle": return endBattle();
     case "reset": return resetImpulse();
+    case "resetPhase": return reset(true);
     case "battleRevealing": return battleRevealing(Data.AREAS.get(a[0]), a[1].isEmpty() ? new ArrayList<>() : Arrays.asList(a[1].split(",")),
                                                    a[2].isEmpty() ? new ArrayList<>() : Arrays.asList(a[2].split(",")));
     case "chemin": return chemin(Data.AREAS.get(a[0]));
@@ -465,7 +466,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     c = c.append(Game.set("ImpulseSide", side)).append(Game.set("Impulse", type))
          .append(Game.set("Phase", "Impulse"))
-         .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control")))
+         .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control"))).append(Game.set("ControlMove", Game.prop("Control")))
          .append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
          .append(Game.set("Battles", ""));
     if ("Reinforcements".equals(type)) {
@@ -482,14 +483,36 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final java.util.Map<String, String> m = new LinkedHashMap<>();
     for (String t : Game.prop("Moved").split(",")) {
       final int i = t.indexOf(':');
-      if (i > 0) m.put(t.substring(0, i), t.substring(i + 1));
+      if (i > 0) { final String v = t.substring(i + 1); final int k = v.indexOf(';'); m.put(t.substring(0, i), k < 0 ? v : v.substring(0, k)); }
     }
     return m;
   }
 
+  /**
+   * The MP each block has spent on its moves so far this Impulse, move after move (Mark, 4 Dec 2026: "crazy ability
+   * to move and keep moving as long as within full-MP range of the origin. Decrement available moves left").
+   */
+  static java.util.Map<String, Integer> spent() {
+    final java.util.Map<String, Integer> m = new LinkedHashMap<>();
+    for (String t : Game.prop("Moved").split(",")) {
+      final int i = t.indexOf(':'), k = t.indexOf(';');
+      if (i > 0 && k > i) { try { m.put(t.substring(0, i), Integer.parseInt(t.substring(k + 1))); } catch (NumberFormatException e) { /* none */ } }
+    }
+    return m;
+  }
+
+  /** MP spent in the moves being checked now, to be saved with them (setMoved). */
+  private static final java.util.Map<String, Integer> SPENT = new LinkedHashMap<>();
+
   static Command setMoved(java.util.Map<String, String> m) {
     final List<String> l = new ArrayList<>();
-    for (java.util.Map.Entry<String, String> e : m.entrySet()) l.add(e.getKey() + ":" + e.getValue());
+    final java.util.Map<String, Integer> sp = spent();
+    sp.putAll(SPENT);
+    SPENT.clear();
+    for (java.util.Map.Entry<String, String> e : m.entrySet()) {
+      final Integer n = sp.get(e.getKey());
+      l.add(e.getKey() + ":" + e.getValue() + (n == null || n == 0 ? "" : ";" + n));
+    }
     return Game.set("Moved", l);
   }
 
@@ -689,8 +712,21 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if (!playing) { c = c.append(updateControl(b, Arrays.asList(to))); continue; }
       final String startId = movedFrom.getOrDefault(b.u.id, mv.from.id);
       final Data.Area start = Data.AREAS.get(startId);
+      if (start.equals(to)) {
+        // back to where it started this Impulse: as if it had not moved (its MP are its own again)
+        movedFrom.remove(b.u.id);
+        SPENT.put(b.u.id, 0);
+        continue;
+      }
+      if ("Tactical".equals(Game.prop("Impulse")) && !"TL".equals(b.u.type)) {
+        boolean first = true;
+        for (String id : movedFrom.keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) first = false; }
+        if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(Game.set("ControlMove", Game.prop("Control")));   // the Movement Phase begins
+      }
       movedFrom.putIfAbsent(b.u.id, startId);
-      final Game.Path path = movementChecks(b, start, to, movedFrom);
+      final int before = mv.from.equals(start) ? 0 : spent().getOrDefault(b.u.id, 0);
+      final Game.Path path = movementChecks(b, start, mv.from, before, to, movedFrom);
+      if (path != null) SPENT.put(b.u.id, before + path.cost);
       c = c.append(lastChecks);
       c = c.append(updateControl(b, path == null ? Arrays.asList(to) : path.areas));
     }
@@ -703,11 +739,21 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   /** The movement rules for one block (1.2 to 1.4, 2.0, 3.7 to 3.9, 6.1 to 6.3). Logs breaches; returns the path used. */
   Game.Path movementChecks(Game.Block b, Data.Area start, Data.Area to, java.util.Map<String, String> movedFrom) {
+    return movementChecks(b, start, start, 0, to, movedFrom);
+  }
+
+  /**
+   * As above, for a move from where the block is now (from), having spent spentBefore MP this Impulse on its moves
+   * since it left start: the MP it has left are its allowance less what it has spent (6.2.2), and once it has engaged
+   * it must stop (3.8).
+   */
+  Game.Path movementChecks(Game.Block b, Data.Area start, Data.Area from, int spentBefore, Data.Area to,
+                           java.util.Map<String, String> movedFrom) {
     Command c = new NullCommand();
     final String impulse = Game.prop("Impulse");
     final String side = Game.prop("ImpulseSide");
     final String who = b.revealed() ? b.u.name : "a " + b.u.faction + " block";
-    final String route = " from " + start.title + " to " + to.title;
+    final String route = " from " + from.title + " to " + to.title;
     // the blocks as they were before this move
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     for (List<Game.Block> l : where.values()) l.removeIf(x -> x.u.id.equals(b.u.id));
@@ -768,8 +814,14 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       }
       else boost = true;
     }
-    // the cost of the move
-    final Game.Path path = Game.path(b, start, to, before, st);
+    // the cost of the move, from where the block is now
+    final java.util.Map<String, List<Game.Block>> now = new java.util.HashMap<>();
+    for (java.util.Map.Entry<String, List<Game.Block>> e : where.entrySet()) now.put(e.getKey(), new ArrayList<>(e.getValue()));
+    now.computeIfAbsent(from.id, k -> new ArrayList<>()).add(b);
+    if (!from.equals(start) && Game.enemyIn(from, b.faction(), now)) {
+      c = c.append(check("3.8", who + " engaged the enemy in " + from.title + " this Impulse and had to stop there."));
+    }
+    final Game.Path path = Game.path(b, from, to, now, st);
     if (path == null) {
       c = c.append(check("1.4, 3.8", who + " has no legal route" + route + "."));
     }
@@ -778,9 +830,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if (b.u.leader()) allowance = b.u.mp - 1;                   // 3 MP (4 British), keeping 1 to reveal (3.9.1)
       int cost = path.cost;
       if (b.u.artillery() && Game.setProp("ActivatedArt").contains(b.u.id)) cost += 1;    // revealing (6.2.2)
-      if (cost > allowance) {
-        c = c.append(check("6.2.2", who + " needs " + cost + " MP" + route + " but has " + allowance
-                                    + (boost ? " (with Movement Boosting)" : "") + "."));
+      if (spentBefore + cost > allowance) {
+        c = c.append(check("6.2.2", spentBefore == 0
+            ? who + " needs " + cost + " MP" + route + " but has " + allowance + (boost ? " (with Movement Boosting)" : "") + "."
+            : who + " needs " + cost + " MP" + route + " but has " + (allowance - spentBefore) + " left (" + allowance
+              + (boost ? " with Movement Boosting" : "") + ", " + spentBefore + " already spent this Impulse)."));
       }
       if ("Pass".equals(impulse) && Game.enemyIn(to, b.faction(), before)) {
         c = c.append(check("6.3", "a unit moving in a Pass may not engage."));
@@ -863,8 +917,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
           FIRED.clear();
           return new Verdict(true, new ArrayList<>(), false, true, false);
         }
-        final Game.Path path = e.movementChecks(b, start, to, movedFrom);
-        if (path != null) left = allowance(b, start, where, st) - path.cost;
+        final int before = at.equals(start) ? 0 : spent().getOrDefault(b.u.id, 0);
+        final Game.Path path = e.movementChecks(b, start, at, before, to, movedFrom);
+        if (path != null) left = allowance(b, start, where, st) - before - path.cost;
       }
       final List<String> why = new ArrayList<>(FIRED);
       if (!why.isEmpty()) return new Verdict(false, why, false, false, false);
@@ -1030,7 +1085,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Data.Area a = b.area();
     final String start = moved().getOrDefault(b.u.id, a.id);
     final Game.Path p = Game.path(b, Data.AREAS.get(start), a, where, Game.stored());
-    final int spent = start.equals(a.id) || p == null ? 0 : p.cost;
+    final int spent = start.equals(a.id) ? 0 : spent().getOrDefault(b.u.id, p == null ? 0 : p.cost);
     if ("TL".equals(b.u.type)) {
       if (!"Tactical".equals(impulse) || !b.side().equals(Game.prop("ImpulseSide"))) {
         return check("3.9.1", "a Tactical Leader is activated only in the Activation Phase of its side's Tactical Action.");
@@ -1055,6 +1110,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         return c;                                                  // revealed for another reason (a battle, by hand)
       }
       final Set<String> act = Game.setProp("ActivatedArt");
+      boolean moving = !act.isEmpty();
+      for (String id : moved().keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) moving = true; }
+      if (!moving) c = c.append(Game.set("ControlMove", Game.prop("Control")));   // the Movement Phase begins
       act.add(b.u.id);
       c = c.append(Game.set("ActivatedArt", act)).append(Ops.log(b.u.name + " is activated and may be committed to a Battle in an adjacent Area (3.10.1)."));
       if (b.value() == 0) c = c.append(check("3.10.2", "at Pawn Level, Artillery cannot fire into adjacent Areas."));
@@ -1092,7 +1150,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (start == null) return false;
     final Game.Path p = start.equals(a) ? null : Game.path(b, start, a, where, st);
     if (!start.equals(a) && p == null) return false;
-    final int spent = p == null ? 0 : p.cost;
+    final int spent = p == null ? 0 : spent().getOrDefault(b.u.id, p.cost);
     if ("TL".equals(b.u.type)) {
       if (Game.setProp("Activated").contains(b.u.id)) return false;
       for (String id : movedFrom.keySet()) {
@@ -1132,23 +1190,53 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return !Game.prop("Moved").isEmpty() || !Game.prop("Activated").isEmpty() || !Game.prop("ActivatedArt").isEmpty();
   }
 
+  /**
+   * Whether the Movement Phase of a Tactical Action has begun after Leaders were activated, so that it can be taken
+   * back on its own (Mark, 4 Dec 2026: "reset to start of current activation or phase").
+   */
+  static boolean canResetPhase() {
+    if (!canReset() || !"Tactical".equals(Game.prop("Impulse")) || Game.setProp("Activated").isEmpty()) return false;
+    for (String id : moved().keySet()) { final Game.Block b = Game.byId(id); if (b != null && !"TL".equals(b.u.type)) return true; }
+    return !Game.setProp("ActivatedArt").isEmpty();
+  }
+
   /** Takes back the Impulse's moves and activations: blocks back where they started, concealed, control as it was. */
-  Command resetImpulse() {
-    if (!canReset()) return check("6.2", "moves and activations can be taken back only before the first Battle of the Impulse.");
+  Command resetImpulse() { return reset(false); }
+
+  /**
+   * Takes back the moves and activations: all of the Impulse's, or (phaseOnly) the Movement Phase's only, keeping the
+   * Tactical Leaders activated in the Activation Phase. Blocks go back where they started, concealed; control as it was.
+   */
+  Command reset(boolean phaseOnly) {
+    if (!canReset() || (phaseOnly && !canResetPhase())) {
+      return check("6.2", "moves and activations can be taken back only before the first Battle of the Impulse.");
+    }
     Command c = new NullCommand();
+    final java.util.Map<String, String> keep = new LinkedHashMap<>();
+    final java.util.Map<String, Integer> sp = spent();
     for (java.util.Map.Entry<String, String> e : moved().entrySet()) {
       final Game.Block b = Game.byId(e.getKey());
+      if (phaseOnly && b != null && "TL".equals(b.u.type)) { keep.put(e.getKey(), e.getValue()); continue; }
       final Data.Area start = Data.AREAS.get(e.getValue());
       if (b == null || start == null || start.equals(b.area())) continue;
       c = c.append(Ops.place(b, start, Ops.spotFor(start, b.faction())));
     }
-    final Set<String> act = Game.setProp("Activated");
-    act.addAll(Game.setProp("ActivatedArt"));
+    final Set<String> act = Game.setProp("ActivatedArt");
+    if (!phaseOnly) act.addAll(Game.setProp("Activated"));
     for (String id : act) { final Game.Block b = Game.byId(id); if (b != null) c = c.append(Ops.conceal(b)); }
-    c = c.append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
-         .append(Game.set("Control", Game.prop("ControlStart")));
-    return c.append(Ops.log("The " + Game.prop("ImpulseSide") + " take back their moves and activations this Impulse:"
-                            + " every block is back where it started."));
+    final List<String> kept = new ArrayList<>();
+    for (java.util.Map.Entry<String, String> e : keep.entrySet()) {
+      final Integer n = sp.get(e.getKey());
+      kept.add(e.getKey() + ":" + e.getValue() + (n == null || n == 0 ? "" : ";" + n));
+    }
+    c = c.append(Game.set("ActivatedArt", "")).append(Game.set("Moved", kept));
+    if (!phaseOnly) c = c.append(Game.set("Activated", ""));
+    c = c.append(Game.set("Control", Game.prop(phaseOnly ? "ControlMove" : "ControlStart")));
+    return c.append(Ops.log(phaseOnly
+        ? "The " + Game.prop("ImpulseSide") + " take back their Movement Phase: every unit is back where it started;"
+          + " the Tactical Leaders stay activated."
+        : "The " + Game.prop("ImpulseSide") + " take back their moves and activations this Impulse:"
+          + " every block is back where it started."));
   }
 
   /** After a block is eliminated (by hand or by a battle). */

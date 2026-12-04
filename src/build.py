@@ -230,6 +230,7 @@ V.global_properties(x, [
     ('Passes', '0', 'Consecutive passes'),
     ('Control', '', 'Areas that changed hands: Area:faction pairs'),
     ('ControlStart', '', 'Control as it was at the start of the Impulse (to take moves back)'),
+    ('ControlMove', '', 'Control as it was at the start of the Movement Phase (to take it back)'),
     ('ContestedStart', '', 'Areas contested at the start of the Impulse'),
     ('Activated', '', 'Tactical Leaders activated this Impulse'),
     ('ActivatedArt', '', 'Artillery activated this Impulse'),
