@@ -385,9 +385,11 @@ Status on 3 December 2026:
 - 2026-12-04: Mark asked for the sources of the About page's module history. Checked: the Vassal library page
   (https://vassalengine.org/library/projects/Waterloo_200) lists owner "flupperdeflup", publisher VentoNuovo Games,
   2015, and names no one else and no permission; Filip Labarque's name comes only from the v1.0.0 module's info page,
-  which he signed. "With Vento Nuovo Games' permission" had no source and is gone in all 11 languages (v0.23.1;
-  `CheckI18n` checks About says nothing of permission). "Second edition, 2021" stands: the Rules Manual PDF's title is
-  "Waterloo Rules Manual Final Second Edition", made 25 April 2021, (c) 2021 on every page.
+  which he signed. That Info page (in Waterloo_v1.0.0.vmod) also says the module is presented with VentoNuovo's
+  permission, so About now says so and attributes it to that page (v0.23.1; `CheckI18n` checks the wording). Do not
+  credit "Brendan2628", the library's 2020 uploader: he only re-uploaded it. "flupperdeflup" is probably Labarque
+  (inference only). The permission was Labarque's, not ours: a public release still needs VentoNuovo's OK.
+  "Second edition, 2021" stands: the Rules Manual PDF's title is "Waterloo Rules Manual Final Second Edition", made 25 April 2021, (c) 2021 on every page.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

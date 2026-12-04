@@ -1,7 +1,6 @@
 v0.23.1
-- Help > About: the earlier Vassal module, Waterloo v1.0.0 (2015), is now described from its own pages: its
-  information page is signed by Filip Labarque and it names Vento Nuovo Games as publisher. The line saying it was
-  made "with Vento Nuovo Games' permission" is gone: no source for it was found.
+- Help > About: the earlier Vassal module, Waterloo v1.0.0 (2015) by Filip Labarque, is now described as its own
+  information page has it, including that it was made with the permission of Vento Nuovo Games, who own the game.
 v0.23.0
 - Stacking (1.3): with the rules enforced, a move that would leave an Area over its Stacking Limit is refused at once,
   with the reason ("move a unit out of it first"); the Area is crossed out while you drag. The same end position is
