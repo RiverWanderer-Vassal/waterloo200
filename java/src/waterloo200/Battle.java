@@ -288,6 +288,7 @@ public final class Battle {
    * and what each side must take, all logged (Mark, 4 Dec 2026: "the other side is supposed to reveal blocks too").
    */
   public Command showdown() {
+    Ops.noUndoPast();                               // every block in the Area is now seen by both sides
     Command c = new NullCommand();
     for (Game.Block b : attackers) c = c.append(Ops.reveal(b));
     for (Game.Block b : isolated) c = c.append(Ops.reveal(b));
@@ -373,6 +374,9 @@ public final class Battle {
       int top = 0;
       for (Game.Block x : units) if (!dead.contains(x.u.id)) top = Math.max(top, x.u.strength[step.get(x.u.id)]);
       if (b.u.strength[step.get(id)] < top) return null;
+      // a unit that has taken part of a Damage takes the next hit too, until it is reduced: hits are not spread so that
+      // nobody loses a step ("The strongest unit(s) must be reduced first", 6.2.3.1.7; Mark's question, 4 Dec 2026)
+      for (java.util.Map.Entry<String, Integer> e : pending.entrySet()) if (e.getValue() > 0 && !e.getKey().equals(id)) return null;
       final Hit h = res.computeIfAbsent(id, k -> new Hit(b));
       final int p = pending.get(id) + 1;
       if (p >= b.u.hits[step.get(id)]) {

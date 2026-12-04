@@ -228,7 +228,8 @@ public final class Game {
   // ------------------------------------------------------------------ LOC (6.4.1) and Tactical Range (3.9.5.1)
 
   /**
-   * Areas within reach of from along a path through Areas controlled by this faction and uncontested; the path
+   * Areas within reach of from along a path through friendly-controlled, uncontested Areas (6.4.1; the British and
+   * the Prussians are friendly to each other, 2.0, so each may trace through the other's Areas); the path
    * may start and end in a contested Area. maxSteps < 0: unlimited. Returns Area id -> distance.
    */
   public static java.util.Map<String, Integer> reach(Data.Area from, char faction, int maxSteps,
@@ -242,13 +243,13 @@ public final class Game {
       final Data.Area a = q.poll();
       final int da = d.get(a.id);
       if (maxSteps >= 0 && da >= maxSteps) continue;
-      // a path may not cross a contested Area or one controlled by another faction (only start or end there)
-      if (a != from && (contested(a, where) || control(a, where, st) != faction)) continue;
+      // a path may not cross a contested Area or an enemy-controlled one (only start or end there) (6.4.1)
+      if (a != from && (contested(a, where) || !friendly(faction, control(a, where, st)))) continue;
       for (String n : a.adj) {
         final Data.Area b = Data.AREAS.get(n);
         if (b == null || d.containsKey(n)) continue;
         final char c = control(b, where, st);
-        if (c != faction && !contested(b, where)) continue;      // an end point may be contested, never enemy
+        if (!friendly(faction, c) && !contested(b, where)) continue; // an end point may be contested, never enemy (6.4.1)
         d.put(n, da + 1);
         q.add(b);
       }

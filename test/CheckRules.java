@@ -365,7 +365,26 @@ public class CheckRules extends VassalTest {
       final Object units = bc.getMethod("units", boolean.class).invoke(bt, false);
       final java.util.Map<?, ?> ways = (java.util.Map<?, ?>) bc.getMethod("choices", java.util.List.class, int.class, int.class).invoke(null, units, 1, 30);
       expect("losses: the winner has a choice", ways.size(), 2);
-      expect("losses: the default first", ways.keySet().iterator().next(), "Charlet absorbs 1 hit without loss");      // the dialog's text reports its wrapped height, so the dialog packs to fit and its buttons show (Mark, 4 Dec 2026)
+      expect("losses: the default first", ways.keySet().iterator().next(), "Charlet absorbs 1 hit without loss");      // hits are not spread so that nobody is reduced: two units needing 2 hits each, 2 hits (Mark's question, 4 Dec 2026)
+      {
+        final Class<?> game = cl.loadClass("waterloo200.Game"), blk = cl.loadClass("waterloo200.Game$Block");
+        final java.util.List<Object> two = new java.util.ArrayList<>();
+        for (Object b : (java.util.List<?>) game.getMethod("blocks").invoke(null)) {
+          final Object u = blk.getField("u").get(b);
+          final int st = (Integer) blk.getMethod("step").invoke(b);
+          final int str = ((int[]) u.getClass().getField("strength").get(u))[st];
+          if (((int[]) u.getClass().getField("hits").get(u))[st] != 2 || two.size() >= 2) continue;
+          if (two.isEmpty()) { two.add(b); continue; }
+          final Object u0 = blk.getField("u").get(two.get(0));
+          if (((int[]) u0.getClass().getField("strength").get(u0))[(Integer) blk.getMethod("step").invoke(two.get(0))] == str) two.add(b);
+        }
+        final Method play = bc.getMethod("play", java.util.List.class, java.util.List.class);
+        final String a = (String) blk.getField("u").get(two.get(0)).getClass().getField("id").get(blk.getField("u").get(two.get(0)));
+        final String b2 = (String) blk.getField("u").get(two.get(1)).getClass().getField("id").get(blk.getField("u").get(two.get(1)));
+        expect("losses: 2 hits on one white-dot unit reduce it", play.invoke(null, two, java.util.Arrays.asList(a, a)) != null, true);
+        expect("losses: 1 hit on each of two white-dot units is refused", play.invoke(null, two, java.util.Arrays.asList(a, b2)), null);
+      }
+      // the dialog's text reports its wrapped height, so the dialog packs to fit and its buttons show (Mark, 4 Dec 2026)
       final Method wr = cl.loadClass("waterloo200.Bar").getDeclaredMethod("wrapped", String.class, int.class);
       wr.setAccessible(true);
       final String one = "Final Result +13: the French win.";
@@ -489,6 +508,36 @@ public class CheckRules extends VassalTest {
       logged("reset: logged", act("reset"), "The Allies take back their moves and activations");
       expect("reset: back where it started", area(mover), from);
       expect("reset: nothing moved now", prop("Moved"), "");
+      // a Leader moved as the one unit of a Pass is not activated: he has his full MP (6.2.2 A, 3.9.1; the review)
+      final Class<?> blk = cl.loadClass("waterloo200.Game$Block");
+      final Method acting = engine.getClass().getDeclaredMethod("activating", blk);
+      acting.setAccessible(true);
+      final Object wel = cl.loadClass("waterloo200.Game").getMethod("block", GamePiece.class).invoke(null, Check.block("Wellington"));
+      expect("a Leader in a Pass keeps no MP back for a reveal", acting.invoke(null, wel), false);
+      // a Line of Communication may run through Areas the allied army controls (6.4.1, 2.0; the review)
+      final Class<?> game = cl.loadClass("waterloo200.Game"), areaC = cl.loadClass("waterloo200.Data$Area");
+      final Method reach = game.getMethod("reach", areaC, char.class, int.class, java.util.Map.class, java.util.Map.class);
+      Object x = null, y = null, z = null;
+      for (Object a : areas.values()) {
+        if (z != null) break;
+        for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+          final Object b2 = areas.get(n.toString());
+          if (b2 == null || z != null) continue;
+          for (Object n2 : (java.util.List<?>) b2.getClass().getField("adj").get(b2)) {
+            final Object c2 = areas.get(n2.toString());
+            if (c2 == null || c2 == a || ((java.util.List<?>) a.getClass().getField("adj").get(a)).contains(n2)) continue;
+            x = a; y = b2; z = c2; break;
+          }
+        }
+      }
+      final java.util.Map<String, Character> st = new java.util.HashMap<>();
+      for (Object k : areas.keySet()) st.put(k.toString(), 'F');
+      final String xi = (String) areaC.getField("id").get(x), yi = (String) areaC.getField("id").get(y), zi = (String) areaC.getField("id").get(z);
+      st.put(xi, 'B'); st.put(yi, 'P'); st.put(zi, 'B');
+      final java.util.Map<String, java.util.List<?>> none = new java.util.HashMap<>();
+      expect("LOC: the British trace through a Prussian Area", ((java.util.Map<?, ?>) reach.invoke(null, x, 'B', -1, none, st)).containsKey(zi), true);
+      st.put(yi, 'F');
+      expect("LOC: never through a French Area", ((java.util.Map<?, ?>) reach.invoke(null, x, 'B', -1, none, st)).containsKey(zi), false);
     }
     Check.side("French");
     act("impulse", "Pass");
@@ -919,6 +968,15 @@ public class CheckRules extends VassalTest {
     VASSAL.counters.DragBuffer.getBuffer().clear();
     expect("rules enforced: the disc is put back", disc.getPosition(), dwas);
     logged("rules enforced: the reason", (String) bar("refused"), "moved by the game while the rules are enforced");
+    // the refusal stays when a block is selected; only an accepted action clears it (the review, 4 Dec 2026)
+    {
+      final Method rf = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("refresh", boolean.class);
+      rf.setAccessible(true);
+      VASSAL.counters.KeyBuffer.getBuffer().add(b);
+      rf.invoke(null, false);
+      logged("refusal kept while a block is selected", (String) bar("refused"), "moved by the game while the rules are enforced");
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+    }
     // an activation outside a Tactical Action: refused, the Leader stays concealed
     key(b, KeyEvent.VK_V);
     expect("activation out of turn refused: still concealed", b.getProperty("ObscuredToOthers"), true);

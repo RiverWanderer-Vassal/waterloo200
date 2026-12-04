@@ -1,3 +1,35 @@
+v0.32.0
+Fixes from the game flow review, all of them:
+- Losses: hits must go on the strongest unit first, so 1 hit on each of two equal white-dot units is refused
+  (6.2.3.1.7). Two hits on one of them is allowed.
+- The game no longer ends when a Strategic Leader is dropped between Area outlines. Only one on his Morale track
+  counts as killed (6.2.3.1.9). A block dropped outside every Area is refused (1.2). Undo is offered after the game
+  ends.
+- Reorganization: each side sees only its own Factions' Reorganize buttons, each with "Do not reorganize" (6.4).
+  End the Turn is offered only once every Faction has reorganized or declined.
+- Battles: "Resolve a Battle" appears only while a Battle is left. An optional Battle is refused when the Battles
+  left are needed for the mandatory ones (6.2.3). A Strategic Action allows 1 new engagement per Side and 1 Battle
+  per Faction (6.1 A).
+- A Tactical Action that activates no Leader above Heart Level can be turned into a Pass ("Make this Impulse a
+  Pass"). The Tactical Action button is hidden when no Leader can be activated.
+- Artillery revealed in a Tactical Action is checked for the Combat Phase, enemy units, Tactical Range and MP
+  (3.10.1). In a Strategic Action, Artillery may be revealed as one of the units moved (Mark's ruling).
+- A Tactical Leader revealed after movement has begun, or moved without being revealed, is refused (3.9.1, 6.2.1).
+- Chemin Creux: the British are asked to call the reserve before the Showdown, once per Area per Impulse (6.2.3.1.2).
+- The first Battle's dialog says it ends the Movement Phase. The guide shows the Combat Phase and the Battles left.
+- Leaders and Artillery can never attack without a Combat Unit (3.4): refused at End the Impulse, with guide help.
+- The British and the Prussians may not end a move stacked together (2.0). Their Lines of Communication may run
+  through each other's Areas (6.4.1, 2.0).
+- Undo: offered only to the player who made the last action, and never past a Showdown or a random draw.
+- One Impulse at a time: a new Impulse is refused while one is under way (rules enforced).
+- A Leader moved in a Pass or a Strategic Action has his full MP. He keeps 1 MP back only when he is activated.
+- "Strategic Action: Reinforcements" is hidden when the Reserve Pool is empty.
+- No losses dialog when there are no hits to take. If the losses list is cut at 30 outcomes, the dialog says so.
+- A refusal stays in the bar until an accepted action, not just until a block is selected.
+- The log no longer says "offboard": places beside the board or between Areas are named.
+- Long text wraps in the Battle dialog, the Reorganization dialog and the hand band caption. Long beginner help
+  scrolls within a quarter of the map's height.
+- End the Impulse and End the Turn ask first when Reinforcements are not placed.
 v0.31.0
 - Fixed a wrong "isolated" refusal. A unit's Line of Communication (6.4.1) was judged from where the move ended, not
   where it started. So a unit in its LOC was refused, as isolated, when it moved into an enemy Area with no French

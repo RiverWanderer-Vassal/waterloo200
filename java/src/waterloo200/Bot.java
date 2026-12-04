@@ -105,7 +105,7 @@ final class Bot {
   }
 
   private static void send(Command c) {
-    if (c != null && !c.isNull()) GameModule.getGameModule().sendAndLog(c);
+    if (c != null && !c.isNull()) GameModule.getGameModule().sendAndLog(c.append(Game.set("LastBy", "Bot")));
     Bar.refresh(true);
   }
 
@@ -309,11 +309,17 @@ final class Bot {
         if (!boost) return null;
       }
       final Game.Path p = Game.path(b, start, to, where, st);
-      final int allow = b.u.leader() ? b.u.mp - 1 : b.u.mp + (boost ? 1 : 0);
+      final int allow = Engine.activating(b) ? b.u.mp - 1 : b.u.mp + (boost ? 1 : 0);
       if (p == null || p.cost > allow) return null;
       // a new engagement only within what the Impulse allows (6.2.3)
       if (Game.enemyIn(to, b.faction(), where) && !Game.contested(to, where)
-          && Engine.newEngagements().size() >= Engine.battleLimit()) return null;
+          && Engine.newEngagements().size() >= Engine.engagementLimit()) return null;
+      // Leaders and Artillery never attack without a Combat Unit (3.4): only into an enemy Area one already holds
+      if (!b.u.combat() && Game.enemyIn(to, b.faction(), where)) {
+        boolean cu = false;
+        for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) if (x.side().equals(b.side()) && x.u.combat()) cu = true;
+        if (!cu) return null;
+      }
       doing = b.u.name + " from " + b.area().title + " to " + to.title;
       return Engine.instance().moveTo(b.p, to.id);
     };

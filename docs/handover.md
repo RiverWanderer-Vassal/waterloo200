@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
-Status on 3 December 2026:
-- **Version:** v0.23.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+Status on 4 December 2026:
+- **Version:** v0.32.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -522,6 +522,20 @@ Status on 3 December 2026:
 - `CheckDiscord`: the Discord status lines for each state and level, and one status sent through the transport to a
   stand-in Discord socket (handshake with the Vassal application id, then SET_ACTIVITY).
 - Builds that pass: `ART_DIR=art-private ./build.sh`, the same without art (placeholders), and `--plain`.
+
+- 2026-12-04 (v0.32.0): all fixes from Fable's review "Waterloo 200: game flow and UI review" (Claude Doc
+  https://claude.ai/artifact/6MT4hGPWnzBxeWN3jgYqZx). Rulings and readings, told to Mark:
+  - Losses (6.2.3.1.7): "strongest unit(s) must be reduced first", so hits can't be spread over equal white-dot
+    units to absorb both. `Battle.play` refuses a hit on another unit while one has partial hits pending.
+  - Strategic Action (6.1 A): at most 1 new engagement per Side, at most 1 Battle per Faction (`engagementLimit`,
+    `battleLimit`).
+  - Artillery in a Strategic Action (Mark, 4 Dec: "Yes, as one of the units moved"): it counts against the SV.
+  - LOC (6.4.1 "friendly-controlled", 2.0 British and Prussians friendly): `Game.reach` crosses ally Areas.
+  - A Leader's 1 MP reserve applies only when activating (`Engine.activating`: Tactical Action or Reorganization).
+  New global properties: `CheminAsk` (area|committed while the British answer the Chemin Creux question),
+  `CheminDone` (Areas where it was asked this Impulse) and `LastBy` (who made the last action, for Undo).
+  `Ops.noUndoPast()` calls `BasicLogger.blockUndo(1)` after a Showdown or a random draw. Two catch-all zones
+  ("Beside the board", "the board, outside the Areas") come last on the board, so Vassal never reports "offboard".
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
