@@ -562,7 +562,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if ("Tactical".equals(type)) {
       boolean ok = false;
       for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.value() > 0) ok = true; }
-      if (!ok) c = c.append(check("6.2", "a Tactical Action needs at least one activated Tactical Leader above Heart Level."));
+      // logged, never refused: by now nothing can put it right (Mark's game, 4 Dec 2026: End the Impulse refused for
+      // good after two Heart Level Leaders had moved and fought). It is enforced when the Movement Phase begins.
+      if (!ok) c = c.append(note("6.2.1", "a Tactical Action needs at least one activated Tactical Leader above Heart Level."));
     }
     // stacking at the end of movement (1.3, 6.2.2: "Units can overstack during movement, but not at the end"). With a
     // Battle fought, the Movement Phase ended at the first Battle and was checked there (battle()); nothing can be
@@ -722,6 +724,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         boolean first = true;
         for (String id : movedFrom.keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) first = false; }
         if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(Game.set("ControlMove", Game.prop("Control")));   // the Movement Phase begins
+        if (first && Game.setProp("ActivatedArt").isEmpty()) c = c.append(heartCheck());
       }
       movedFrom.putIfAbsent(b.u.id, startId);
       final int before = mv.from.equals(start) ? 0 : spent().getOrDefault(b.u.id, 0);
@@ -1076,6 +1079,33 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   }
 
   /** A block was just revealed by its owner: activations (3.9.1, 3.10.1, 6.2.1). */
+  /** Whether one of these activated Tactical Leaders is above Heart Level (Tactical Value above 0, 6.2.1). */
+  static boolean aboveHeart(Set<String> activated) {
+    for (String id : activated) { final Game.Block l = Game.byId(id); if (l != null && l.value() > 0) return true; }
+    return false;
+  }
+
+  /** How many more Tactical Leaders this side may still activate (each Faction up to its Strategic Value, 6.2.1). */
+  static int freeActivations(String side, Set<String> activated) {
+    int free = 0;
+    for (String f : factions(side)) {
+      int n = 0;
+      for (String id : activated) { final Game.Block l = Game.byId(id); if (l != null && l.u.faction.equals(f)) n++; }
+      free += Math.max(0, sv(f) - n);
+    }
+    return free;
+  }
+
+  /**
+   * 6.2.1: "at least one of which must have a Tactical Value greater than 0". Checked when the Movement Phase begins
+   * (the first unit moved or Artillery activated) and at the first Battle, while another Leader can still be activated.
+   */
+  Command heartCheck() {
+    if (!"Tactical".equals(Game.prop("Impulse")) || aboveHeart(Game.setProp("Activated"))) return new NullCommand();
+    return check("6.2.1", "a Tactical Action needs at least one activated Tactical Leader above Heart Level: activate one"
+                          + " before moving units or fighting.");
+  }
+
   Command revealed(Game.Block b) {
     Data.load();
     if (!"true".equals(Game.prop("Deployed")) || !b.onMap()) return new NullCommand();
@@ -1104,6 +1134,10 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if (spent + 1 > b.u.mp) c = c.append(check("3.9.1", b.u.name + " moved " + spent + " MP and revealing costs 1 more: the"
                                                        + " most is " + (b.u.mp - 1) + " MP then the reveal."));
       if ("Combat".equals(Game.prop("Phase"))) c = c.append(check("6.2.1", "Tactical Leaders are activated before movement and combat."));
+      if (!aboveHeart(act) && freeActivations(b.side(), act) == 0) {
+        c = c.append(check("6.2.1", "at least one activated Tactical Leader must be above Heart Level; with " + b.u.name
+                                    + " every activation is used and none is."));
+      }
     }
     else if (b.u.artillery()) {
       if ("Pass".equals(impulse) || "None".equals(impulse) || !b.side().equals(Game.prop("ImpulseSide"))) {
@@ -1112,7 +1146,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       final Set<String> act = Game.setProp("ActivatedArt");
       boolean moving = !act.isEmpty();
       for (String id : moved().keySet()) { final Game.Block x = Game.byId(id); if (x != null && !"TL".equals(x.u.type)) moving = true; }
-      if (!moving) c = c.append(Game.set("ControlMove", Game.prop("Control")));   // the Movement Phase begins
+      if (!moving) c = c.append(Game.set("ControlMove", Game.prop("Control"))).append(heartCheck());   // the Movement Phase begins
       act.add(b.u.id);
       c = c.append(Game.set("ActivatedArt", act)).append(Ops.log(b.u.name + " is activated and may be committed to a Battle in an adjacent Area (3.10.1)."));
       if (b.value() == 0) c = c.append(check("3.10.2", "at Pawn Level, Artillery cannot fire into adjacent Areas."));
@@ -1160,6 +1194,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       int n = 0;
       for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
       if (n >= sv(b.u.faction)) return false;
+      final Set<String> act = Game.setProp("Activated");
+      if (b.value() == 0 && !aboveHeart(act) && freeActivations(b.side(), act) <= 1) return false;   // 6.2.1
       if (!Game.inLoc(b, where, st)) return false;
       return spent + 1 <= b.u.mp;
     }
@@ -1264,6 +1300,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (fought.isEmpty()) {
       for (String[] o : overstacked(where)) c = c.append(note(o[0], o[1] + " Units may not overstack at the end of movement."));
     }
+    if (fought.isEmpty() && "Tactical".equals(impulse)) c = c.append(heartCheck());
     if (fought.contains(a.id)) c = c.append(check("6.2.3.1.10", "a Battle lasts one round: " + a.title + " has already fought this Impulse."));
     fought.add(a.id);
     if (fought.size() > battleLimit()) {

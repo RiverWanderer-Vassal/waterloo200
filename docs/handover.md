@@ -446,6 +446,14 @@ Status on 3 December 2026:
   loser applies losses first, then the winner, so the loser never sees the winner's choice and the winner does see
   the loser's.
 
+- 2026-12-04 (v0.28.0): Mark's game was stuck. Two Heart Level Leaders were activated, units moved and fought, and
+  then the 6.2 check in `endImpulse` refused End the Impulse for good. Rule 6.2.1 is now checked by `heartCheck()`
+  when the Movement Phase begins (first non-TL move or Artillery activation) and at the first Battle. `canActivate`
+  and `revealed` stop a Heart Level Leader from taking the last free activation (`freeActivations`) when none
+  above Heart Level is activated. In `endImpulse` the check is now a `note` (logged, never refused). This follows
+  the stacking fix: never refuse at the end of the Impulse what nothing can put right. Mark (4 Dec): keep rule 2.0
+  for Prussian and British control, because the rules take precedence over his suggestions.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:

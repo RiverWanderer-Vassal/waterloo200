@@ -180,6 +180,35 @@ public class CheckRules extends VassalTest {
       expect("reveal: undone", prop("Activated"), "");
       VASSAL.counters.KeyBuffer.getBuffer().clear();
     }
+    // 6.2.1: at least one activated Tactical Leader above Heart Level. Checked when movement begins, never at the end of
+    // the Impulse, where nothing could put it right (Mark's game, 4 Dec 2026: End the Impulse refused for good)
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> game = cl.loadClass("waterloo200.Game"), blk = cl.loadClass("waterloo200.Game$Block");
+      final Class<?> ops = cl.loadClass("waterloo200.Ops"), eng = cl.loadClass("waterloo200.Engine");
+      final Object der = game.getMethod("byId", String.class).invoke(null, "France-002");
+      final Object u = blk.getField("u").get(der);
+      final int steps = (Integer) u.getClass().getMethod("steps").invoke(u);
+      final int was = (Integer) blk.getMethod("step").invoke(der);
+      final Method ss = ops.getDeclaredMethod("setStep", blk, int.class);
+      ss.setAccessible(true);
+      ss.invoke(null, der, steps - 1);                                   // d'Erlon at Heart Level
+      final Method ca = eng.getDeclaredMethod("canActivate", blk);
+      ca.setAccessible(true);
+      final Method fa = eng.getDeclaredMethod("freeActivations", String.class, java.util.Set.class);
+      fa.setAccessible(true);
+      final int free = (Integer) fa.invoke(null, "French", new java.util.HashSet<String>());
+      expect("heart level: d'Erlon may be activated while another Leader can still be", ca.invoke(null, der), free > 1);
+      final Method hc = eng.getDeclaredMethod("heartCheck");
+      hc.setAccessible(true);
+      expect("heart level: none activated yet, so a move is refused", hc.invoke(engine) instanceof VASSAL.command.NullCommand, false);
+      final java.lang.reflect.Field fired = eng.getDeclaredField("FIRED");
+      fired.setAccessible(true);
+      ((java.util.List<?>) fired.get(null)).clear();                     // the trial check is not part of the next action
+      ss.invoke(null, der, was);
+      expect("heart level: back to full strength", blk.getMethod("step").invoke(der), was);
+      expect("heart level: offered again", ca.invoke(null, der), true);
+    }
     log = key(id("France-002"), KeyEvent.VK_V);
     logged("activation", log, "d'Erlon is activated (Tactical Range 2 Areas)");
     if (System.getProperty("w200.pictures") != null) {
