@@ -164,14 +164,23 @@ final class Moves {
 
   // ------------------------------------------------------------------ drawing
 
+  /** The Area chosen in the Resolve a Battle dialog, lit while the dialog is open (Mark, 4 Dec 2026), else null. */
+  static volatile Data.Area battleArea;
+
+  /** Repaints every map (the battle Area lit or no longer lit). */
+  static void repaintAll() {
+    for (Map m : Map.getMapList()) if (m.getView() != null) m.getView().repaint();
+  }
+
   /** The lit Areas, under the pieces. */
   private void lit(Graphics2D g, Map m) {
-    final Game.Block b = picked();
-    if (b == null) return;
+    final Data.Area battle = battleArea;
+    final Game.Block b = battle == null ? picked() : null;
+    if (b == null && battle == null) return;
     final double os = g.getDeviceConfiguration().getDefaultTransform().getScaleX();
     final Object aa = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-    for (Data.Area a : allowed(b)) {
+    for (Data.Area a : battle != null ? java.util.Collections.singletonList(battle) : allowed(b)) {
       final Path2D shape = outline(m, a, os);
       if (shape == null) continue;
       g.setColor(View.litFill());
@@ -205,7 +214,7 @@ final class Moves {
 
   /** The signs on the lit Areas, and the No Entry sign at the pointer of a drag over a place not allowed. */
   private void signs(Graphics2D g0, Map m) {
-    final Game.Block b = picked();
+    final Game.Block b = battleArea == null ? picked() : null;
     if (b == null) return;
     final Graphics2D g = (Graphics2D) g0.create();
     try {

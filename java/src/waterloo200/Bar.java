@@ -274,7 +274,7 @@ final class Bar {
         if (!solo && !Engine.sideOf(me).equals("French".equals(f) ? "French" : "Allies")) continue;
         final Game.Block sl = Game.leader(f);
         if ("Prussian".equals(f) && (sl == null || !sl.onMap())) continue;
-        choices.add(new Choice(Tr.t("bar.reorganize", Tr.side(f)), () -> act("reorganize", f)));
+        choices.add(new Choice(Tr.t("bar.reorganize", Tr.side(f)), () -> reorganize(f)));
         if (Bot.waitsToReorganize()) choices.add(new Choice(Tr.t("bar.skipReorg", Tr.side(f)), () -> act("skipReorg", f)));
       }
       // the bot reorganizes after the player: the turn ends when it has (it ends the turn itself)
@@ -346,6 +346,46 @@ final class Bar {
     Engine.FIRED.clear();
     Engine.FIRED.addAll(outer);
     return c;
+  }
+
+  /**
+   * Reorganize (6.4), choosing which Tactical Leaders get the steps the Strategic Value allows (Mark, 4 Dec 2026: "I
+   * never saw an option to recover leader steps"). The dialog starts from the default (the most reduced first); with
+   * no Leader to restore it reorganizes straight away. Cancel does nothing.
+   */
+  private static Command reorganize(String f) {
+    final List<Game.Block> ls = Engine.restorable(f);
+    final Game.Block sl = Game.leader(f);
+    final int sv = sl == null ? 0 : Game.sv(sl);
+    if (ls.isEmpty() || sv == 0) return act("reorganize", f);
+    final List<String> plan = Engine.restorePlan(f, sv);
+    final JPanel p = new JPanel(new java.awt.GridLayout(0, 2, 8, 4));
+    final java.util.Map<String, javax.swing.JSpinner> spin = new java.util.LinkedHashMap<>();
+    for (Game.Block l : ls) {
+      int n = 0;
+      for (String id : plan) if (id.equals(l.u.id)) n++;
+      final javax.swing.JSpinner sp = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(n, 0, Math.min(l.step(), sv), 1));
+      p.add(new javax.swing.JLabel(Tr.t("dlg.reorg.leader", l.u.name, l.area().title, l.step())));
+      p.add(sp);
+      spin.put(l.u.id, sp);
+    }
+    final JPanel all = new JPanel(new BorderLayout(0, 8));
+    final JTextArea head = area(Font.PLAIN, new Color(20, 20, 20));
+    head.setText(Tr.t("dlg.reorg.steps", sv, sl.u.name));
+    head.setColumns(36);
+    all.add(head, BorderLayout.NORTH);
+    all.add(p, BorderLayout.CENTER);
+    while (true) {
+      final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), all, Tr.t("bar.reorganize", Tr.side(f)),
+                                                   JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+      if (ok != JOptionPane.OK_OPTION) return null;
+      final List<String> chosen = new ArrayList<>();
+      for (java.util.Map.Entry<String, javax.swing.JSpinner> e : spin.entrySet()) {
+        for (int i = 0; i < (Integer) e.getValue().getValue(); i++) chosen.add(e.getKey());
+      }
+      if (chosen.size() <= sv) return act("reorganize", f, String.join(",", chosen));
+      JOptionPane.showMessageDialog(map == null ? null : map.getView(), Tr.t("dlg.reorg.tooMany", sv, chosen.size()));
+    }
   }
 
   /**

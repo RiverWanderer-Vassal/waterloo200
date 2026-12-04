@@ -361,9 +361,11 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "deploy": return deploy();
     case "impulse": return startImpulse(a[0]);
     case "battle": return battle(Data.AREAS.get(a[0]), a.length > 1 && !a[1].isEmpty() ? Arrays.asList(a[1].split(",")) : new ArrayList<>());
+    case "battleRevealing": return battleRevealing(Data.AREAS.get(a[0]), a[1].isEmpty() ? new ArrayList<>() : Arrays.asList(a[1].split(",")),
+                                                   a[2].isEmpty() ? new ArrayList<>() : Arrays.asList(a[2].split(",")));
     case "chemin": return chemin(Data.AREAS.get(a[0]));
     case "endImpulse": return endImpulse();
-    case "reorganize": return reorganize(a[0]);
+    case "reorganize": return reorganize(a[0], a.length > 1 ? Arrays.asList(a[1].isEmpty() ? new String[0] : a[1].split(",")) : null);
     case "skipReorg": return skipReorganization(a[0]);
     case "bot": return Bot.set(a.length > 0 ? a[0] : "");
     case "endTurn": return endTurn();
@@ -1285,7 +1287,42 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   // ------------------------------------------------------------------ reorganization (6.4) and the end of the turn
 
-  Command reorganize(String faction) {
+  Command reorganize(String faction) { return reorganize(faction, null); }
+
+  /** The Tactical Leaders the faction's Strategic Leader may restore now: reduced, on the map, in LOC (6.4, 6.4.1). */
+  static List<Game.Block> restorable(String faction) {
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    final List<Game.Block> out = new ArrayList<>();
+    for (Game.Block l : Game.blocks()) {
+      if ("TL".equals(l.u.type) && l.u.faction.equals(faction) && l.onMap() && l.step() > 0 && Game.inLoc(l, where, st)) out.add(l);
+    }
+    return out;
+  }
+
+  /** The steps restored when the player does not choose: one at a time to the most reduced, up to the SV (ids). */
+  static List<String> restorePlan(String faction, int sv) {
+    final java.util.Map<String, Integer> step = new java.util.LinkedHashMap<>();
+    for (Game.Block l : restorable(faction)) step.put(l.u.id, l.step());
+    final List<String> plan = new ArrayList<>();
+    for (int left = sv; left > 0; left--) {
+      String best = null;
+      for (java.util.Map.Entry<String, Integer> e : step.entrySet()) {
+        if (e.getValue() > 0 && (best == null || e.getValue() > step.get(best))) best = e.getKey();
+      }
+      if (best == null) break;
+      plan.add(best);
+      step.put(best, step.get(best) - 1);
+    }
+    return plan;
+  }
+
+  /**
+   * Reorganization (6.4). plan: the Tactical Leaders to restore, one id per step (an id twice for two steps), as the
+   * player shared them out (Mark, 4 Dec 2026: "I never saw an option to recover leader steps"); null for the default
+   * ({@link #restorePlan}).
+   */
+  Command reorganize(String faction, List<String> plan) {
     Command c = new NullCommand();
     if (!"Reorganization".equals(Game.prop("Phase"))) {
       c = c.append(check("6.4", "reorganization happens after two consecutive passes, at the end of the turn."));
@@ -1314,22 +1351,30 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final int sv = Game.sv(sl);
     c = c.append(Ops.reveal(sl)).append(Ops.log(sl.u.name + " is activated in " + hq.title + " (Strategic Value " + sv + ") to reorganize the "
                                                  + faction + " (6.4)."));
-    // restore Tactical Leaders in LOC, the most reduced first, one step per point of Strategic Value
-    int left = sv;
+    // restore Tactical Leaders in LOC, one step per point of Strategic Value: as the player chose, else the most
+    // reduced first
+    final List<String> steps = plan == null ? restorePlan(faction, sv) : plan;
+    final List<String> ok = new ArrayList<>();
+    for (Game.Block l : restorable(faction)) ok.add(l.u.id);
+    if (steps.size() > sv) c = c.append(check("6.4", "the Strategic Leader restores up to " + sv + " steps (his Strategic Value); "
+                                                     + steps.size() + " were chosen."));
     final List<String> restored = new ArrayList<>();
-    while (left > 0) {
-      Game.Block best = null;
-      for (Game.Block l : Game.blocks()) {
-        if (!"TL".equals(l.u.type) || !l.u.faction.equals(faction) || !l.onMap() || l.step() == 0) continue;
-        if (!Game.inLoc(l, where, st)) continue;
-        if (best == null || l.step() > best.step()) best = l;
+    final java.util.Map<String, Integer> now = new java.util.HashMap<>();
+    for (String id : steps) {
+      final Game.Block l = Game.byId(id);
+      if (l == null || !ok.contains(id)) {
+        c = c.append(check("6.4, 6.4.1", (l == null ? id : l.u.name) + " cannot be restored: only reduced Tactical Leaders of the "
+                                         + faction + " in LOC can."));
+        continue;
       }
-      if (best == null) break;
-      c = c.append(Ops.setStep(best, best.step() - 1));
-      restored.add(best.u.name);
-      left--;
+      final int st0 = now.getOrDefault(id, l.step());
+      if (st0 == 0) { c = c.append(check("6.4", l.u.name + " is already at full strength.")); continue; }
+      now.put(id, st0 - 1);
+      c = c.append(Ops.setStep(l, st0 - 1));
+      restored.add(l.u.name);
     }
-    c = c.append(Ops.log(restored.isEmpty() ? "No Tactical Leader needs restoring." : "Tactical Leaders restored: "
+    c = c.append(Ops.log(restored.isEmpty() ? (ok.isEmpty() ? "No Tactical Leader needs restoring." : "No Tactical Leader restored.")
+                                            : "Tactical Leaders restored: "
                                                 + String.join(", ", restored) + "."));
     c = c.append(reinforce(faction, "6.4"));
     // the Strategic Leader is deactivated: reduced (not at Heart Level) and concealed
@@ -1557,18 +1602,66 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         cb.putClientProperty("id", g.u.id);
         boxes.add(cb); guns.add(cb);
       }
+      // Artillery or Leaders beside the Area that may still be revealed to activate them (before the first Battle
+      // only: 3.10.1 Artillery in the Movement Phase, 3.9.1 Leaders in the Activation Phase; Mark, 4 Dec 2026)
+      for (Game.Block g : revealable(a, side)) {
+        final JCheckBox cb = new JCheckBox(Tr.t(g.u.artillery() ? "dlg.battle.revealGun" : "dlg.battle.revealLeader",
+                                                g.u.name, g.area().title));
+        cb.putClientProperty("id", g.u.id);
+        cb.putClientProperty("reveal", Boolean.TRUE);
+        boxes.add(cb); guns.add(cb);
+      }
       if (boxes.isEmpty()) guns.add(new JLabel(Tr.t("dlg.none")));
       guns.revalidate(); guns.repaint();
+      Moves.battleArea = a;                       // the Area lit on the map while it is chosen (Mark, 4 Dec 2026)
+      Moves.repaintAll();
     };
     area.addActionListener(e -> { fill.run(); javax.swing.SwingUtilities.getWindowAncestor(p).pack(); });
     fill.run();
-    if (JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.battle.title"),
-                                      JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-    final List<String> ids = new ArrayList<>();
-    for (JCheckBox cb : boxes) if (cb.isSelected()) ids.add((String) cb.getClientProperty("id"));
+    final int ok;
+    try {
+      ok = JOptionPane.showConfirmDialog(GameModule.getGameModule().getPlayerWindow(), p, Tr.t("dlg.battle.title"),
+                                         JOptionPane.OK_CANCEL_OPTION);
+    }
+    finally {
+      Moves.battleArea = null;
+      Moves.repaintAll();
+    }
+    if (ok != JOptionPane.OK_OPTION) return;
+    final List<String> ids = new ArrayList<>(), reveal = new ArrayList<>();
+    for (JCheckBox cb : boxes) {
+      if (!cb.isSelected()) continue;
+      final String id = (String) cb.getClientProperty("id");
+      if (cb.getClientProperty("reveal") != null) reveal.add(id);
+      if (cb.getClientProperty("reveal") == null || Game.byId(id).u.artillery()) ids.add(id);
+    }
     final Data.Area a = Data.byTitle((String) area.getSelectedItem());
-    GameModule.getGameModule().sendAndLog(battle(a, ids));
+    GameModule.getGameModule().sendAndLog(battleRevealing(a, reveal, ids));
     Guide.hint();
+  }
+
+  /** The attacker's blocks beside the Area that may be revealed now to add to its Battle (see {@link #canActivate}). */
+  static List<Game.Block> revealable(Data.Area a, String side) {
+    final List<Game.Block> out = new ArrayList<>();
+    if (a == null) return out;
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    for (String n : a.adj) {
+      for (Game.Block g : where.getOrDefault(n, new ArrayList<>())) {
+        if (!g.side().equals(side) || !(g.u.artillery() || "TL".equals(g.u.type))) continue;
+        if (canActivate(g)) out.add(g);
+      }
+    }
+    return out;
+  }
+
+  /** Reveals (activates) these blocks first, then fights the Battle with the committed Artillery. */
+  Command battleRevealing(Data.Area a, List<String> reveal, List<String> committed) {
+    Command c = new NullCommand();
+    for (String id : reveal) {
+      final Command r = Bar.reveal(Game.byId(id));
+      if (r != null) c = c.append(r);
+    }
+    return c.append(battle(a, committed));
   }
 
   private void cheminDialog() {

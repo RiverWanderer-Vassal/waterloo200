@@ -399,6 +399,16 @@ Status on 3 December 2026:
   modes; `Bar.reveal` runs `Ops.reveal` + `Engine.revealed` through `vet`, as the bots do. Strategic Leaders (only in
   Reorganization) and the Grande Batterie optional rule are not offered.
 
+- 2026-12-04 (v0.24.0, same PR): the Resolve a Battle dialog lights its Area (`Moves.battleArea`, drawn in place of the
+  picked block's places) and lists `Engine.revealable(area, side)` as "Reveal ... now" boxes (artillery boxes also
+  commit it; `battleRevealing`). Revealed blocks in an Area (`W200Map.laidDown`) are drawn with `flat()` in the
+  standing views, before the standing blocks of their stack, and are found there by a click; in the Flat view
+  `Rules.draw` outlines them in Okabe-Ito yellow (240, 228, 66) on a dark keyline (Mark chose: flat in 3D, outline in
+  Flat, colour-blind safe). Reorganize asks which TLs get the SV's steps (`Bar.reorganize`, `act("reorganize", f,
+  "id,id")`; default `restorePlan`, most reduced first; the bots keep the default). Mark's questions answered: a Pass
+  allows no Combat at all, even in Areas already contested (6.3). Area 54/41 polygons fixed at the road (top right of
+  54), checked against Map.jpg.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
