@@ -172,7 +172,7 @@ final class Bar {
                      + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
                      + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused + "|"
                      + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
-                     + Game.prop("Bot") + "|" + Bot.paused + "|" + selected();
+                     + Game.prop("Bot") + "|" + Bot.paused + "|" + selected() + "|" + Game.prop("BattleOn");
     if (!force && k.equals(key)) return;
     if (!k.equals(key) && !force) refused = "";
     key = k;
@@ -255,9 +255,16 @@ final class Bar {
       Bot.choices(choices);
       return;
     }
+    if (!Game.prop("BattleOn").isEmpty() && battle(me, solo)) return;
     if (!Engine.enforced()) {
       prompt = Tr.t("bar.free", next);
-      if (!me.isEmpty()) { addReveals(me, solo); addUndo(); }
+      if (!me.isEmpty()) {
+        addReveals(me, solo);
+        if (Engine.canReset() && (solo || Engine.sideOf(me).equals(Game.prop("ImpulseSide")))) {
+          choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
+        }
+        addUndo();
+      }
       return;
     }
     final String actor = actor();
@@ -296,6 +303,7 @@ final class Bar {
         }
         addReveals(me, solo);
         choices.add(new Choice(Tr.t("bar.endImpulse"), () -> act("endImpulse")));
+        if (Engine.canReset()) choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
       }
     }
     addUndo();
@@ -412,8 +420,67 @@ final class Bar {
     }
   }
 
+  /**
+   * A Battle fought step by step (Engine.battleStaged): the bar says what each side does now and offers the step to
+   * the side whose turn it is; both see the revealed blocks, the losses taken, and the end (Mark, 4 Dec 2026).
+   */
+  private static boolean battle(String me, boolean solo) {
+    final Battle bt = Engine.battleOn();
+    if (bt == null) return false;
+    final String stage = Engine.battleStage(), actor = Engine.battleActor();
+    final boolean loser = "loser".equals(stage);
+    final String text = "end".equals(stage) ? Tr.t("bar.battleOver", bt.area.title)
+        : Tr.t("bar.battleHits", bt.area.title, Tr.side(faction(bt.faction(loser))), bt.hits(loser));
+    final boolean mine = solo || (!me.isEmpty() && Engine.sideOf(me).equals(actor));
+    if (!mine) {
+      prompt = Tr.t("bar.waiting", Tr.side(actor), text);
+      // one's own hits may be taken back until the other side has acted (Mark, 4 Dec 2026: "as long as no hidden
+      // information has been revealed since"): the loser while the winner has not taken his, the winner before the end
+      final boolean justTook = !me.isEmpty() && (("winner".equals(stage) && Engine.sideOf(me).equals(bt.sideOf(true)))
+                                                 || ("end".equals(stage) && Engine.sideOf(me).equals(bt.sideOf(false))));
+      if (justTook) addUndo();
+      return true;
+    }
+    prompt = text;
+    if ("end".equals(stage)) choices.add(new Choice(Tr.t("bar.endBattle"), () -> act("endBattle")));
+    else choices.add(new Choice(Tr.t("bar.takeHits", bt.hits(loser)), () -> takeHits(bt, loser)));
+    addUndo();
+    return true;
+  }
+
+  private static String faction(char f) { return f == 'F' ? "French" : (f == 'B' ? "British" : "Prussian"); }
+
+  /** The losses dialog: each different outcome the rules allow, the default (strongest first) chosen. */
+  private static Command takeHits(Battle bt, boolean loser) {
+    final java.util.LinkedHashMap<String, List<String>> ways = Battle.choices(bt.units(loser), bt.hits(loser), 30);
+    if (ways.isEmpty()) return act("losses");
+    final JPanel p = new JPanel(new BorderLayout(0, 8));
+    final JTextArea head = area(Font.PLAIN, new Color(20, 20, 20));
+    head.setColumns(40);
+    head.setText(Tr.t("dlg.hits.ask", Tr.side(faction(bt.faction(loser))), bt.hits(loser)));
+    p.add(head, BorderLayout.NORTH);
+    final JPanel list = new JPanel();
+    list.setLayout(new javax.swing.BoxLayout(list, javax.swing.BoxLayout.Y_AXIS));
+    final javax.swing.ButtonGroup g = new javax.swing.ButtonGroup();
+    final List<javax.swing.JRadioButton> rs = new ArrayList<>();
+    for (String k : ways.keySet()) {
+      final javax.swing.JRadioButton r = new javax.swing.JRadioButton("<html><body style='width:380px'>" + k + "</body></html>", rs.isEmpty());
+      g.add(r); list.add(r); rs.add(r);
+    }
+    p.add(list, BorderLayout.CENTER);
+    final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), p, Tr.t("dlg.hits.title", bt.area.title),
+                                                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (ok != JOptionPane.OK_OPTION) return null;
+    int i = 0;
+    for (java.util.Map.Entry<String, List<String>> e : ways.entrySet()) {
+      if (rs.get(i++).isSelected()) return act("losses", String.join(",", e.getValue()));
+    }
+    return null;
+  }
+
   /** The side whose turn it is now (French or Allies), or null when either may act. */
   static String actor() {
+    if (!Game.prop("BattleOn").isEmpty()) { final String a = Engine.battleActor(); if (a != null) return a; }
     final String phase = Game.prop("Phase");
     if ("Reorganization".equals(phase)) {
       final String first = Engine.other(Game.prop("Initiative"));

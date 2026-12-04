@@ -1,3 +1,14 @@
+v0.25.0
+- Battles go step by step when you Resolve a Battle (6.2.3.1). Each step is logged, and the Area stays lit for both
+  players.
+  - Showdown: every block in the Area is revealed, the defender's too, and the Fire and the Final Result are logged.
+  - The loser, then the winner, chooses which of his units take his hits (6.2.3.1.7). A dialog lists every outcome
+    the rules allow, with the strongest-first one already chosen.
+  - The attacker then ends the Battle, and the blocks are concealed again (6.2.3.1.10).
+  - Until the other side acts, Undo takes your hits back.
+  - A bot takes its own hits at once. The bots still fight their own Battles in one go.
+- "Take back all moves and activations": until the first Battle of an Impulse, the side moving can put every block
+  back where it started, concealed, with control as it was.
 v0.24.0
 - Reveal on the bar: when you click or move one of your blocks and the rules let you reveal it now to activate it, the
   bar offers "Reveal <name> to activate it (1 MP)". A Tactical Leader is offered in your Tactical Action until other

@@ -174,7 +174,9 @@ final class Moves {
 
   /** The lit Areas, under the pieces. */
   private void lit(Graphics2D g, Map m) {
-    final Data.Area battle = battleArea;
+    // the Area lit: the one chosen in Resolve a Battle, else the one being fought step by step, for both players
+    Data.Area battle = battleArea;
+    if (battle == null && !Game.prop("BattleOn").isEmpty()) battle = Data.AREAS.get(Game.prop("BattleOn").split("\\|")[0]);
     final Game.Block b = battle == null ? picked() : null;
     if (b == null && battle == null) return;
     final double os = g.getDeviceConfiguration().getDefaultTransform().getScaleX();
@@ -214,7 +216,7 @@ final class Moves {
 
   /** The signs on the lit Areas, and the No Entry sign at the pointer of a drag over a place not allowed. */
   private void signs(Graphics2D g0, Map m) {
-    final Game.Block b = battleArea == null ? picked() : null;
+    final Game.Block b = battleArea == null && Game.prop("BattleOn").isEmpty() ? picked() : null;
     if (b == null) return;
     final Graphics2D g = (Graphics2D) g0.create();
     try {
