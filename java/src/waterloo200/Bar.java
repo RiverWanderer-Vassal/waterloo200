@@ -600,8 +600,19 @@ final class Bar {
 
   /** The losses dialog: each different outcome the rules allow, the default (strongest first) chosen. */
   private static Command takeHits(Battle bt, boolean loser) {
-    final java.util.LinkedHashMap<String, List<String>> ways = Battle.choices(bt.units(loser), bt.hits(loser), 30);
+    final java.util.LinkedHashMap<String, List<String>> ways = distinct(bt.units(loser), Battle.choices(bt.units(loser), bt.hits(loser), 30));
     if (ways.isEmpty() || bt.hits(loser) == 0) return act("losses");    // nothing to choose: no dialog (the review, 4 Dec 2026)
+    // one result whichever units take the hits (hits absorbed without loss, say): taken at once, and the window says so
+    // (Mark, 4 Dec 2026: "absorb a number of hits (such as makes no difference) ... and say so in the popup")
+    if (ways.size() == 1) {
+      final java.util.Map.Entry<String, List<String>> only = ways.entrySet().iterator().next();
+      if (!Boolean.getBoolean("w200.test")) {
+        JOptionPane.showMessageDialog(map == null ? null : map.getView(),
+            wrapped(Tr.t(bt.hits(loser) == 1 ? "dlg.hits.auto1" : "dlg.hits.auto", Tr.side(faction(bt.faction(loser))), bt.hits(loser), only.getKey()), 460),
+            Tr.t("dlg.hits.title", bt.area.title), JOptionPane.INFORMATION_MESSAGE);
+      }
+      return act("losses", String.join(",", only.getValue()));
+    }
     final JPanel p = new JPanel(new BorderLayout(0, 8));
     // the result, and what the loser took when this is the winner: the loser chooses first, without knowing the
     // winner's choice; the winner then chooses knowing it (6.2.3.1.7: "First the Losing Side, and then the Winning Side")
@@ -671,6 +682,22 @@ final class Bar {
       if (rs.get(i++).isSelected()) return act("losses", String.join(",", e.getValue()));
     }
     return null;
+  }
+
+  /**
+   * The outcomes that differ on the board: two that reduce and eliminate the same units alike are one choice, whichever
+   * unit absorbs the hits that cause no loss (6.2.3.1.7). The first (the strongest-first default) is kept.
+   */
+  static java.util.LinkedHashMap<String, List<String>> distinct(List<Game.Block> units, java.util.LinkedHashMap<String, List<String>> ways) {
+    final java.util.LinkedHashMap<String, List<String>> out = new java.util.LinkedHashMap<>();
+    final java.util.Set<String> seen = new java.util.HashSet<>();
+    for (java.util.Map.Entry<String, List<String>> e : ways.entrySet()) {
+      final List<Battle.Hit> hs = Battle.play(units, e.getValue());
+      final java.util.TreeSet<String> k = new java.util.TreeSet<>();
+      if (hs != null) for (Battle.Hit h : hs) if (h.dead || h.steps > 0) k.add(h.b.u.id + (h.dead ? "x" : ":" + h.steps));
+      if (seen.add(k.toString())) out.put(e.getKey(), e.getValue());
+    }
+    return out;
   }
 
   /**

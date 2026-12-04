@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.2 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.3 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -594,6 +594,14 @@ Status on 4 December 2026:
   (`Bar.blockIcon`, 72 px on their side's wood), each with what the selected outcome does to it (eliminated,
   loses a step, absorbs hits, no loss; border red, orange, blue or grey, with the words), updated as the choice
   changes. Mark: "display them (in their current state) in the selection window".
+
+- 2026-12-04 (v0.34.3): Mark's game (log W200-MarkBVsOpen-26120407, played on v0.32.0): Drouot moved 56 to 55 to be
+  activated with three Leaders activated, then Milhaud was revealed as the fourth (SV 4); heartCheck then refused each
+  Battle, unnamed. Now `Engine.pendingLeaders` (moved, unrevealed TLs of the side) count as activations: the move of
+  another TL and the reveal of another are refused with his name once activated + pending reach the SV, and the
+  automatic Movement Phase waits while one is pending. Losses: `Bar.distinct` merges outcomes alike on the board (the
+  same units reduced and eliminated, whoever absorbs the rest); one outcome alone is taken at once with a message
+  window (Mark: "absorb a number of hits (such as makes no difference) ... and say so in the popup").
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

@@ -1,3 +1,11 @@
+v0.34.3
+- A Tactical Leader moved to be activated holds his place until revealed (rules 3.9.1, 6.2.1). Once the activations
+  he and the activated Leaders take are all the Strategic Value allows, another Leader's move or reveal is refused,
+  naming him: reveal him, or move him back. (Your game: Drouot moved with three Leaders activated, then Milhaud was
+  revealed as the fourth, and the Battles were refused with a message that named no one.) The Movement Phase doesn't
+  start by itself while such a Leader is still unrevealed.
+- Taking hits: choices with the same result on the board are shown once. When every way of taking the hits gives the
+  same result (hits absorbed without loss, say), they are taken at once and a window says so; then the battle goes on.
 v0.34.1
 - Taking hits: the losses window shows the blocks taking them, as they stand on the map, and under each what the
   selected choice does to it (eliminated, loses a step, absorbs hits, no loss). It changes as you pick another choice.
