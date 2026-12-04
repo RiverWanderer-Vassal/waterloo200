@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.23.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.23.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -381,6 +381,13 @@ Status on 3 December 2026:
   save can never stop the game. Undo: `Bar.addUndo` offers "Undo the last action" (key `bar.undo`) whenever Vassal's
   own undo is enabled, enforced or free play; it runs the BasicLogger's undoAction (logged "UNDO:" for everyone).
   Vassal's undo was there all along on the toolbar; Mark did not find it.
+
+- 2026-12-04: Mark asked for the sources of the About page's module history. Checked: the Vassal library page
+  (https://vassalengine.org/library/projects/Waterloo_200) lists owner "flupperdeflup", publisher VentoNuovo Games,
+  2015, and names no one else and no permission; Filip Labarque's name comes only from the v1.0.0 module's info page,
+  which he signed. "With Vento Nuovo Games' permission" had no source and is gone in all 11 languages (v0.23.1;
+  `CheckI18n` checks About says nothing of permission). "Second edition, 2021" stands: the Rules Manual PDF's title is
+  "Waterloo Rules Manual Final Second Edition", made 25 April 2021, (c) 2021 on every page.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

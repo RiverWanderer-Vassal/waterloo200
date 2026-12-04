@@ -149,6 +149,8 @@ public class CheckI18n extends VassalTest {
     for (String w : new String[] {"Emanuele Santandrea", "Vento Nuovo Games", "second edition", "Filip Labarque", "Waterloo v1.0.0",
                                   "Jim O'Neill", "Mark Benson", "Waterloo 200 v" + gm.getGameVersion(), "unofficial"})
       expect("About names " + w, all.contains(w), true);
+    // no claim the sources don't support (Mark, 4 Dec 2026: no source for a permission given to the earlier module)
+    expect("About claims no permission", all.toLowerCase().contains("permission"), false);
     forced.set(null, "it");
     all = String.join(" ", (String[]) sections.invoke(null));
     expect("About in Italian", all.contains("Il modulo Vassal") && all.contains("Filip Labarque"), true);
