@@ -1,3 +1,7 @@
+v0.31.0
+- Fixed a wrong "isolated" refusal. A unit's Line of Communication (6.4.1) was judged from where the move ended, not
+  where it started. So a unit in its LOC was refused, as isolated, when it moved into an enemy Area with no French
+  Area beside it. Isolated units cannot move: that is now judged at the start of the move.
 v0.30.0
 - The bar now updates whenever Vassal's Undo becomes available, or a selected block is revealed or concealed. Before,
   a reveal that changed nothing else the bar watches (a selected Leader revealed by accident) could leave the bar

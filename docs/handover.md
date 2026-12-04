@@ -465,6 +465,12 @@ Status on 3 December 2026:
   Leader was revealed by accident. No headless test could reproduce the stale bar, because the tests rebuild the bar
   each time.
 
+- 2026-12-04 (v0.31.0): `movementChecks` called `Game.inLoc(b, before, st)`, which uses `b.area()`, the
+  destination, because the block has already moved. It now calls `Game.inLoc(b, start, before, st)`. Mark couldn't
+  make his Pass move: replaying his log (W200-MarkBVsOpen-26120403) headlessly showed every French unit in its LOC.
+  To replay a .vlog headlessly: `VassalTest.start(vmod)`, then `getGameState().loadGameInForeground(file)`, then
+  call the private `BasicLogger.step()` until `isReplaying()` is false.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:

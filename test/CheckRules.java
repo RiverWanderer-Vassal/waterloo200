@@ -240,6 +240,31 @@ public class CheckRules extends VassalTest {
     logged("artillery activation", log, "I Corps Artillery is activated");
 
     // where a picked block may go: the lit Areas, their signs, a click to move (Mark, 3 Dec 2026)
+    // 6.4.1: isolation is judged where the move starts. A unit in its LOC moving into an enemy Area away from any
+    // French Area was refused as isolated (Mark's game, 4 Dec 2026: "could not pass")
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> game = cl.loadClass("waterloo200.Game"), blk = cl.loadClass("waterloo200.Game$Block");
+      final Class<?> data = cl.loadClass("waterloo200.Data"), eng = cl.loadClass("waterloo200.Engine");
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) data.getField("AREAS").get(null);
+      final Object der = game.getMethod("byId", String.class).invoke(null, "France-002");
+      final Object here = blk.getMethod("area").invoke(der);
+      final Method mc = eng.getDeclaredMethod("movementChecks", blk, here.getClass(), here.getClass(), java.util.Map.class);
+      mc.setAccessible(true);
+      final java.lang.reflect.Field fired = eng.getDeclaredField("FIRED");
+      fired.setAccessible(true);
+      final java.util.List<?> f = (java.util.List<?>) fired.get(null);
+      f.clear();
+      final GamePiece p = id("France-002");
+      final java.awt.Point was = p.getPosition();
+      final Map m = p.getMap();
+      put(p, (String) areas.get("11").getClass().getField("title").get(areas.get("11")), 0);                                             // deep in British ground: no French Area next to it
+      mc.invoke(engine, der, here, areas.get("11"), new java.util.HashMap<String, String>());
+      expect("isolation: judged where the move starts, not where it ends", f.toString().contains("isolated"), false);
+      f.clear();
+      m.placeOrMerge(p, was);
+      expect("isolation: d'Erlon back", blk.getMethod("area").invoke(game.getMethod("byId", String.class).invoke(null, "France-002")), here);
+    }
     moves();
 
     // a move too far for an infantry: from Area 72 to Area 44 (and an engagement beyond the one allowed)
