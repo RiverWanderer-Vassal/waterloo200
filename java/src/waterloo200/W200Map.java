@@ -52,6 +52,17 @@ public class W200Map extends Map {
     addDrawComponent(buttons);
   }
 
+  /**
+   * The chat log's line for a block dragged on this map. Vassal reports a move within one map with this format, so
+   * "moves within $location$" named only the Area it ended in (Mark's logs, 4 Dec 2026: no move between Areas was
+   * ever logged as one). A block tidied inside its Area is not reported.
+   */
+  @Override
+  public String getMoveWithinFormat() { return "$pieceName$ moves from $previousLocation$ to $location$ *"; }
+
+  @Override
+  public boolean isOnlyReportChangedLocation() { return true; }
+
   /** The map's buttons down its right edge (zoom, whole board, picture, comment, welcome). */
   final Buttons buttons = new Buttons(this);
 
