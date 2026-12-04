@@ -552,21 +552,9 @@ for _l in sorted(os.listdir(os.path.join(WORK, 'help'))):
 print('help pages: English' + ''.join(', ' + l for l in sorted(os.listdir(os.path.join(WORK, 'help')))
                                        if os.path.isdir(os.path.join(WORK, 'help', l)))
       + (f'; behind the English (sections differ): {", ".join(_behind)}' if _behind else ''))
-# The Help zip is made here, not by core's V.pack(): the pages are in folders (one per language), and Vassal 3.8.0
-# unpacks a file in a folder only when the zip has the folder's own entry first (3.8.4 makes the folder itself)
-import zipfile  # noqa: E402
 if os.path.exists(os.path.join(WORK, 'help', 'README.md')):
     os.remove(os.path.join(WORK, 'help', 'README.md'))   # notes for the module's makers, not a page
-_hz = os.path.join(WORK, *V.help_archive_name('How to use this module').split('/'))
-_pages = sorted(os.walk(os.path.join(WORK, 'help')))
-with zipfile.ZipFile(_hz, 'w', zipfile.ZIP_DEFLATED) as _z:
-    for _root, _dirs, _files in _pages:
-        _rel = os.path.relpath(_root, os.path.join(WORK, 'help')).replace(os.sep, '/')
-        if _rel != '.':
-            _z.writestr(_rel + '/', '')
-        for _f in sorted(_files):
-            _z.write(os.path.join(_root, _f), _f if _rel == '.' else _rel + '/' + _f)
-# the Help pages: core's V.pack() zips them where Vassal's Browser Help File reads them (core 352bf15)
+# the Help pages, one folder per language: core's V.pack() zips them, folder entries first (core PR 6)
 for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
     p = os.path.join(ROOT, 'module', f)
     if os.path.exists(p):
