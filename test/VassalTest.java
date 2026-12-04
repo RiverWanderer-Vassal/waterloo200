@@ -58,6 +58,26 @@ public class VassalTest {
     return log.toString().trim();
   }
 
+  /** Moves the piece to p on its own map as a drag and drop does; returns the move report Vassal writes to the chat. */
+  protected static String move(GamePiece piece, java.awt.Point p) {
+    final Map m = piece.getMap();
+    final Command c = new VASSAL.command.MovePiece(piece.getId(), m.getIdentifier(), p, null,
+      m.getIdentifier(), piece.getPosition(), null, VASSAL.build.GameModule.getUserId());
+    c.execute();
+    final StringBuilder log = new StringBuilder();
+    chat(new VASSAL.build.module.map.MovementReporter(c).getReportCommand(), log);
+    return log.toString().trim();
+  }
+
+  /** Logs are essential: a move on a map must name where the piece came from and where it went. */
+  static void checkMoveReports(GameModule gm) {
+    for (Map m : Map.getMapList()) {
+      expect(m.getMapName() + ": a move names where it came from",
+             m.getMoveWithinFormat().contains("$previousLocation$") && m.getMoveWithinFormat().contains("$location$"), true);
+      expect(m.getMapName() + ": a move within one place is not reported", m.isOnlyReportChangedLocation(), true);
+    }
+  }
+
   protected static void chat(Command c, StringBuilder log) {
     if (c == null) return;
     if (c instanceof Chatter.DisplayText) log.append(((Chatter.DisplayText) c).getMessage()).append('\n');
@@ -98,6 +118,7 @@ public class VassalTest {
     try {
       final GameModule gm = start(a[0]);
       checkHelp(gm);
+      checkMoveReports(gm);
       body.run(gm);
       if (a.length > 1) snapshot(a[1]);
     }

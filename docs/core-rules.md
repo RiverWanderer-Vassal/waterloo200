@@ -28,6 +28,9 @@ rules with their reasons.
 - **Logs are essential.** Every game action reports in the chat log (a Report Action, `seq.report`), so a
   .vlog is a full record of the game that can be replayed and analysed. `Check.logged` tests it; a new
   command without a report line is not finished.
+  Moves by hand count too: Vassal reports every move on the same map with the map's `moveWithinFormat`, so
+  core's maps say "moves from <place> to <place>" and leave out a shuffle within one place
+  (`onlyReportChangedLocation`); `VassalTest` checks every map, and `move(piece, point)` returns the line.
 - **No grid coordinates in player text** (chat reports, captions, help, notes): name places descriptively
   ("the left-flank redoubt", "Eliminated box"). `$location$` is for debugging only. When talking to Mark,
   name a square by its letter-number coordinate (e.g. C8), never an internal col,row pair.

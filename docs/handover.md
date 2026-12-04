@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.32.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.32.2 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -542,9 +542,11 @@ Status on 4 December 2026:
   Leader's move when he can't be activated. `check(rule, msg, mine)` logs msg but shows mine (with the name of the
   player's own concealed block) in the bar. Move logging: Vassal reports a move on one map with the Map's
   moveWithinFormat, and the core template's "$pieceName$ moves within $location$ *" named only the end Area.
-  `W200Map` overrides `getMoveWithinFormat` ("moves from $previousLocation$ to $location$") and
-  `isOnlyReportChangedLocation`. Asked the core thread to fix the format in `src/vmod.py` for every module.
+  Core fixed the format in `src/vmod.py` (v0.32.2).
   `Bar.addReveals` keeps offering the last Leader clicked, and any Leader moved but not revealed.
+
+- 2026-12-04 (v0.32.2): synced core e00f5fd (core PRs 6 and 7). The move report format and the Help zip with
+  language folders are core's now: `W200Map`'s format override and `build.py`'s own Help zip step are gone.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
