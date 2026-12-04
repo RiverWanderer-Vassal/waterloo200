@@ -1,3 +1,6 @@
+v0.34.5
+- Fixed: the Reorganization Phase failed with an error when a Tactical Leader had been eliminated. An eliminated Leader
+  (on his side's Morale track) is no longer offered steps back.
 v0.34.4
 - Click a selected block again for its choices in a menu right by the piece: start a Tactical Action with a Leader,
   activate him (with the activations left), reveal Artillery, or take a move back. The bar still offers them too.

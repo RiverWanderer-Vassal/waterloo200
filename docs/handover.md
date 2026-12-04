@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.4 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.5 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -609,6 +609,10 @@ Status on 4 December 2026:
   block (`Choice.on`): Tactical Action with him, activate, reveal Artillery, take the move back. `Bar.addTakeBacks`
   offers "Take the move back" for a selected own block in `Engine.moved()`, until the Combat Phase or a Battle; it
   moves the block to its start Area (Engine treats a return to the start as no move). Not for a revealed TL/battery.
+
+- 2026-12-04 (v0.34.5): Mark's crash at Reorganize (NullPointerException in `Bar.reorganize`): `Engine.restorable`
+  took an eliminated TL lying on the Morale track (on the map, `area()` null). Now it needs an Area. Test: d'Erlon,
+  reduced, put on the French Morale track, is not restorable (fails without the fix).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
