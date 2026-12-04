@@ -1,3 +1,7 @@
+v0.30.0
+- The bar now updates whenever Vassal's Undo becomes available, or a selected block is revealed or concealed. Before,
+  a reveal that changed nothing else the bar watches (a selected Leader revealed by accident) could leave the bar
+  without "Undo the last action" and still offering the Reveal.
 v0.29.0
 - The losses dialog sizes itself to its text, so its OK and Cancel buttons are never cut off. If it is taller than
   the screen, it scrolls. The same fix is in the Reorganization dialog.
