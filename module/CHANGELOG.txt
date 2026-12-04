@@ -1,3 +1,9 @@
+v0.28.0
+- Fixed a stuck Impulse: with only Heart Level Tactical Leaders activated, End the Impulse was refused, and nothing
+  could put it right once units had moved and fought. Rule 6.2.1 (at least one activated Tactical Leader above Heart
+  Level) is now checked when it can still be met: when the first unit moves, the first Artillery is activated or the
+  first Battle is fought, and a Heart Level Leader is not offered for the last activation if none above is activated.
+  At the end of the Impulse it is only logged.
 v0.27.0
 - The losses dialog now shows the Battle's result: Offensive and Defensive Fire, the Final Result and the hits each
   side takes. The loser chooses first and sees only that (6.2.3.1.7: first the Losing Side, then the Winning Side).
