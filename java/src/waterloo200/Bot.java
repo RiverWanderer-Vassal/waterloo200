@@ -267,6 +267,13 @@ final class Bot {
   private static boolean wantsReinforcements(String side) {
     final int turn = Game.intProp("Turn", 1);
     if (turn > 4) return false;
+    // only when there is room for them: a Reinforcement enters on a free icon of its Corps colour and type in an Area its
+    // side controls (5.0). At the start every icon is filled, so the Disc was played for nothing and the units went back
+    // (Mark's game, 4 Dec 2026: the French bot's first Impulse did nothing, and it looked as if the Allies went first)
+    final Planner pl = new Planner(side);
+    int room = 0;
+    for (String f : Engine.factions(side)) for (Game.Block b : Ops.inPool(f)) if (pl.placeFor(b) != null) room++;
+    if (room < 2) return false;
     if ("French".equals(side)) return Ops.inPool("French").size() >= 3 && rng().nextInt(10) < 6;
     return Ops.inPool("British").size() >= 2 && rng().nextInt(10) < 7;
   }
@@ -298,6 +305,8 @@ final class Bot {
       final java.util.Map<String, List<Game.Block>> where = Game.byArea();
       if (!locAt(b, to, where)) return null;                    // no Line of Communication there (6.4.1)
       if (!to.black() && sideCount(to, b.side(), where) >= to.stack) return null;   // no room left (1.3)
+      // British and Prussian units never stop in the same Area (2.0; BotLab, 4 Dec 2026: Treskow refused)
+      if (b.allied()) for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) if (x.allied() && x.faction() != b.faction()) return null;
       // still commanded and within its MP, as this Impulse's earlier moves left the map (3.9.5, 6.2.2)
       final java.util.Map<String, Character> st = Game.stored();
       final Data.Area start = Data.AREAS.get(Engine.moved().getOrDefault(b.u.id, b.area().id));

@@ -38,6 +38,16 @@ public class CheckBot extends VassalTest {
       CheckRules.act("mode", "Enforced");
       CheckRules.act("deploy");
       logged("bot set", CheckRules.act("bot", "French,Allies"), "The bot plays both sides");
+      if (game == 0) {
+        // no Reinforcements called with no icon free for them: at the start every icon is filled (5.0; Mark's game,
+        // 4 Dec 2026: the French bot's first Impulse placed nothing)
+        final java.lang.reflect.Method w = CheckRules.engine.getClass().getClassLoader().loadClass("waterloo200.Bot")
+            .getDeclaredMethod("wantsReinforcements", String.class);
+        w.setAccessible(true);
+        boolean any = false;
+        for (int i = 0; i < 20; i++) any |= (Boolean) w.invoke(null, "French") | (Boolean) w.invoke(null, "Allies");
+        expect("no Reinforcements called with nowhere to place them", any, false);
+      }
       all.setLength(0);
       n = 0;
       t0 = System.currentTimeMillis();
