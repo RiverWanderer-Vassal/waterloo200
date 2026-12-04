@@ -1,3 +1,13 @@
+v0.33.0
+- The Allied bot counter-attacks (Mark: "does it ever actually attack?"). The British attack with infantry and
+  cavalry wherever the French stand on their side of the line, and with cavalry beyond it, choosing battles by the
+  French units they should destroy against their own losses. Units one step from elimination leave the front.
+  Over 240 bot-against-bot games the British attack a third more often, lose fewer units (6.9 a game, was 8.4) and
+  destroy more (8.5, was 6.7); the British collapse 10-0 in 1 game in 240, was 1 in 7.
+- The French bot guards Napoleon (Mark's game: Uxbridge's cavalry killed him, alone in Rossomme, in 3 Impulses; a
+  legal raid, rules 1.5, 3.7.1, 3.9.5.2). A Combat Unit always stays with him; when enemy units come within reach,
+  more units move in, the raiders are attacked first, and no Reinforcements are called until he is safe. The
+  Allied bot guards Wellington the same way.
 v0.32.2
 - Synced with the core template (e00f5fd): the move report naming both Areas now comes from core, and core zips the
   Help pages in their language folders. No change in play.

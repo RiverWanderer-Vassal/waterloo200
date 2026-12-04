@@ -68,10 +68,16 @@ and <b>Resume the bot</b> lets it play on. The bot plays by the same rules as yo
 step, aiming first at the Victory Areas (La Haie Sainte, Château de Goumont, Papelotte, Mont St. Jean). It masses
 units on each target, moves its batteries next to it and reveals them to fire, and activates its Leaders next to
 the battle so their stars count. It plays the Initiative Disc for Reinforcements while it has three or more units in
-its Reserve Pool, and always reorganizes at Rossomme.</li>
-<li><b>The Allied bot defends.</b> It strengthens the Areas the French threaten most (the Victory Areas, the Chemin
-Creux and Mont St. Jean first), pulls units out of fights they cannot hold, and throws its cavalry at French units
-on its side of the line, or caught in the open after a battle, when it can beat them clearly. Otherwise it passes.
+its Reserve Pool, and always reorganizes at Rossomme. It never leaves Napoleon alone: a Combat Unit stays with
+him, and when enemy units come within reach of his Area it moves more units in, attacks the raiders, and calls no
+Reinforcements until he is safe.</li>
+<li><b>The Allied bot defends, and counter-attacks.</b> It strengthens the Areas the French threaten most (the
+Victory Areas, the Chemin Creux and Mont St. Jean first), pulls units out of fights they cannot hold, and moves units
+one step from elimination away from the front. It counter-attacks with every arm wherever the French stand on its
+side of the line, and strikes at French units caught in the open; its cavalry also strikes beyond the line. It
+weighs each battle by the units it should destroy against the units it may lose, since every unit eliminated moves
+Morale a box towards defeat, and guards its own units more closely as its Morale falls. It keeps a guard with
+Wellington.
 The Prussians attack from the moment they arrive, aiming at Plancenoit. Once the Prussians are on the map and the
 French waver (4 French units eliminated), the British go over to the attack; they also counter-attack whenever
 the French hold more Victory Areas than the Allies.</li>
@@ -79,8 +85,8 @@ the French hold more Victory Areas than the Allies.</li>
 (strength 3) until it is revealed.</li>
 <li><b>Randomness.</b> Each candidate move gets a score with a random swing of about a fifth; the bot picks among
 its three best, weighted by score. Each Impulse it also rolls a posture (bold, steady or cautious) that changes how
-close a fight it accepts. The French attack at an expected +1 or better, the Prussians +1, the British +2; bold one
-less, cautious one more.</li>
+close a fight it accepts. The French attack at an expected +1 or better, the Prussians +1, the British +1 on their
+side of the line and +2 beyond it; bold one less, cautious one more.</li>
 <li><b>The Chemin Creux.</b> When a bot is playing and the French attack one of the five Chemin Creux Areas, the
 British reserve unit is called in automatically before the Showdown (6.2.3.1.2): for the Allied bot, and for you
 when you play the British against the French bot (the bot fights its battles at once, with no pause to ask).</li>

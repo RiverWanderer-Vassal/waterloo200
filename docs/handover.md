@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.32.2 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.33.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -547,6 +547,29 @@ Status on 4 December 2026:
 
 - 2026-12-04 (v0.32.2): synced core e00f5fd (core PRs 6 and 7). The move report format and the Help zip with
   language folders are core's now: `W200Map`'s format override and `build.py`'s own Help zip step are gone.
+
+- 2026-12-04 (v0.33.0): Mark: the British bot is "abysmal... does it ever actually attack? 10:0". His log
+  W200-MarkBVsOpen-26120405: the Allied bot made 4 attacks to his 25, passed 7 times, and lost 10 units to none (Sudden
+  Death on turn 3). Causes in `Bot`: in defence only cavalry could attack (`cavOnly`), a Tactical Action needed a
+  score of 6 and charged 5 a Leader, the British wanted +2, and nothing moved a unit one step from death. Changes:
+  `Planner.swing` scores a battle by units eliminated and steps lost on each side (`Battle.allocate`, the winner's
+  share by 6.2.3.1.6; a concealed block counts as average), own losses weighted more once 6 or more are gone; the
+  British attack with every arm on their side of the line (an Area that started British, or a fight already on)
+  or where the French are revealed, with cavalry only elsewhere; margin +1 on their side, +2 beyond; the line's loss
+  from units leaving (`need`) is charged; Tactical Action threshold 4 and Leader cost 3 for all; `gain` sends a unit
+  at minimum strength out of `danger`. Mark's next game (W200-OpenVsMarkB-26120401, he played the Allies): Uxbridge
+  rode round the French and killed Napoleon, alone in Rossomme, in 3 Impulses. Legal: a Leader is a unit and takes
+  control of an empty Area he enters (1.5); Uxbridge's Tactical Range is his Tactical Value (3.9.5.2) and English
+  cavalry have 5 MP (3.7.1). The French bot had moved Napoleon's guard out because the garrison rule counted
+  Napoleon as a unit. Now garrisons count Combat Units (`cus`); `guard` keeps a Combat Unit with each Strategic
+  Leader (Napoleon, Wellington), adds guards by `shortfall` (enemy within 2 Areas, half within 4, plus 6 for a
+  Leader and a battery, against the units and the Terrain Bonus there); Reinforcements are placed there first and
+  not called while `hqThreatened`; targets within 2 Areas of the Strategic Leader score +8 (+20 in his Area).
+  Measured with `test/BotLab.java` (a developer's tool, not in the build: `java ... BotLab <vmod> <games>`; 0 games
+  runs the raid check alone; keep each run under 2 minutes, VassalTest's watchdog), 240 games each, French bot v
+  Allied bot: Allies won 52% before, 70% after; British attacks 6.5 a game, now 8.8; units lost a game British 8.4
+  to 6.9, French 6.7 to 8.5; British 10-0 collapses 30 in 209, now 1 in 240. `CheckBot` checks that the British
+  attack in the bot game, and `guardNapoleon` replays the raid (Napoleon alone, two British cavalry next door).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
