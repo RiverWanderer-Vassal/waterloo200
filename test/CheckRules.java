@@ -613,6 +613,20 @@ public class CheckRules extends VassalTest {
     expect("drawn reinforcements: the pool mask is off", seen, 4);
     expect("Wellington reduced", Check.block("Wellington").getProperty("Step_Facing"), 4);
     Check.side("French");
+    // an eliminated Leader, on the Morale track (on the map, in no Area), is never restored (Mark's game, 4 Dec 2026)
+    {
+      final GamePiece mil = id("France-002");   // d'Erlon, reduced: restored below
+      final java.awt.Point was = mil.getPosition();
+      final VASSAL.build.module.Map mm = mil.getMap();
+      mm.placeOrMerge(mil, id("France-004").getPosition());
+      expect("eliminated Leader: on the Morale track", area(mil).startsWith("Main Map: French Morale"), true);
+      final Method rs = engine.getClass().getClassLoader().loadClass("waterloo200.Engine").getDeclaredMethod("restorable", String.class);
+      rs.setAccessible(true);
+      boolean in = false;
+      for (Object o : (java.util.List<?>) rs.invoke(null, "French")) if (String.valueOf(o.getClass().getField("u").get(o).getClass().getField("id").get(o.getClass().getField("u").get(o))).equals("France-002")) in = true;
+      expect("eliminated Leader: not restored", in, false);
+      mm.placeOrMerge(mil, was);
+    }
     // the player shares out the steps (Mark, 4 Dec 2026): here the one to d'Erlon
     log = act("reorganize", "French", "France-002");
     logged("d'Erlon restored", log, "Tactical Leaders restored: d'Erlon");

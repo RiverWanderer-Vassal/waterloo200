@@ -2024,7 +2024,10 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final java.util.Map<String, Character> st = Game.stored();
     final List<Game.Block> out = new ArrayList<>();
     for (Game.Block l : Game.blocks()) {
-      if ("TL".equals(l.u.type) && l.u.faction.equals(faction) && l.onMap() && l.step() > 0 && Game.inLoc(l, where, st)) out.add(l);
+      // in an Area: an eliminated Leader lies on his side's Morale track, on the map but in no Area, and is never
+      // restored (6.4; Mark's game, 4 Dec 2026: the Reorganize window failed on one)
+      if ("TL".equals(l.u.type) && l.u.faction.equals(faction) && l.onMap() && l.area() != null && l.step() > 0
+          && Game.inLoc(l, where, st)) out.add(l);
     }
     return out;
   }
