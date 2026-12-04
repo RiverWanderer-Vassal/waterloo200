@@ -1060,6 +1060,59 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return c;
   }
 
+  /**
+   * Whether this block may be revealed now to activate it, and the activation would still do something (Mark, 4 Dec
+   * 2026: offer Reveal "at a legal point according to the game rules ... providing the benefit of the action has not
+   * been taken"). The bar then offers it while the block is selected, after a move or a click.
+   * A Tactical Leader: in his side's Tactical Action, before any other unit of that side has moved (the Activation
+   * Phase comes before the Movement Phase, 6.2.1, 6.2.2), not with enemy in his Area (3.9.1), not isolated (6.2.1), with
+   * 1 MP left for the reveal (3.9.1), within the Strategic Value's count of activations (6.2.1).
+   * Artillery: in its side's Tactical Action before the first Battle (3.10.1: activated in the Movement Phase), able to
+   * move (in the Tactical Range of an activated Tactical Leader of its Corps, 6.2.2 C), with 1 MP left (6.2.2), not with
+   * enemy in its Area and above Pawn Level, else it could not fire into an adjacent Area (Final Notes, 3.10.2).
+   */
+  static boolean canActivate(Game.Block b) {
+    final Engine e = instance();
+    if (e == null || b == null || !"true".equals(Game.prop("Deployed")) || !b.onMap() || b.revealed()) return false;
+    if (!"Tactical".equals(Game.prop("Impulse")) || !b.side().equals(Game.prop("ImpulseSide"))) return false;
+    if ("Combat".equals(Game.prop("Phase"))) return false;
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    final Data.Area a = b.area();
+    if (a == null || Game.enemyIn(a, b.faction(), where)) return false;
+    final java.util.Map<String, String> movedFrom = moved();
+    final Data.Area start = Data.AREAS.get(movedFrom.getOrDefault(b.u.id, a.id));
+    if (start == null) return false;
+    final Game.Path p = start.equals(a) ? null : Game.path(b, start, a, where, st);
+    if (!start.equals(a) && p == null) return false;
+    final int spent = p == null ? 0 : p.cost;
+    if ("TL".equals(b.u.type)) {
+      if (Game.setProp("Activated").contains(b.u.id)) return false;
+      for (String id : movedFrom.keySet()) {
+        final Game.Block x = Game.byId(id);
+        if (x != null && x.side().equals(b.side()) && !"TL".equals(x.u.type)) return false;   // movement has begun
+      }
+      int n = 0;
+      for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
+      if (n >= sv(b.u.faction)) return false;
+      if (!Game.inLoc(b, where, st)) return false;
+      return spent + 1 <= b.u.mp;
+    }
+    if (b.u.artillery()) {
+      if (Game.setProp("ActivatedArt").contains(b.u.id) || b.value() == 0) return false;
+      final java.util.Map<String, List<Game.Block>> others = new java.util.HashMap<>();
+      for (java.util.Map.Entry<String, List<Game.Block>> x : where.entrySet()) {
+        final List<Game.Block> l = new ArrayList<>(x.getValue());
+        l.removeIf(y -> y.u.id.equals(b.u.id));
+        others.put(x.getKey(), l);
+      }
+      final int mp = allowance(b, start, others, st);
+      if (mp <= b.u.mp) return false;                              // not in an activated Leader's Tactical Range
+      return mp - spent >= 1;
+    }
+    return false;
+  }
+
   /** After a block is eliminated (by hand or by a battle). */
   Command eliminated(Game.Block b) {
     return syncControl().append(victory());

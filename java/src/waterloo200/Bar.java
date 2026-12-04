@@ -172,7 +172,7 @@ final class Bar {
                      + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
                      + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused + "|"
                      + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
-                     + Game.prop("Bot") + "|" + Bot.paused;
+                     + Game.prop("Bot") + "|" + Bot.paused + "|" + selected();
     if (!force && k.equals(key)) return;
     if (!k.equals(key) && !force) refused = "";
     key = k;
@@ -257,7 +257,7 @@ final class Bar {
     }
     if (!Engine.enforced()) {
       prompt = Tr.t("bar.free", next);
-      if (!me.isEmpty()) addUndo();
+      if (!me.isEmpty()) { addReveals(me, solo); addUndo(); }
       return;
     }
     final String actor = actor();
@@ -294,6 +294,7 @@ final class Bar {
         if (("Tactical".equals(impulse) || "Strategic".equals(impulse)) && !Engine.battleAreas().isEmpty()) {
           choices.add(new Choice(Tr.t("bar.battle"), () -> { Engine.instance().battleDialog(); return null; }));
         }
+        addReveals(me, solo);
         choices.add(new Choice(Tr.t("bar.endImpulse"), () -> act("endImpulse")));
       }
     }
@@ -304,6 +305,47 @@ final class Bar {
           JOptionPane.OK_CANCEL_OPTION);
       return ok == JOptionPane.OK_OPTION ? act("mode", "Free") : null;
     }));
+  }
+
+  /** The selected pieces (a block just moved stays selected), so that the bar follows a click. */
+  private static String selected() {
+    final StringBuilder sb = new StringBuilder();
+    try {
+      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) sb.append(q.getId()).append(',');
+    } catch (Exception | LinkageError e) { /* no selection */ }
+    return sb.toString();
+  }
+
+  /**
+   * Reveal and activate a selected block of mine, while the rules allow it and it would still help (Engine.canActivate;
+   * Mark, 4 Dec 2026: "offer to reveal via a prompt" when a block is moved or clicked on). The reveal goes through the
+   * rules code as one done by hand (Engine.revealed), and Undo takes it back.
+   */
+  private static void addReveals(String me, boolean solo) {
+    final List<Game.Block> picked = new ArrayList<>();
+    try {
+      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) {
+        final Game.Block b = Game.block(q);
+        if (b != null && !picked.contains(b)) picked.add(b);
+      }
+    } catch (Exception | LinkageError e) { return; }
+    for (Game.Block b : picked) {
+      if (!solo && !Engine.sideOf(me).equals(b.side())) continue;
+      if (!Engine.canActivate(b)) continue;
+      choices.add(new Choice(Tr.t("bar.reveal", b.u.name), () -> reveal(b)));
+    }
+  }
+
+  /** Reveals and activates the block (3.9.1, 3.10.1), checked as a reveal by hand. */
+  static Command reveal(Game.Block b0) {
+    final Game.Block b = Game.byId(b0.u.id);
+    if (b == null || b.revealed() || !Engine.canActivate(b)) return null;
+    final List<String> outer = new ArrayList<>(Engine.FIRED);
+    Engine.FIRED.clear();
+    final Command c = Engine.vet(Ops.reveal(b).append(Engine.instance().revealed(b)));
+    Engine.FIRED.clear();
+    Engine.FIRED.addAll(outer);
+    return c;
   }
 
   /**
