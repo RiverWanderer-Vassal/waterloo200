@@ -1,3 +1,10 @@
+v0.23.0
+- Stacking (1.3): with the rules enforced, a move that would leave an Area over its Stacking Limit is refused at once,
+  with the reason ("move a unit out of it first"); the Area is crossed out while you drag. The same end position is
+  reached by moving a unit out first. The checks at the first Battle and at the end of the Impulse are now only
+  logged, never a stop, so a game can no longer get stuck on stacking.
+- Undo: the prompt bar has "Undo the last action" (Vassal's own Undo, shown to everyone as UNDO lines), for an
+  activation (reveal) made by mistake or a move to the wrong Area.
 v0.22.0
 - Game logs: the .vlog of each game now holds every action. Until now, from the log's second save on, each earlier
   action kept only its first part, so deployment, reveals, activations and battle losses were missing and the log

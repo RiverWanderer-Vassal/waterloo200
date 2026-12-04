@@ -150,6 +150,19 @@ public class CheckRules extends VassalTest {
     logged("Tactical Action", log, "Turn 1: the French play a Tactical Action");
     logged("beginner help: what activating means", barHelp(), "activating a Tactical Leader (3.9.1, 6.2.1) means two things");
     logged("beginner help: how to activate", barHelp(), "right-click him and choose Reveal");
+    // an activation made by mistake is taken back with the bar's Undo (Vassal's undo; Mark, 4 Dec 2026)
+    {
+      final GamePiece der = id("France-002");
+      der.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) der).getProperties());
+      GameModule.getGameModule().sendAndLog(der.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+      expect("undo: d'Erlon activated", prop("Activated"), "France-002");
+      expect("undo: offered on the bar", barLabels().contains("Undo the last action"), true);
+      final Method press = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("press", String.class);
+      press.setAccessible(true);
+      press.invoke(null, "Undo the last action");
+      expect("undo: the activation taken back", prop("Activated"), "");
+      expect("undo: d'Erlon concealed again", der.getProperty("ObscuredToOthers"), true);
+    }
     log = key(id("France-002"), KeyEvent.VK_V);
     logged("activation", log, "d'Erlon is activated (Tactical Range 2 Areas)");
     expect("activated Tactical Leaders", prop("Activated"), "France-002");
@@ -185,29 +198,31 @@ public class CheckRules extends VassalTest {
     put(id("France-006"), "Area 57", -30);
     put(id("France-007"), "Area 57", -30);
     put(id("British-004"), "Area 57", 60);
-    // the first Battle ends the Movement Phase: while an Area is over its Stacking Limit (1.3, 6.2.2), the bar says
-    // so and the Battle is refused (Mark's game, 3 Dec 2026: a stop at the end of the Impulse nothing could clear)
+    // the Stacking Limit (1.3, 6.2.2): with the rules enforced, a move may not leave an Area over it (move a unit out
+    // first); a stack left over it by hand is shown on the bar, and never stops the game later (Mark, 3-4 Dec 2026)
     {
       final java.util.Map<GamePiece, java.awt.Point> back = new java.util.LinkedHashMap<>();
       int n = 0;
       for (GamePiece p : Check.blocks()) if ("Main Map: Area 57".equals(area(p)) && "French".equals(p.getProperty("Faction"))) n++;
+      GamePiece fifth = null;
       for (GamePiece p : Check.blocks()) {
-        if (n > 4) break;
         final Object b = p.getProperty("BlockId");
         if ("French".equals(p.getProperty("Faction")) && "INF".equals(p.getProperty("UnitType")) && area(p).startsWith("Main Map: Area")
             && !"Main Map: Area 57".equals(area(p)) && p != inf72 && !"France-006".equals(b) && !"France-007".equals(b)) {
           back.put(p, new java.awt.Point(p.getPosition()));
-          put(p, "Area 57", 0);
-          n++;
+          if (n < 4) { put(p, "Area 57", 0); n++; }
+          else { fifth = p; break; }
         }
       }
-      logged("over the Stacking Limit: the bar says so", barPrompt(), "Over the Stacking Limit: Area 57 (5 units, limit 4)");
       final String mode = prop("Mode");
       act("mode", "Enforced");
-      log = act("battle", "57", "France-003");
+      final String was = area(fifth);
+      move(fifth, "57");
+      expect("over the Stacking Limit: the move refused", area(fifth), was);
+      logged("over the Stacking Limit: the reason in the bar", (String) bar("refused"), "Area 57 would hold 5 French units, over its Stacking Limit of 4 per Side: move a unit out of it first. (1.3)");
       act("mode", mode);
-      expect("over the Stacking Limit: the first Battle refused", prop("Battles"), "");
-      logged("over the Stacking Limit: the reason in the bar", (String) bar("refused"), "Area 57 holds 5 French units; its Stacking Limit is 4 per Side.");
+      put(fifth, "Area 57", 0);
+      logged("over the Stacking Limit: the bar says so", barPrompt(), "Over the Stacking Limit: Area 57 (5 units, limit 4)");
       for (java.util.Map.Entry<GamePiece, java.awt.Point> e : back.entrySet()) Check.mapNamed("Main Map").placeOrMerge(e.getKey(), e.getValue());
       expect("over the Stacking Limit: nothing on the bar once put right", (barPrompt()).contains("Stacking Limit"), false);
     }

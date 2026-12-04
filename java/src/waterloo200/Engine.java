@@ -538,7 +538,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     // Battle fought, the Movement Phase ended at the first Battle and was checked there (battle()); nothing can be
     // moved now to put it right, so it is not checked again (Mark's game, 3 Dec 2026: a stop at the end of the
     // Impulse that nothing could clear)
-    if (Game.setProp("Battles").isEmpty()) c = c.append(stackingChecks(where));
+    if (Game.setProp("Battles").isEmpty()) c = c.append(stackingChecks(where));   // logged only (see stackingChecks)
     // Deactivation Phase (6.2.4): Tactical Leaders reduced (not at Heart Level) and concealed, Artillery concealed
     for (String id : Game.setProp("Activated")) {
       final Game.Block l = Game.byId(id);
@@ -571,10 +571,21 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return c.append(victory());
   }
 
+  /**
+   * Stacking at the end of movement, logged but never refused: moves are checked one by one (movementChecks), so this
+   * finds only what free play, a hand placement or an older saved game left; refusing here would leave a game with
+   * nothing able to put it right (Mark, 3 and 4 Dec 2026).
+   */
   Command stackingChecks(java.util.Map<String, List<Game.Block>> where) {
     Command c = new NullCommand();
-    for (String[] o : overstacked(where)) c = c.append(check(o[0], o[1]));
+    for (String[] o : overstacked(where)) c = c.append(note(o[0], o[1]));
     return c;
+  }
+
+  /** A rules check that is logged but never refused, even with the rules enforced. */
+  static Command note(String rule, String msg) {
+    if (dry) return new NullCommand();
+    return Ops.log("Rules check (" + rule + "): " + msg);
   }
 
   /**
@@ -775,6 +786,18 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       if (ne.size() > lim) {
         c = c.append(check("6.2.3", "this Impulse allows " + lim + " new engagement" + (lim == 1 ? "" : "s")
                                     + "; there are now " + ne.size() + "."));
+      }
+    }
+    // the Stacking Limit (1.3) at the end of each move: rule 6.2.2 lets units overstack during movement, but not at its
+    // end, and once a Battle starts or the Impulse ends nothing may move to put it right. So a move may not leave its
+    // Area over the limit: move a unit out first (the same end position, in a different order). Mark, 4 Dec 2026:
+    // "still letting me exceed the stacking limit and then challenging me later, causing the game to break"
+    if (!to.black()) {
+      int n = 1;
+      for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) if (x.side().equals(b.side())) n++;
+      if (n > to.stack) {
+        c = c.append(check("1.3", to.title + " would hold " + n + " " + ("French".equals(b.side()) ? "French" : "Allied")
+                                  + " units, over its Stacking Limit of " + to.stack + " per Side: move a unit out of it first."));
       }
     }
     lastChecks = c;
@@ -1060,10 +1083,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Set<String> fought = Game.setProp("Battles");
     // the first Battle ends the Movement Phase: no Area may be left over its Stacking Limit (1.3, 6.2.2)
     if (fought.isEmpty()) {
-      for (String[] o : overstacked(where)) {
-        c = c.append(check(o[0], o[1] + " Units may overstack during movement, but not at its end: move units out"
-                                + " before the first Battle."));
-      }
+      for (String[] o : overstacked(where)) c = c.append(note(o[0], o[1] + " Units may not overstack at the end of movement."));
     }
     if (fought.contains(a.id)) c = c.append(check("6.2.3.1.10", "a Battle lasts one round: " + a.title + " has already fought this Impulse."));
     fought.add(a.id);

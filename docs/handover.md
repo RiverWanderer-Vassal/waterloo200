@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 3 December 2026:
-- **Version:** v0.22.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.23.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -371,6 +371,16 @@ Status on 3 December 2026:
   limit of 4 Tactical Leaders (6.2.1), engagements per leader. Not changed: Milhaud revealed, concealed and revealed
   again logs "is activated" twice (counted once). The "stacking counts cubes or dead blocks" report: not seen; the
   checks counted only blocks in Areas.
+
+- 2026-12-04: Mark on v0.22.0: "The module is still letting me exceed the stacking limit and then challenging me
+  later, causing the game to break", and "no undo when I accidentally activate (reveal) a block before moving it"
+  (v0.23.0). Stacking: `movementChecks` now checks the destination's Stacking Limit for each move (1.3; 6.2.2 allows
+  overstacking during movement, but the module moves a block in one step, so refusing the move only changes the order:
+  move a unit out first); `judge` therefore shows No Entry on a full Area. The checks at the first Battle and at the end
+  of the Impulse use `Engine.note` (logged, never refused), so a stack left by free play, a hand placement or an old
+  save can never stop the game. Undo: `Bar.addUndo` offers "Undo the last action" (key `bar.undo`) whenever Vassal's
+  own undo is enabled, enforced or free play; it runs the BasicLogger's undoAction (logged "UNDO:" for everyone).
+  Vassal's undo was there all along on the toolbar; Mark did not find it.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
