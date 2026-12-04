@@ -459,7 +459,11 @@ final class Bar {
     final JPanel p = new JPanel(new BorderLayout(0, 8));
     final JTextArea head = area(Font.PLAIN, new Color(20, 20, 20));
     head.setColumns(40);
-    head.setText(Tr.t("dlg.hits.ask", Tr.side(faction(bt.faction(loser))), bt.hits(loser)));
+    // the result, and what the loser took when this is the winner: the loser chooses first, without knowing the
+    // winner's choice; the winner then chooses knowing it (6.2.3.1.7: "First the Losing Side, and then the Winning Side")
+    final String took = loser ? "" : Engine.loserTook();
+    head.setText(Engine.battleSummary() + (took.isEmpty() ? "" : "\n" + took) + "\n\n"
+                 + Tr.t("dlg.hits.ask", Tr.side(faction(bt.faction(loser))), bt.hits(loser)));
     p.add(head, BorderLayout.NORTH);
     final JPanel list = new JPanel();
     list.setLayout(new javax.swing.BoxLayout(list, javax.swing.BoxLayout.Y_AXIS));

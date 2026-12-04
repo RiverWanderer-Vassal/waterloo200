@@ -290,7 +290,15 @@ public class CheckRules extends VassalTest {
     expect("showdown: the loser chooses his hits", barLabels().contains("Choose which units take the hits (9)..."), true);
     Check.side("French");
     logged("showdown: the winner waits", barPrompt(), "Waiting for the Allies");
-    log += act("losses");
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Method sum = cl.loadClass("waterloo200.Engine").getDeclaredMethod("battleSummary"), took = cl.loadClass("waterloo200.Engine").getDeclaredMethod("loserTook");
+      sum.setAccessible(true); took.setAccessible(true);
+      logged("losses dialog: the result", (String) sum.invoke(null), "Final Result +11: the French win (Brilliant Victory).\nThe British take 9 first (6.2.3.1.7), then the French take 1.");
+      expect("losses dialog: the loser sees no choice of the winner's", (String) took.invoke(null), "");
+      log += act("losses");
+      logged("losses dialog: the winner sees what the loser took", (String) took.invoke(null), "The British took 9 hits: Somerset is eliminated.");
+    }
     expect("losses: Somerset gone before the French take theirs", area(id("British-004")), "Main Map: British Morale 10");
     expect("losses: the winner's turn", barLabels().contains("Choose which units take the hits (1)..."), true);
     {

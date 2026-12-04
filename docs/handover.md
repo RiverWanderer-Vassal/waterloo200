@@ -440,6 +440,12 @@ Status on 3 December 2026:
     says Prussians and British take empty Areas from each other, so black cubes can appear on British Areas: asked
     Mark whether he wants that changed.
 
+- 2026-12-04 (v0.27.0): `BattleOn` now has 9 fields. Field 8 is the Showdown summary (`Battle.summary()`, with
+  newlines saved as ~). Field 9 is what the loser took, set when he takes his hits. The losses dialog
+  (`Bar.takeHits`) shows the summary to both sides and the loser's losses to the winner only. Rule 6.2.3.1.7: the
+  loser applies losses first, then the winner, so the loser never sees the winner's choice and the winner does see
+  the loser's.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
