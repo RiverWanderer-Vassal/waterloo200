@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -589,6 +589,11 @@ Status on 4 December 2026:
   Tactical Leaders). A plain click or drag does not start one (a drag may be a mistake; Undo is on the bar).
   Also: the bot reveals a battery only when `Engine.canActivate` allows it (it could leave its Leader's Tactical
   Range on the way: 1 BotLab game in 15 was refused, on main too); BotLab prints the steps refused per game.
+
+- 2026-12-04 (v0.34.1): the losses dialog shows the blocks taking the hits, drawn as they stand on the map
+  (`Bar.blockIcon`, 72 px on their side's wood), each with what the selected outcome does to it (eliminated,
+  loses a step, absorbs hits, no loss; border red, orange, blue or grey, with the words), updated as the choice
+  changes. Mark: "display them (in their current state) in the selection window".
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

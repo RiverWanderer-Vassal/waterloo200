@@ -423,6 +423,17 @@ public class CheckRules extends VassalTest {
       expect("losses dialog: long text is measured at its wrapped height", h6 > 5 * h1, true);
       final Method t = cl.loadClass("waterloo200.Tr").getMethod("t", String.class, Object[].class);
       expect("losses dialog: 1 hit, not 1 hits", String.valueOf(t.invoke(null, "dlg.hits.ask1", new Object[] {"French", 1})).startsWith("The French take 1 hit."), true);
+      // the blocks taking the hits are shown as they stand (Mark, 4 Dec 2026): a picture of the block, not blank wood
+      final Class<?> blk = cl.loadClass("waterloo200.Game$Block");
+      final Object der = cl.loadClass("waterloo200.Game").getMethod("byId", String.class).invoke(null, "France-002");
+      final Method icon = cl.loadClass("waterloo200.Bar").getDeclaredMethod("blockIcon", blk, int.class);
+      icon.setAccessible(true);
+      final java.awt.image.BufferedImage im = (java.awt.image.BufferedImage) ((javax.swing.ImageIcon) icon.invoke(null, der, 56)).getImage();
+      final java.util.Set<Integer> colours = new java.util.HashSet<>();
+      for (int x = 0; x < im.getWidth(); x += 2) for (int y = 0; y < im.getHeight(); y += 2) colours.add(im.getRGB(x, y));
+      expect("losses dialog: a block's picture is drawn", im.getWidth() == 56 && colours.size() > 8, true);
+      javax.imageio.ImageIO.write(im, "png", new java.io.File("out/losses-block.png"));   // to look at
+      expect("losses dialog: what each block takes, in words", String.valueOf(t.invoke(null, "dlg.hits.steps", new Object[] {2})), "loses 2 steps");
     }
     log += act("losses");
     expect("the Battle is over once both sides took their losses", prop("BattleOn"), "");

@@ -580,6 +580,22 @@ final class Bar {
     return true;
   }
 
+  /** A block drawn as it stands on the map now (its face, its Strength), on its side's wood, size pixels square. */
+  static javax.swing.ImageIcon blockIcon(Game.Block b, int size) {
+    final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+    final java.awt.Graphics2D g = img.createGraphics();
+    g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+    g.setColor(Solid.wood(b.u.faction));
+    g.fillRect(0, 0, size, size);
+    final java.awt.Rectangle r = b.p.getShape().getBounds();
+    final double z = (size - 4) / (double) Math.max(1, Math.max(r.width, r.height));
+    b.p.draw(g, size / 2, size / 2, map == null ? null : map.getView(), z);
+    g.dispose();
+    return new javax.swing.ImageIcon(img);
+  }
+
   private static String faction(char f) { return f == 'F' ? "French" : (f == 'B' ? "British" : "Prussian"); }
 
   /** The losses dialog: each different outcome the rules allow, the default (strongest first) chosen. */
@@ -604,7 +620,49 @@ final class Bar {
     }
     // the list is cut at 30 outcomes: say so, and how to reach the others (the review, 4 Dec 2026)
     if (ways.size() >= 30) list.add(wrapped(Tr.t("dlg.hits.more", 30), 440));
-    p.add(list, BorderLayout.CENTER);
+    // the blocks taking the hits, as they stand now, each with what the selected outcome does to it (Mark, 4 Dec 2026:
+    // "display them (in their current state) in the selection window")
+    final List<List<String>> orders = new ArrayList<>(ways.values());
+    final List<Game.Block> units = bt.units(loser);
+    final List<javax.swing.JLabel> fates = new ArrayList<>();
+    final List<javax.swing.JLabel> tiles = new ArrayList<>();
+    final JPanel blocks = new JPanel(new java.awt.GridLayout(0, Math.min(5, Math.max(1, units.size())), 8, 8));
+    for (Game.Block b : units) {
+      final JPanel t = new JPanel(new BorderLayout(0, 2));
+      final javax.swing.JLabel pic = new javax.swing.JLabel(blockIcon(b, 72));
+      pic.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+      pic.setBorder(BorderFactory.createLineBorder(Color.GRAY, 3));
+      t.add(pic, BorderLayout.CENTER);
+      final javax.swing.JLabel fate = new javax.swing.JLabel();
+      fate.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+      t.add(fate, BorderLayout.SOUTH);
+      blocks.add(t); tiles.add(pic); fates.add(fate);
+    }
+    final Runnable show = () -> {
+      int sel = 0;
+      for (int k = 0; k < rs.size(); k++) if (rs.get(k).isSelected()) sel = k;
+      final List<Battle.Hit> hs = Battle.play(units, orders.get(sel));
+      for (int k = 0; k < units.size(); k++) {
+        Battle.Hit h = null;
+        if (hs != null) for (Battle.Hit x : hs) if (x.b.u.id.equals(units.get(k).u.id)) h = x;
+        final String what; final Color c;
+        if (h != null && h.dead) { what = Tr.t("dlg.hits.dead"); c = new Color(200, 30, 30); }
+        else if (h != null && h.steps > 0) { what = Tr.t(h.steps == 1 ? "dlg.hits.step" : "dlg.hits.steps", h.steps); c = new Color(230, 140, 0); }
+        else if (h != null && h.absorbed > 0) { what = Tr.t("dlg.hits.absorbs", h.absorbed); c = new Color(90, 140, 220); }
+        else { what = Tr.t("dlg.hits.none"); c = Color.GRAY; }
+        fates.get(k).setText("<html><body style='width:96px;text-align:center'><b>" + units.get(k).u.name + "</b><br>" + what + "</body></html>");
+        tiles.get(k).setBorder(BorderFactory.createLineBorder(c, 3));
+      }
+    };
+    for (javax.swing.JRadioButton r : rs) r.addActionListener(e -> show.run());
+    show.run();
+    final JPanel mid = new JPanel(new BorderLayout(0, 8));
+    final JPanel bw = new JPanel(new BorderLayout(0, 4));
+    bw.add(wrapped(Tr.t("dlg.hits.blocks"), 440), BorderLayout.NORTH);
+    bw.add(blocks, BorderLayout.CENTER);
+    mid.add(bw, BorderLayout.NORTH);
+    mid.add(list, BorderLayout.CENTER);
+    p.add(mid, BorderLayout.CENTER);
     final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(), fit(p), Tr.t("dlg.hits.title", bt.area.title),
                                                  JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
     if (ok != JOptionPane.OK_OPTION) return null;
