@@ -1,3 +1,6 @@
+v0.32.2
+- Synced with the core template (e00f5fd): the move report naming both Areas now comes from core, and core zips the
+  Help pages in their language folders. No change in play.
 v0.32.1
 - A Tactical Leader who can no longer be activated (all activations used, or movement already begun) is refused as
   soon as he is dragged, and the bar names him (3.9.1, 6.2.1). Before, the move was accepted and a later refusal
