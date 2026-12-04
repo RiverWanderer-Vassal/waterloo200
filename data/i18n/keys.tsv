@@ -181,10 +181,10 @@ W200Map.Main Map..DrawPile.Prussian Reserve Pool.shuffleCommand	Shuffle
 W200Map.Main Map..DrawPile.Prussian Reserve Pool.shuffleFormat	$playerSide$ shuffles $deckName$
 W200Map.Main Map..ImageSaver.buttonText	Save image
 W200Map.Main Map..ImageSaver.tooltip	Save the map as an image
-W200Map.Main Map..Zoomer.inTooltip	Zoom in
-W200Map.Main Map..Zoomer.outTooltip	Zoom out
-W200Map.Main Map..Zoomer.pickButtonText	Zoom
-W200Map.Main Map..Zoomer.pickTooltip	Select Zoom
+W200Map.Main Map..ZoomKeys.inTooltip	Zoom in
+W200Map.Main Map..ZoomKeys.outTooltip	Zoom out
+W200Map.Main Map..ZoomKeys.pickButtonText	Zoom
+W200Map.Main Map..ZoomKeys.pickTooltip	Select Zoom
 W200Map.Main Map.createFormat	$pieceName$ created in $location$ *
 W200Map.Main Map.moveToFormat	$pieceName$ moves $previousLocation$ -> $location$ *
 W200Map.Main Map.moveWithinFormat	$pieceName$ moves within $location$ *

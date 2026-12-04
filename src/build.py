@@ -315,7 +315,8 @@ x.leaf(f'{PKG}.RulesMover' if custom else V.MAPP + 'PieceMover')
 x.leaf(f'{PKG}.LastMoved' if custom else V.MAPP + 'HighlightLastMoved', color='255,200,0', enabled='true', thickness=3)
 x.leaf(V.MAPP + 'ImageSaver', buttonText='Save image', canHide='false', hotkey='', icon='',
        tooltip='Save the map as an image')
-x.leaf(V.MAPP + 'Zoomer', inButtonText='+', inIconName='', inTooltip='Zoom in', outButtonText='-',
+# the zoom levels and keys, without toolbar buttons (Mark, 4 Dec 2026): the map's own buttons zoom (ZoomKeys)
+x.leaf(f'{PKG}.ZoomKeys' if custom else V.MAPP + 'Zoomer', inButtonText='+', inIconName='', inTooltip='Zoom in', outButtonText='-',
        outIconName='', outTooltip='Zoom out', pickButtonText='Zoom', pickIconName='', pickTooltip='Select Zoom',
        zoomInKey='61,130', zoomLevels='0.2,0.3,0.4,0.5,0.7,1.0,1.4', zoomStart=3, zoomOutKey='45,130',
        zoomPickKey='61,195')

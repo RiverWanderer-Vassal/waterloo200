@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.32.2 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.32.3 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -547,6 +547,9 @@ Status on 4 December 2026:
 
 - 2026-12-04 (v0.32.2): synced core e00f5fd (core PRs 6 and 7). The move report format and the Help zip with
   language folders are core's now: `W200Map`'s format override and `build.py`'s own Help zip step are gone.
+
+- 2026-12-04 (v0.32.3): the map's Zoomer is `ZoomKeys` (a Zoomer that takes its three buttons off the map toolbar,
+  at Mark's request); its translation keys in `data/i18n/keys.tsv` are `..ZoomKeys.`. Zoom levels and keys unchanged.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
