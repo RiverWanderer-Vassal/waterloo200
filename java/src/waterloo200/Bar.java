@@ -194,7 +194,7 @@ final class Bar {
                      + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
                      + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|" + refused + "|"
                      + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
-                     + Game.prop("Bot") + "|" + Bot.paused + "|" + selected() + "|" + Game.prop("BattleOn");
+                     + Game.prop("Bot") + "|" + Bot.paused + "|" + selected() + "|" + Game.prop("BattleOn") + "|" + undoable();
     if (!force && k.equals(key)) return;
     if (!k.equals(key) && !force) refused = "";
     key = k;
@@ -343,7 +343,7 @@ final class Bar {
   private static String selected() {
     final StringBuilder sb = new StringBuilder();
     try {
-      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) sb.append(q.getId()).append(',');
+      for (VASSAL.counters.GamePiece q : VASSAL.counters.KeyBuffer.getBuffer().asList()) sb.append(q.getId()).append(q.getProperty(VASSAL.counters.Obscurable.ID) == null ? "+" : "-").append(',');   // revealed or not
     } catch (Exception | LinkageError e) { /* no selection */ }
     return sb.toString();
   }
@@ -426,6 +426,15 @@ final class Bar {
     if (undo != null && undo.isEnabled()) {
       choices.add(new Choice(Tr.t("bar.undo"), () -> { undo.actionPerformed(null); return null; }));
     }
+  }
+
+  /**
+   * Whether Vassal's Undo is enabled now. Part of the bar's refresh key: an action that changes nothing else the key
+   * watches (a selected Leader revealed by accident, Mark 4 Dec 2026) must still bring up "Undo the last action".
+   */
+  static boolean undoable() {
+    final javax.swing.Action undo = undoAction();
+    return undo != null && undo.isEnabled();
   }
 
   /** Vassal's Undo (the logger's own action), or null. */

@@ -460,6 +460,11 @@ Status on 3 December 2026:
   call `endBattle()` as soon as the stage is "end", at Mark's request. The "end" stage and the End the Battle button
   are kept only for saves made before v0.29.0.
 
+- 2026-12-04 (v0.30.0): the bar's refresh key (`Bar.refresh`) now includes `undoable()` (whether Vassal's Undo is
+  enabled) and the revealed state of each selected block. Mark reported that Undo wasn't offered after a selected
+  Leader was revealed by accident. No headless test could reproduce the stale bar, because the tests rebuild the bar
+  each time.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:
