@@ -73,13 +73,13 @@ public final class Guide {
     switch (impulse) {
     case "Tactical":
       if (!Game.setProp("Battles").isEmpty()) { s = Tr.t("guide.combat", side, Engine.battlesLeft()); break; }   // movement is over
-      s = Game.setProp("Activated").isEmpty() ? Tr.t("guide.activation", side, svOf(Game.prop("ImpulseSide")))
-                                              : Tr.t("guide.movement", side, Engine.battleLimit());
-      // the first unit moved ends the Activation Phase: say so while Leaders could still be activated (the review)
-      if (!Game.setProp("Activated").isEmpty() && !Engine.movementBegun()
-          && Engine.freeActivations(Game.prop("ImpulseSide"), Game.setProp("Activated")) > 0 && !Coach.leadersToActivate(Game.prop("ImpulseSide")).isEmpty()) {
-        s += " " + Tr.t("guide.activationOpen", Game.setProp("Activated").size(), svOf(Game.prop("ImpulseSide")));
+      // the Activation Phase, then the Movement Phase from the bar's button or once every activation is used (6.2.1,
+      // 6.2.2; Mark, 4 Dec 2026)
+      if (Engine.inActivation()) {
+        s = Game.setProp("Activated").isEmpty() ? Tr.t("guide.activation", side, svOf(Game.prop("ImpulseSide")))
+            : Tr.t("guide.activationOpen", side, Game.setProp("Activated").size(), svOf(Game.prop("ImpulseSide")));
       }
+      else s = Tr.t("guide.movement", side, Engine.battleLimit());
       break;
     case "Strategic":
       s = Game.setProp("Battles").isEmpty() ? Tr.t("guide.strategic", side, svOf(Game.prop("ImpulseSide")))
@@ -181,7 +181,8 @@ public final class Guide {
     l.add(new Step("welcome", () -> new NullCommand()));
     l.add(new Step("setup", () -> engine().act("deploy")));
     l.add(new Step("impulse", () -> engine().act("impulse", "Tactical")));
-    l.add(new Step("activation", () -> { final Game.Block b = Game.byId("France-002"); return Ops.reveal(b).append(engine().revealed(b)); }));
+    l.add(new Step("activation", () -> { final Game.Block b = Game.byId("France-002"); final Command c = Ops.reveal(b).append(engine().revealed(b));
+                                                return c.append(engine().act("startMovement")); }));
     l.add(new Step("papelotte", () -> move("58", "44")));
     l.add(new Step("second", () -> move("59", "44")));
     l.add(new Step("combat", () -> engine().act("battle", "44")));

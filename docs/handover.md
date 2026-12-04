@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.33.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -575,6 +575,18 @@ Status on 4 December 2026:
   attack in the bot game, and `guardNapoleon` replays the raid (Napoleon alone, two British cavalry next door).
 
 - 2026-12-04 (v0.33.1): the bot section of the Help page translated to match v0.33.0 in all 10 languages.
+
+- 2026-12-04 (v0.34.0): the Activation Phase comes before the Movement Phase (6.2: the phases are played in order;
+  6.2.1, 6.2.2). Mark: "don't allow movement of units until leader activation is completed? have a specific button
+  (or auto transition once the limit of leader activation is used). Also, clicking on a leader should initiate
+  tactical action". New property `Moving` (true once the Movement Phase has begun; cleared by a new Impulse and a
+  reset). In a Tactical Action, until then only Leaders move or are revealed: a unit's move or an Artillery reveal is
+  refused in enforced mode ("the Activation Phase comes first") and starts the Movement Phase in free play and for
+  the bots. The bar offers "Start the Movement Phase" (`act("startMovement")`) once a Leader is activated; the last
+  activation the Strategic Value allows starts it by itself. The 3.9.1 heart-level check runs at that start. With no
+  Impulse chosen, selecting one's own concealed Tactical Leader offers "Tactical Action: activate <Leader>", and
+  revealing him (Ctrl+V) starts a Tactical Action with him activated (3.9.1: only a Tactical Action activates
+  Tactical Leaders). A plain click or drag does not start one (a drag may be a mistake; Undo is on the bar).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

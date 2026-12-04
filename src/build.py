@@ -234,6 +234,7 @@ V.global_properties(x, [
     ('ContestedStart', '', 'Areas contested at the start of the Impulse'),
     ('CheminAsk', '', 'A French Battle declared in a Chemin Creux Area, waiting for the British answer: area|committed'),
     ('CheminDone', '', 'Areas where the Chemin Creux reserve was called this Impulse'),
+    ('Moving', '', 'true once the Movement Phase of a Tactical Action has begun (6.2.2)'),
     ('LastBy', '', 'Who made the last action: French, Allies, Solitaire or Bot (Undo is offered to them only)'),
     ('Activated', '', 'Tactical Leaders activated this Impulse'),
     ('ActivatedArt', '', 'Artillery activated this Impulse'),
