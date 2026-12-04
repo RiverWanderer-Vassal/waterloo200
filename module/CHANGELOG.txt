@@ -1,3 +1,8 @@
+v0.34.6
+- The bots call Reinforcements only when there is room for them. At the start every icon is filled, so the French bot's
+  first Impulse called Reinforcements, placed none, and passed the Initiative Disc for nothing: it looked as if the
+  Allies went first. The French do go first (rules 2.1, 4.0).
+- The Allied bot no longer tries to stop British and Prussian units in the same Area (2.0).
 v0.34.5
 - Fixed: the Reorganization Phase failed with an error when a Tactical Leader had been eliminated. An eliminated Leader
   (on his side's Morale track) is no longer offered steps back.

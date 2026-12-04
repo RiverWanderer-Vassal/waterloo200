@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.5 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.6 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -613,6 +613,12 @@ Status on 4 December 2026:
 - 2026-12-04 (v0.34.5): Mark's crash at Reorganize (NullPointerException in `Bar.reorganize`): `Engine.restorable`
   took an eliminated TL lying on the Morale track (on the map, `area()` null). Now it needs an Area. Test: d'Erlon,
   reduced, put on the French Morale track, is not restorable (fails without the fix).
+
+- 2026-12-04 (v0.34.6): Mark (playing the Allies v the French bot) thought the Allies went first. They don't (2.1, 4.0:
+  the French start with the Disc and play the first Impulse); the French bot's first Impulse called Reinforcements
+  (6.1 B) and placed none, since every icon is filled at the start (5.0), and both bots repeated it 3 times a game.
+  `Bot.wantsReinforcements` now needs room for at least 2 pool units (`Planner.placeFor`). `Bot.move` skips an Area
+  holding the other Allied faction (2.0; one BotLab game in 40 was refused). BotLab, 40 games: Allies won 33.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
