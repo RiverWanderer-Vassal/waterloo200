@@ -314,6 +314,12 @@ final class Bot {
       // a new engagement only within what the Impulse allows (6.2.3)
       if (Game.enemyIn(to, b.faction(), where) && !Game.contested(to, where)
           && Engine.newEngagements().size() >= Engine.engagementLimit()) return null;
+      // Leaders and Artillery never attack without a Combat Unit (3.4): only into an enemy Area one already holds
+      if (!b.u.combat() && Game.enemyIn(to, b.faction(), where)) {
+        boolean cu = false;
+        for (Game.Block x : where.getOrDefault(to.id, new ArrayList<>())) if (x.side().equals(b.side()) && x.u.combat()) cu = true;
+        if (!cu) return null;
+      }
       doing = b.u.name + " from " + b.area().title + " to " + to.title;
       return Engine.instance().moveTo(b.p, to.id);
     };
