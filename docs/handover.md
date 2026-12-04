@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.3 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.4 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -602,6 +602,13 @@ Status on 4 December 2026:
   automatic Movement Phase waits while one is pending. Losses: `Bar.distinct` merges outcomes alike on the board (the
   same units reduced and eliminated, whoever absorbs the rest); one outcome alone is taken at once with a message
   window (Mark: "absorb a number of hits (such as makes no difference) ... and say so in the popup").
+
+- 2026-12-04 (v0.34.4): Mark: "click on the leader (a second time) and get that activation prompt right there on the
+  piece" and "allow a move to be taken back". `W200Map` notes a plain left press on a block already selected; on its
+  release (not dragged, under 5 px) `Bar.pieceMenu` shows a popup by the piece with the bar's choices tagged for that
+  block (`Choice.on`): Tactical Action with him, activate, reveal Artillery, take the move back. `Bar.addTakeBacks`
+  offers "Take the move back" for a selected own block in `Engine.moved()`, until the Combat Phase or a Battle; it
+  moves the block to its start Area (Engine treats a return to the start as no move). Not for a revealed TL/battery.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

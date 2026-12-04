@@ -174,6 +174,11 @@ public class CheckRules extends VassalTest {
       String lab = null;
       for (String l : barLabels()) if (l.startsWith("Activate d'Erlon (reveal him, 1 MP): ") && l.endsWith(" activations left, his included")) lab = l;
       expect("reveal: offered for the selected Leader, with the activations left", lab != null, true);
+      {
+        final Method pl = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("pieceLabels", GamePiece.class);
+        pl.setAccessible(true);
+        expect("on the piece: activate him, with the activations left", ((java.util.List<?>) pl.invoke(null, der)).contains(lab), true);
+      }
       // still offered once the player clicks elsewhere (Mark, 4 Dec 2026: "prompt to activate AND say how many")
       VASSAL.counters.KeyBuffer.getBuffer().clear();
       expect("reveal: still offered after clicking elsewhere", barLabels().contains(lab), true);
@@ -1050,6 +1055,26 @@ public class CheckRules extends VassalTest {
       VASSAL.counters.KeyBuffer.getBuffer().clear();
       VASSAL.counters.KeyBuffer.getBuffer().add(b);
       expect("a Leader selected: a Tactical Action with him offered", barLabels().contains("Tactical Action: activate d'Erlon"), true);
+      // and on the piece itself, clicked again (Mark, 4 Dec 2026: "get that activation prompt right there on the piece")
+      final Method pl = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("pieceLabels", GamePiece.class);
+      pl.setAccessible(true);
+      expect("on the piece: a Tactical Action with him", String.valueOf(pl.invoke(null, b)), "[Tactical Action: activate d'Erlon]");
+      expect("on the piece: nothing for another's block", ((java.util.List<?>) pl.invoke(null, id("British-035"))).isEmpty(), true);
+      {   // the clicks themselves: press and release on the selected Leader open the menu by him
+        final VASSAL.build.module.Map m = b.getMap();
+        final java.awt.Point c = m.mapToComponent(b.getPosition());
+        final long t = System.currentTimeMillis();
+        m.getView().dispatchEvent(new java.awt.event.MouseEvent(m.getView(), java.awt.event.MouseEvent.MOUSE_PRESSED, t, 0, c.x, c.y, 1, false, java.awt.event.MouseEvent.BUTTON1));
+        m.getView().dispatchEvent(new java.awt.event.MouseEvent(m.getView(), java.awt.event.MouseEvent.MOUSE_RELEASED, t + 80, 0, c.x, c.y, 1, false, java.awt.event.MouseEvent.BUTTON1));
+        final java.lang.reflect.Field lm = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredField("lastMenu");
+        lm.setAccessible(true);
+        final javax.swing.JPopupMenu menu = (javax.swing.JPopupMenu) lm.get(null);
+        expect("on the piece: clicked again, the menu opens by him", menu != null
+               && ((javax.swing.JMenuItem) menu.getComponent(0)).getText().equals("Tactical Action: activate d'Erlon"), true);
+        if (menu != null) menu.setVisible(false);
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
+        VASSAL.counters.KeyBuffer.getBuffer().add(b);
+      }
       VASSAL.counters.KeyBuffer.getBuffer().clear();
       b.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) b).getProperties());
       GameModule.getGameModule().sendAndLog(b.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
@@ -1126,8 +1151,18 @@ public class CheckRules extends VassalTest {
         expect("pending Leader: another's move refused", area(late), lhome);
         logged("pending Leader: the move's refusal says why", (String) bar("refused"), "moved to be activated");
         expect("pending Leader: the Movement Phase not started", prop("Moving"), "");
-        move(walker, whome.replaceFirst("^Main Map: Area (\\w+).*$", "$1"));
-        expect("pending Leader: moved back", area(walker), whome);
+        // taken back on the piece (Mark, 4 Dec 2026: "allow a move to be taken back")
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
+        VASSAL.counters.KeyBuffer.getBuffer().add(walker);
+        final Method plb = cl.loadClass("waterloo200.Bar").getDeclaredMethod("pieceLabels", GamePiece.class);
+        plb.setAccessible(true);
+        String back = null;
+        for (Object o : (java.util.List<?>) plb.invoke(null, walker)) if (String.valueOf(o).startsWith("Take the move back: ")) back = String.valueOf(o);
+        expect("take back: offered on the piece", back != null && back.contains(" returns to Area "), true);
+        expect("take back: on the bar too", barLabels().contains(back), true);
+        press.invoke(null, back);
+        expect("take back: he is back", area(walker), whome);
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
         for (int i = 0; i < logged0 + 2 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
         expect("pending Leader: undone", prop("Activated"), "");
       }
