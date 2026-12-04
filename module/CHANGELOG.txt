@@ -1,3 +1,7 @@
+v0.27.0
+- The losses dialog now shows the Battle's result: Offensive and Defensive Fire, the Final Result and the hits each
+  side takes. The loser chooses first and sees only that (6.2.3.1.7: first the Losing Side, then the Winning Side).
+  The winner chooses second and also sees what the loser took.
 v0.26.0
 - Movement: the MP a unit spends add up from move to move in an Impulse. Each move is checked against what is left
   (6.2.2), so a unit can no longer keep moving while each spot is within reach of where it started. A unit that

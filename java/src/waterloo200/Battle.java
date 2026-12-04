@@ -309,6 +309,22 @@ public final class Battle {
     return c;
   }
 
+  /** The result at the Showdown, in a few lines: the Fire, the Final Result, the hits each side must take. */
+  public String summary() {
+    final StringBuilder sb = new StringBuilder();
+    sb.append("Offensive Fire ").append(of).append(": ").append(String.join("; ", ofParts)).append(".\n");
+    sb.append("Defensive Fire ").append(df).append(": ").append(String.join("; ", dfParts)).append(".\n");
+    if (fr == 0) sb.append("Final Result 0: a tie, no losses.");
+    else {
+      final int afr = Math.abs(fr);
+      sb.append("Final Result ").append(fr > 0 ? "+" : "").append(fr).append(": the ").append(side(faction(false))).append(" win (")
+        .append(afr <= 5 ? "Marginal Victory" : (afr <= 10 ? "Decisive Victory" : "Brilliant Victory")).append(").\n");
+      sb.append("The ").append(side(faction(true))).append(" take ").append(lossLoser).append(" first (6.2.3.1.7), then the ")
+        .append(side(faction(false))).append(" take ").append(lossWinner).append(".");
+    }
+    return sb.toString();
+  }
+
   /** One side's losses (6.2.3.1.7), the loser's first: applied and logged. */
   public Command losses(boolean loser, List<Hit> hs) {
     final int n = hits(loser);

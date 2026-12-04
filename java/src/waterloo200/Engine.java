@@ -1284,7 +1284,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
     c = c.append(Game.set("BattleOn", String.join("|", a.id, side, String.join(",", committed), String.valueOf(bt.fr),
                                                    String.valueOf(bt.lossLoser), String.valueOf(bt.lossWinner),
-                                                   bt.fr == 0 ? "end" : "loser")));
+                                                   bt.fr == 0 ? "end" : "loser", bt.summary().replace('|', '/').replace('\n', '~'), "")));
     return c.append(botBattleSteps());
   }
 
@@ -1328,10 +1328,27 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
   }
 
-  private static Command setStage(String stage) {
-    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+  private static Command setStage(String stage) { return setStage(stage, null); }
+
+  /** The next step of the Battle, with what the loser took (once he has) for the winner to see. */
+  private static Command setStage(String stage, String loserTook) {
+    final String[] f = java.util.Arrays.copyOf(Game.prop("BattleOn").split("\\|", -1), 9);
+    for (int i = 0; i < f.length; i++) if (f[i] == null) f[i] = "";
     f[6] = stage;
+    if (loserTook != null) f[8] = loserTook.replace('|', '/');
     return Game.set("BattleOn", String.join("|", f));
+  }
+
+  /** The Battle's result as worked out at the Showdown (Fire, Final Result, hits each side), for the losses dialog. */
+  static String battleSummary() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    return f.length > 7 ? f[7].replace('~', '\n') : "";
+  }
+
+  /** What the loser took, once he has: shown to the winner, who chooses second (6.2.3.1.7). */
+  static String loserTook() {
+    final String[] f = Game.prop("BattleOn").split("\\|", -1);
+    return f.length > 8 ? f[8] : "";
   }
 
   /**
@@ -1356,7 +1373,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     if (hs == null) hs = Battle.allocate(units, bt.hits(loser));
     c = c.append(bt.losses(loser, hs));
-    c = c.append(setStage(loser && bt.hits(false) > 0 ? "winner" : "end"));
+    c = c.append(setStage(loser && bt.hits(false) > 0 ? "winner" : "end",
+                          loser ? "The " + bt.side(bt.faction(true)) + " took " + bt.hits(true) + (bt.hits(true) == 1 ? " hit: " : " hits: ")
+                                  + Battle.describe(hs) + "." : null));
     if (loser && bt.hits(false) == 0) c = c.append(Ops.log("The " + bt.side(bt.faction(false)) + " take no hits."));
     return c.append(botBattleSteps());
   }
