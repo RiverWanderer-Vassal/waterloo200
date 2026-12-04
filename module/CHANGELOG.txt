@@ -1,3 +1,5 @@
+v0.33.1
+- The Help page's "Playing alone against the bot" section is up to date in every language (the v0.33.0 bot changes).
 v0.33.0
 - The Allied bot counter-attacks (Mark: "does it ever actually attack?"). The British attack with infantry and
   cavalry wherever the French stand on their side of the line, and with cavalry beyond it, choosing battles by the
