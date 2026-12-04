@@ -257,6 +257,7 @@ final class Bar {
     }
     if (!Engine.enforced()) {
       prompt = Tr.t("bar.free", next);
+      if (!me.isEmpty()) addUndo();
       return;
     }
     final String actor = actor();
@@ -296,12 +297,37 @@ final class Bar {
         choices.add(new Choice(Tr.t("bar.endImpulse"), () -> act("endImpulse")));
       }
     }
+    addUndo();
     choices.add(new Choice(Tr.t("bar.switchFree"), () -> {
       final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(),
           Tr.t("bar.switchFreeAsk"), "Waterloo 200",
           JOptionPane.OK_CANCEL_OPTION);
       return ok == JOptionPane.OK_OPTION ? act("mode", "Free") : null;
     }));
+  }
+
+  /**
+   * Takes back the last action (Vassal's own Undo, logged as "UNDO:" lines for everyone): an activation made by
+   * mistake, a move to the wrong Area (Mark, 4 Dec 2026: "no undo when I accidentally activate (reveal) a block").
+   */
+  private static void addUndo() {
+    final javax.swing.Action undo = undoAction();
+    if (undo != null && undo.isEnabled()) {
+      choices.add(new Choice(Tr.t("bar.undo"), () -> { undo.actionPerformed(null); return null; }));
+    }
+  }
+
+  /** Vassal's Undo (the logger's own action), or null. */
+  static javax.swing.Action undoAction() {
+    try {
+      final VASSAL.build.module.BasicLogger bl = GameModule.getGameModule().getBasicLogger();
+      if (bl == null || bl.isReplaying()) return null;
+      final java.lang.reflect.Field f = VASSAL.build.module.BasicLogger.class.getDeclaredField("undoAction");
+      f.setAccessible(true);
+      return (javax.swing.Action) f.get(bl);
+    } catch (Exception | LinkageError e) {
+      return null;
+    }
   }
 
   /** The side whose turn it is now (French or Allies), or null when either may act. */
