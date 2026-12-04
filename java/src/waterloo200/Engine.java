@@ -1316,12 +1316,13 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     // step by step (Mark, 4 Dec 2026: "a stop per battle so that each side is able to see all involved blocks ...
     // and to adjust their own blocks and to see this happen for the opponent too"): the Showdown now; then the
-    // loser, then the winner, each takes his own hits (6.2.3.1.7); then the attacker ends the Battle (6.2.3.1.10)
+    // loser, then the winner, each takes his own hits (6.2.3.1.7); then the Battle ends by itself (6.2.3.1.10)
     c = c.append(bt.showdown());
     c = c.append(Game.set("Battles", fought)).append(Game.set("Phase", "Combat"));
     c = c.append(Game.set("BattleOn", String.join("|", a.id, side, String.join(",", committed), String.valueOf(bt.fr),
                                                    String.valueOf(bt.lossLoser), String.valueOf(bt.lossWinner),
                                                    bt.fr == 0 ? "end" : "loser", bt.summary().replace('|', '/').replace('\n', '~'), "")));
+    if (bt.fr == 0) return c.append(endBattle());                 // no hits to take: over at once
     return c.append(botBattleSteps());
   }
 
@@ -1414,6 +1415,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
                           loser ? "The " + bt.side(bt.faction(true)) + " took " + bt.hits(true) + (bt.hits(true) == 1 ? " hit: " : " hits: ")
                                   + Battle.describe(hs) + "." : null));
     if (loser && bt.hits(false) == 0) c = c.append(Ops.log("The " + bt.side(bt.faction(false)) + " take no hits."));
+    // both sides' losses are in: the Battle ends at once, nothing is left to choose (Mark, 4 Dec 2026: no separate
+    // End the Battle step). Undo still takes back the last losses and the end together.
+    if ("end".equals(battleStage())) return c.append(endBattle());
     return c.append(botBattleSteps());
   }
 

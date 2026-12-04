@@ -454,6 +454,12 @@ Status on 3 December 2026:
   the stacking fix: never refuse at the end of the Impulse what nothing can put right. Mark (4 Dec): keep rule 2.0
   for Prussian and British control, because the rules take precedence over his suggestions.
 
+- 2026-12-04 (v0.29.0): dialog text uses `Bar.wrapped(text, width)`, an HTML JLabel that reports its wrapped height.
+  A JTextArea measured its height before its width was known, so the losses dialog cut off its buttons. `Bar.fit`
+  scrolls a panel taller than 3/4 of the screen. `dlg.hits.ask1` is the 1-hit text. `battleLosses` and `battle`
+  call `endBattle()` as soon as the stage is "end", at Mark's request. The "end" stage and the End the Battle button
+  are kept only for saves made before v0.29.0.
+
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,
   stacking, Victory Areas, Chemin Creux, start control, adjacency, setup icons) and `data/units.csv` (116 blocks:

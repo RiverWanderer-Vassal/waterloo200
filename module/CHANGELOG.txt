@@ -1,3 +1,9 @@
+v0.29.0
+- The losses dialog sizes itself to its text, so its OK and Cancel buttons are never cut off. If it is taller than
+  the screen, it scrolls. The same fix is in the Reorganization dialog.
+- "1 hit", not "1 hits", in the losses dialog, in every language.
+- A Battle ends by itself once both sides have taken their losses (or at once when there are none), so there is no
+  separate End the Battle step. Undo still takes back the last losses.
 v0.28.0
 - Fixed a stuck Impulse: with only Heart Level Tactical Leaders activated, End the Impulse was refused, and nothing
   could put it right once units had moved and fought. Rule 6.2.1 (at least one activated Tactical Leader above Heart
