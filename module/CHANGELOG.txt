@@ -1,3 +1,14 @@
+v0.34.1
+- Taking hits: the losses window shows the blocks taking them, as they stand on the map, and under each what the
+  selected choice does to it (eliminated, loses a step, absorbs hits, no loss). It changes as you pick another choice.
+v0.34.0
+- A Tactical Action plays its phases in order (rules 6.2, 6.2.1, 6.2.2): only Leaders move or are revealed until the
+  Movement Phase begins. The bar offers "Start the Movement Phase" once a Leader is activated, and the phase begins by
+  itself when the last activation your Strategic Value allows is used. With the rules enforced, a unit moved before
+  then is put back, with the reason.
+- With no Impulse chosen, selecting one of your concealed Tactical Leaders offers "Tactical Action: activate" him, and
+  revealing him (Ctrl+V) starts a Tactical Action with him activated (3.9.1). A plain click or drag does not.
+- The bots no longer try to reveal a battery that has left its Leader's Tactical Range.
 v0.33.1
 - The Help page's "Playing alone against the bot" section is up to date in every language (the v0.33.0 bot changes).
 v0.33.0
