@@ -230,6 +230,8 @@ public class CheckRules extends VassalTest {
     }
     log = move(inf72, "44");
     logged("MP check", log, "Rules check (6.2.2)");
+    expect("phase reset offered once units move", barLabels().contains("Back to the start of this phase (keep the Leaders activated)"), true);
+    expect("impulse reset offered too", barLabels().contains("Back to the start of this Impulse"), true);
     // once units have moved, the Activation Phase is over: no Leader is offered (6.2.1, 6.2.2)
     for (GamePiece p : Check.blocks()) {
       if ("French".equals(p.getProperty("Faction")) && "TL".equals(p.getProperty("UnitType")) && !"France-002".equals(p.getProperty("BlockId"))
@@ -394,7 +396,27 @@ public class CheckRules extends VassalTest {
       }
       move(mover, to);
       expect("reset: the unit moved", area(mover).equals(from), false);
-      expect("reset: offered on the bar", barLabels().contains("Take back all moves and activations"), true);
+      // the MP spent add up from move to move (6.2.2; Mark, 4 Dec 2026: "decrement available moves left")
+      {
+        final java.util.Set<String> been = new java.util.HashSet<>(java.util.Arrays.asList(from, area(mover)));
+        boolean caught = false;
+        for (int i = 0; i < 8 && !caught; i++) {
+          final String at = area(mover).replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+          final Object a = areas.get(at);
+          String next = null;
+          for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+            final Object na = areas.get(n.toString());
+            if (next == null && na != null && "B".equals(String.valueOf(na.getClass().getField("start").get(na)))
+                && !been.contains("Main Map: " + na.getClass().getField("title").get(na))) next = n.toString();
+          }
+          if (next == null) break;
+          final String l = move(mover, next);
+          been.add(area(mover));
+          caught = l.contains("already spent this Impulse") || String.valueOf(bar("refused")).contains("already spent this Impulse");
+        }
+        expect("MP spent add up over several moves", caught, true);
+      }
+      expect("reset: offered on the bar", barLabels().contains("Back to the start of this Impulse"), true);
       logged("reset: logged", act("reset"), "The Allies take back their moves and activations");
       expect("reset: back where it started", area(mover), from);
       expect("reset: nothing moved now", prop("Moved"), "");

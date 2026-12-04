@@ -261,6 +261,7 @@ final class Bar {
       if (!me.isEmpty()) {
         addReveals(me, solo);
         if (Engine.canReset() && (solo || Engine.sideOf(me).equals(Game.prop("ImpulseSide")))) {
+          if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
           choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
         }
         addUndo();
@@ -303,6 +304,7 @@ final class Bar {
         }
         addReveals(me, solo);
         choices.add(new Choice(Tr.t("bar.endImpulse"), () -> act("endImpulse")));
+        if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
         if (Engine.canReset()) choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
       }
     }
