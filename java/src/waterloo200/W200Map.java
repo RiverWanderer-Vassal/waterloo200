@@ -330,6 +330,8 @@ public class W200Map extends Map {
       if (Hand.inHand(this, p)) continue;
       if (lying(p) && !arriving(p) && onPile(p, b)) return new Point(p.getPosition());
       if (lying(p) && hit(p, b.x - p.getPosition().x, b.y - p.getPosition().y)) return b;
+      // a revealed block laid flat in an Area is found where it lies, too
+      if (!lying(p) && hasLaid(p) && hit(p, b.x - p.getPosition().x, b.y - p.getPosition().y)) return b;
     }
     return b;
   }
@@ -493,14 +495,19 @@ public class W200Map extends Map {
         }
         final Point[] rel = new Point[s.getPieceCount()];
         getStackMetrics().getContents(s, rel, null, null, 0, 0);
-        for (int i = 0; i < rel.length; i++) {
-          final GamePiece q = s.getPieceAt(i);
-          if (rel[i] == null || !visible(q)) continue;
-          draw(g2, q, (at.x + rel[i].x * k) * dz, (at.y + rel[i].y * k) * dz, c, pz, standing);
+        // revealed blocks first, laid flat on the board, then the standing ones on and behind them
+        for (int pass = 0; pass < 2; pass++) {
+          for (int i = 0; i < rel.length; i++) {
+            final GamePiece q = s.getPieceAt(i);
+            if (rel[i] == null || !visible(q) || (standing && laidDown(q)) != (pass == 0)) continue;
+            if (pass == 0) flat(g2, q, pos.x + rel[i].x, pos.y + rel[i].y, c, dz, 0);
+            else draw(g2, q, (at.x + rel[i].x * k) * dz, (at.y + rel[i].y * k) * dz, c, pz, standing);
+          }
         }
       }
       else if (visible(p)) {
-        draw(g2, p, at.x * dz, at.y * dz, c, pz, standing);
+        if (standing && laidDown(p)) flat(g2, p, pos.x, pos.y, c, dz, 0);
+        else draw(g2, p, at.x * dz, at.y * dz, c, pz, standing);
       }
     }
     g2.setComposite(old);
@@ -611,6 +618,19 @@ public class W200Map extends Map {
     final GamePiece q = p instanceof Stack ? ((Stack) p).topPiece() : p;
     if (q != null && "Disc".equals(q.getProperty("Unit"))) return true;   // the Initiative Disc lies on its track
     return q != null && "Block".equals(q.getProperty("Unit")) && Game.areaOf(q) == null;
+  }
+
+  /**
+   * A revealed block in an Area, laid flat in the standing views as on a real table (Mark, 4 Dec 2026: "reveal blocks
+   * should be placed flat"; rule 3.9.1: "lay the unit flat so it is visible for all the players").
+   */
+  private static boolean hasLaid(GamePiece p) {
+    if (p instanceof Stack) { for (GamePiece q : ((Stack) p).asList()) if (laidDown(q)) return true; return false; }
+    return laidDown(p);
+  }
+
+  static boolean laidDown(GamePiece q) {
+    return "Block".equals(q.getProperty("Unit")) && q.getProperty(VASSAL.counters.Obscurable.ID) == null && Game.areaOf(q) != null;
   }
 
   /** A piece lying on the tilted board at map point (mx, my), its face up, with the near edge of its thickness showing. */

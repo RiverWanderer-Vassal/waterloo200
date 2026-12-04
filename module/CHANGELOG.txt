@@ -1,3 +1,16 @@
+v0.24.0
+- Reveal on the bar: when you click or move one of your blocks and the rules let you reveal it now to activate it, the
+  bar offers "Reveal <name> to activate it (1 MP)". A Tactical Leader is offered in your Tactical Action until other
+  units start moving, with 1 MP left, no enemy in his Area, not isolated and within your Strategic Value (3.9.1,
+  6.2.1). Artillery is offered before the first Battle when it is in an activated Leader's Tactical Range, has 1 MP
+  left, no enemy in its Area and is above Pawn Level (3.10.1, 6.2.2). Undo takes the reveal back.
+- Resolve a Battle: the chosen Area is lit on the map while the dialog is open. Before the first Battle, Artillery
+  or Tactical Leaders beside it that may still be revealed are offered there too (3.9.1, 3.10.1).
+- Revealed blocks show it: laid flat on the board in the standing views (3.9.1, "lay the unit flat"), and a yellow
+  outline with a dark edge in the Flat view (a colour read by every kind of colour vision).
+- Reorganize: a dialog shares out the Strategic Leader's steps among the Tactical Leaders in LOC (6.4), starting from
+  the most reduced first.
+- Area 54's outline (and Area 41's) now follows the printed border at its top right corner, along the road.
 v0.23.1
 - Help > About: the earlier Vassal module, Waterloo v1.0.0 (2015) by Filip Labarque, is now described as its own
   information page has it, including that it was made with the permission of Vento Nuovo Games, who own the game.

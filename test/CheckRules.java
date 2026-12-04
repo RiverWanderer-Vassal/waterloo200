@@ -163,8 +163,48 @@ public class CheckRules extends VassalTest {
       expect("undo: the activation taken back", prop("Activated"), "");
       expect("undo: d'Erlon concealed again", der.getProperty("ObscuredToOthers"), true);
     }
+    // a selected block the rules let reveal now is offered on the bar (Mark, 4 Dec 2026: "offer to reveal via a prompt")
+    {
+      final GamePiece der = id("France-002");
+      final Method press = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("press", String.class);
+      press.setAccessible(true);
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+      expect("reveal: not offered with nothing selected", barLabels().toString().contains("Reveal"), false);
+      VASSAL.counters.KeyBuffer.getBuffer().add(der);
+      expect("reveal: offered for the selected Leader", barLabels().contains("Reveal d'Erlon to activate it (1 MP)"), true);
+      press.invoke(null, "Reveal d'Erlon to activate it (1 MP)");
+      expect("reveal: the bar's reveal activates him", prop("Activated"), "France-002");
+      expect("reveal: revealed", der.getProperty("ObscuredToOthers"), false);
+      expect("reveal: not offered once activated", barLabels().toString().contains("Reveal d'Erlon"), false);
+      press.invoke(null, "Undo the last action");
+      expect("reveal: undone", prop("Activated"), "");
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+    }
     log = key(id("France-002"), KeyEvent.VK_V);
     logged("activation", log, "d'Erlon is activated (Tactical Range 2 Areas)");
+    if (System.getProperty("w200.pictures") != null) {
+      // revealed blocks (Mark, 4 Dec 2026): laid flat in the standing views, outlined in the Flat view
+      for (String[] v : new String[][] {{"Standing, perspective", "20"}, {"Standing, isometric", "21"}, {"Flat", "22"}}) {
+        act("view", v[0]);
+        picture(Check.mapNamed("Main Map"), Integer.parseInt(v[1]));
+      }
+    }
+    VASSAL.counters.KeyBuffer.getBuffer().add(id("France-003"));
+    expect("reveal: offered for Artillery in an activated Leader's range", barLabels().contains("Reveal I Corps Artillery to activate it (1 MP)"), true);
+    VASSAL.counters.KeyBuffer.getBuffer().clear();
+    // Resolve a Battle offers it too for an Area next to it, before the first Battle (3.10.1)
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> data = cl.loadClass("waterloo200.Data"), eng = cl.loadClass("waterloo200.Engine");
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) data.getField("AREAS").get(null);
+      final String at = area(id("France-003")).replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+      final Object here = areas.get(at);
+      final String next = ((java.util.List<?>) here.getClass().getField("adj").get(here)).get(0).toString();
+      final Method rv = eng.getDeclaredMethod("revealable", here.getClass(), String.class);
+      rv.setAccessible(true);
+      expect("battle dialog: the Artillery next door may be revealed", rv.invoke(null, areas.get(next), "French").toString().contains("I Corps Artillery"), true);
+      expect("battle dialog: not for the other side", rv.invoke(null, areas.get(next), "Allies").toString().contains("I Corps Artillery"), false);
+    }
     expect("activated Tactical Leaders", prop("Activated"), "France-002");
     logged("beginner help: after an activation", barHelp(), "activated so far: d'Erlon");
     log = key(id("France-003"), KeyEvent.VK_V);
@@ -190,6 +230,16 @@ public class CheckRules extends VassalTest {
     }
     log = move(inf72, "44");
     logged("MP check", log, "Rules check (6.2.2)");
+    // once units have moved, the Activation Phase is over: no Leader is offered (6.2.1, 6.2.2)
+    for (GamePiece p : Check.blocks()) {
+      if ("French".equals(p.getProperty("Faction")) && "TL".equals(p.getProperty("UnitType")) && !"France-002".equals(p.getProperty("BlockId"))
+          && area(p).startsWith("Main Map: Area") && Boolean.TRUE.equals(p.getProperty("ObscuredToOthers"))) {
+        VASSAL.counters.KeyBuffer.getBuffer().add(p);
+        expect("reveal: no Leader offered after movement began", barLabels().toString().contains("Reveal"), false);
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
+        break;
+      }
+    }
     expect("the move is made all the same", area(inf72), "Main Map: Area 44 (Papelotte)");
     logged("beginner help: the battle due", barHelp(), "battles due: Area 44 (Papelotte)");
     sideBySide("after a move into a held Area");
@@ -309,7 +359,8 @@ public class CheckRules extends VassalTest {
     expect("drawn reinforcements: the pool mask is off", seen, 4);
     expect("Wellington reduced", Check.block("Wellington").getProperty("Step_Facing"), 4);
     Check.side("French");
-    log = act("reorganize", "French");
+    // the player shares out the steps (Mark, 4 Dec 2026): here the one to d'Erlon
+    log = act("reorganize", "French", "France-002");
     logged("d'Erlon restored", log, "Tactical Leaders restored: d'Erlon");
     expect("d'Erlon back to full strength", id("France-002").getProperty("Step_Facing"), 1);
     log = act("endTurn");

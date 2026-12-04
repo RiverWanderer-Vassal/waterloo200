@@ -32,6 +32,8 @@ import javax.swing.KeyStroke;
  */
 public class Rules extends Decorator implements EditablePiece {
   public static final String ID = "w200rules;";
+  /** The outline of a revealed block in the Flat view. */
+  static final Color REVEALED = new Color(240, 228, 66);
 
   public Rules() { this(ID, null); }
 
@@ -129,6 +131,16 @@ public class Rules extends Decorator implements EditablePiece {
       g2.setClip(clip);
     }
     View.drawOutline(g2, new Shape[] {sh}, zoom);
+    if (View.mode() == 0 && W200Map.laidDown(this)) {
+      // the Flat view: a revealed block in an Area has a yellow outline with a dark keyline (Okabe-Ito yellow, read by
+      // every kind of colour vision against the blue, red and black blocks; Mark, 4 Dec 2026)
+      g2.setColor(new Color(20, 20, 20, 220));
+      g2.setStroke(new java.awt.BasicStroke((float) Math.max(5, 10 * zoom)));
+      g2.draw(sh);
+      g2.setColor(REVEALED);
+      g2.setStroke(new java.awt.BasicStroke((float) Math.max(3, 6 * zoom)));
+      g2.draw(sh);
+    }
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
     g2.setStroke(st);
     g2.setColor(col);
