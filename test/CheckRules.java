@@ -635,6 +635,15 @@ public class CheckRules extends VassalTest {
    * camera height changes the picture; every view draws. With -Dw200.pictures=DIR, a picture of each view.
    */
   static void views() throws Exception {
+    // no zoom buttons in the map's toolbar: the map's own buttons zoom (Mark, 4 Dec 2026)
+    {
+      final java.util.List<String> texts = new java.util.ArrayList<>();
+      for (java.awt.Component c : Check.mapNamed("Main Map").getToolBar().getComponents()) {
+        if (c instanceof javax.swing.AbstractButton) texts.add(((javax.swing.AbstractButton) c).getText());
+      }
+      expect("toolbar: no zoom buttons", texts.contains("Zoom") || texts.contains("+") || texts.contains("-"), false);
+      expect("toolbar: Save image kept", texts.contains("Save image"), true);
+    }
     final Map m = Check.mapNamed("Main Map");
     expect("main map draws the views", m.getClass().getName(), "waterloo200.W200Map");
     final Class<?> view = engine.getClass().getClassLoader().loadClass("waterloo200.View");

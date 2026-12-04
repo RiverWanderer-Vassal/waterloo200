@@ -548,6 +548,9 @@ Status on 4 December 2026:
 - 2026-12-04 (v0.32.2): synced core e00f5fd (core PRs 6 and 7). The move report format and the Help zip with
   language folders are core's now: `W200Map`'s format override and `build.py`'s own Help zip step are gone.
 
+- 2026-12-04 (v0.32.3): the map's Zoomer is `ZoomKeys` (a Zoomer that takes its three buttons off the map toolbar,
+  at Mark's request); its translation keys in `data/i18n/keys.tsv` are `..ZoomKeys.`. Zoom levels and keys unchanged.
+
 - 2026-12-04 (v0.33.0): Mark: the British bot is "abysmal... does it ever actually attack? 10:0". His log
   W200-MarkBVsOpen-26120405: the Allied bot made 4 attacks to his 25, passed 7 times, and lost 10 units to none (Sudden
   Death on turn 3). Causes in `Bot`: in defence only cavalry could attack (`cavOnly`), a Tactical Action needed a
