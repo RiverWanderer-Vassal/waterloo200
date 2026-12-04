@@ -289,6 +289,16 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return "<html><body style='width:320px'>" + t.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>") + "</body></html>";
   }
 
+  /**
+   * As check, but the player told in the bar reads mine (it may name his own concealed block), while the shared log
+   * reads msg (Mark, 4 Dec 2026: "Drouot is revealed": the message did not say which Leader).
+   */
+  static Command check(String rule, String msg, String mine) {
+    FIRED.add(mine.substring(0, 1).toUpperCase() + mine.substring(1) + " (" + rule + ")");
+    if (dry) return new NullCommand();
+    return Ops.log("Rules check (" + rule + "): " + msg);
+  }
+
   static Command check(String rule, String msg) {
     FIRED.add(msg.substring(0, 1).toUpperCase() + msg.substring(1) + " (" + rule + ")");
     if (dry) return new NullCommand();                             // a trial move (judge): nothing logged
@@ -908,6 +918,19 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final String side = Game.prop("ImpulseSide");
     final String who = b.revealed() ? b.u.name : "a " + b.u.faction + " block";
     final String route = " from " + from.title + " to " + to.title;
+    // a Tactical Leader moves only to be activated (3.9.1): refused at the drag when he can no longer be activated, not
+    // flagged later (Mark, 4 Dec 2026: Milhaud moved with all 3 French activations used, and the refusal named no one)
+    if ("Tactical".equals(impulse) && "TL".equals(b.u.type) && b.side().equals(side) && !Game.setProp("Activated").contains(b.u.id)) {
+      int n = 0;
+      for (String id : Game.setProp("Activated")) { final Game.Block l = Game.byId(id); if (l != null && l.faction() == b.faction()) n++; }
+      final int sv = sv(b.u.faction);
+      final String why = n >= sv ? "the " + b.u.faction + " have already activated " + n + " Tactical Leaders, all their Strategic Value allows (6.2.1)"
+          : movementBegun() ? "the Activation Phase is over: units have moved or Artillery has been revealed (6.2.1)" : null;
+      if (why != null) {
+        c = c.append(check("3.9.1", "a " + b.u.faction + " Tactical Leader may not move" + route + ": Leaders move only to be activated, and " + why + ".",
+                           b.u.name + " may not move" + route + ": Leaders move only to be activated, and " + why + "."));
+      }
+    }
     // the blocks as they were before this move
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     for (List<Game.Block> l : where.values()) l.removeIf(x -> x.u.id.equals(b.u.id));
@@ -1295,8 +1318,12 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     for (String id : moved().keySet()) {
       final Game.Block l = Game.byId(id);
       if (l == null || !"TL".equals(l.u.type) || act.contains(id) || !l.side().equals(Game.prop("ImpulseSide"))) continue;
-      c = c.append(check("3.9.1", "a " + l.u.faction + " Tactical Leader moved but was not revealed: reveal him to activate him,"
-                                  + " or move him back, before the Movement Phase."));
+      final Data.Area from = Data.AREAS.get(moved().get(id));
+      final String where = (from == null ? "" : " from " + from.title) + (l.area() == null ? "" : " to " + l.area().title);
+      c = c.append(check("3.9.1", "a " + l.u.faction + " Tactical Leader moved" + where + " but was not revealed: reveal him to activate"
+                                  + " him, or move him back, before the Movement Phase.",
+                         l.u.name + " moved" + where + " but was not revealed: reveal him to activate him, or move him back"
+                         + (from == null ? "" : " to " + from.title) + ", before the Movement Phase."));
       break;
     }
     return c;

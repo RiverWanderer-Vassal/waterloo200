@@ -171,11 +171,16 @@ public class CheckRules extends VassalTest {
       VASSAL.counters.KeyBuffer.getBuffer().clear();
       expect("reveal: not offered with nothing selected", barLabels().toString().contains("Reveal"), false);
       VASSAL.counters.KeyBuffer.getBuffer().add(der);
-      expect("reveal: offered for the selected Leader", barLabels().contains("Reveal d'Erlon to activate it (1 MP)"), true);
-      press.invoke(null, "Reveal d'Erlon to activate it (1 MP)");
+      String lab = null;
+      for (String l : barLabels()) if (l.startsWith("Activate d'Erlon (reveal him, 1 MP): ") && l.endsWith(" activations left, his included")) lab = l;
+      expect("reveal: offered for the selected Leader, with the activations left", lab != null, true);
+      // still offered once the player clicks elsewhere (Mark, 4 Dec 2026: "prompt to activate AND say how many")
+      VASSAL.counters.KeyBuffer.getBuffer().clear();
+      expect("reveal: still offered after clicking elsewhere", barLabels().contains(lab), true);
+      press.invoke(null, lab);
       expect("reveal: the bar's reveal activates him", prop("Activated"), "France-002");
       expect("reveal: revealed", der.getProperty("ObscuredToOthers"), false);
-      expect("reveal: not offered once activated", barLabels().toString().contains("Reveal d'Erlon"), false);
+      expect("reveal: not offered once activated", barLabels().toString().contains("Activate d'Erlon"), false);
       press.invoke(null, "Undo the last action");
       expect("reveal: undone", prop("Activated"), "");
       VASSAL.counters.KeyBuffer.getBuffer().clear();
@@ -217,6 +222,31 @@ public class CheckRules extends VassalTest {
         act("view", v[0]);
         picture(Check.mapNamed("Main Map"), Integer.parseInt(v[1]));
       }
+    }
+    // a Tactical Leader who can no longer be activated is refused at the drag, by name (3.9.1, 6.2.1; Mark's game,
+    // 4 Dec 2026: Milhaud moved with all 3 French activations used, and a later refusal named no one)
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Method svm = cl.loadClass("waterloo200.Engine").getDeclaredMethod("sv", String.class);
+      svm.setAccessible(true);
+      final int sv = (Integer) svm.invoke(null, "French");
+      final String[] others = {"France-013", "France-028", "France-047", "France-024"};
+      final StringBuilder all = new StringBuilder("France-002");
+      for (int i = 0; i < sv - 1 && i < others.length; i++) all.append(',').append(others[i]);
+      GameModule.getGameModule().getMutableProperty("Activated").setPropertyValue(all.toString());
+      final String mode = prop("Mode");
+      act("mode", "Enforced");
+      final GamePiece mil = id("France-041");
+      final String home = area(mil);
+      final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) cl.loadClass("waterloo200.Data").getField("AREAS").get(null);
+      final Object a = areas.get(home.replaceFirst("^Main Map: Area (\\w+).*$", "$1"));
+      final String next = String.valueOf(((java.util.List<?>) a.getClass().getField("adj").get(a)).get(0));
+      move(mil, next);
+      expect("a Leader who cannot be activated: his move refused", area(mil), home);
+      logged("a Leader who cannot be activated: named in the bar", (String) bar("refused"), "Milhaud may not move");
+      logged("a Leader who cannot be activated: the reason", (String) bar("refused"), "all their Strategic Value allows");
+      act("mode", mode);
+      GameModule.getGameModule().getMutableProperty("Activated").setPropertyValue("France-002");
     }
     VASSAL.counters.KeyBuffer.getBuffer().add(id("France-003"));
     expect("reveal: offered for Artillery in an activated Leader's range", barLabels().contains("Reveal I Corps Artillery to activate it (1 MP)"), true);
