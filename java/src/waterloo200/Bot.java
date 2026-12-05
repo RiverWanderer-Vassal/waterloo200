@@ -439,17 +439,22 @@ final class Bot {
   // ------------------------------------------------------------------ Reinforcements (5.0) and Reorganization (6.4)
 
   private static Command placeArrival(String side) {
-    final Set<String> arriving = Game.setProp("Arriving");
-    if (arriving.isEmpty()) { unplaceable.clear(); return null; }
-    for (String id : arriving) {
-      final Game.Block b = Game.byId(id);
-      if (b == null || b.onMap() || !b.side().equals(side) || unplaceable.contains(id)) continue;
+    final List<Game.Block> waiting = Engine.waitingArrivals();
+    if (waiting.isEmpty()) { unplaceable.clear(); return null; }
+    boolean mine = false;
+    for (Game.Block b : waiting) {
+      final String id = b.u.id;
+      if (!b.side().equals(side)) continue;
+      mine = true;
+      if (unplaceable.contains(id)) continue;
       final Data.Area a = new Planner(side).placeFor(b);
       if (a == null) { unplaceable.add(id); continue; }
       final Command c = Engine.instance().moveTo(b.p, a.id);
       if (c == null || c.isNull()) { unplaceable.add(id); continue; }
       return c.append(say(side, "a " + b.u.faction + " Reinforcement enters in " + a.title + " (5.0)."));
     }
+    // none of the rest has a place: they go back to the pool, and the turn goes on (5.0)
+    if (mine && "Reorganization".equals(Game.prop("Phase"))) return act("doneArriving", side);
     return null;
   }
 

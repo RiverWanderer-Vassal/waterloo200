@@ -612,6 +612,29 @@ public class CheckRules extends VassalTest {
     for (String bid : prop("Arriving").split(",")) if (!bid.isEmpty() && !id(bid).getName().contains("in the Reserve Pool")) seen++;
     expect("drawn reinforcements: the pool mask is off", seen, 4);
     expect("Wellington reduced", Check.block("Wellington").getProperty("Step_Facing"), 4);
+    // the Allies may stop placing: the rest go back to the pool. One put back by hand no longer holds the turn (Mark's
+    // game, 5 Dec 2026: the Allies kept the turn with nothing to do, and the French bot never reorganized)
+    {
+      final ClassLoader cl = engine.getClass().getClassLoader();
+      final Class<?> eng = cl.loadClass("waterloo200.Engine"), bar = cl.loadClass("waterloo200.Bar");
+      final Method wa = eng.getDeclaredMethod("waitingArrivals");
+      wa.setAccessible(true);
+      final Method actor = bar.getDeclaredMethod("actor");
+      actor.setAccessible(true);
+      expect("arrivals: 4 waiting", ((java.util.List<?>) wa.invoke(null)).size(), 4);
+      final Object one = ((java.util.List<?>) wa.invoke(null)).get(0);
+      final Method tp = cl.loadClass("waterloo200.Ops").getMethod("toPool", one.getClass());
+      tp.invoke(null, one);
+      expect("arrivals: one put back by hand is not waiting", ((java.util.List<?>) wa.invoke(null)).size(), 3);
+      expect("arrivals: the Allies still placing", actor.invoke(null), "Allies");
+      Check.side("Allies");
+      expect("arrivals: done placing offered", barLabels().contains("Done placing Reinforcements: the other 3 go back to the Reserve Pool"), true);
+      final Method press = bar.getDeclaredMethod("press", String.class);
+      press.setAccessible(true);
+      press.invoke(null, "Done placing Reinforcements: the other 3 go back to the Reserve Pool");
+      expect("arrivals: none waiting", ((java.util.List<?>) wa.invoke(null)).size(), 0);
+      expect("arrivals: the French to reorganize", actor.invoke(null), "French");
+    }
     Check.side("French");
     // an eliminated Leader, on the Morale track (on the map, in no Area), is never restored (Mark's game, 4 Dec 2026)
     {
@@ -632,7 +655,7 @@ public class CheckRules extends VassalTest {
     logged("d'Erlon restored", log, "Tactical Leaders restored: d'Erlon");
     expect("d'Erlon back to full strength", id("France-002").getProperty("Step_Facing"), 1);
     log = act("endTurn");
-    logged("unplaced reinforcements", log, "8 Reinforcements were not placed and go back to the Reserve Pool");
+    logged("unplaced reinforcements", log, "4 Reinforcements were not placed and go back to the Reserve Pool");
     logged("turn 2", log, "Turn 2 (13:00 to 15:00) begins");
     expect("Turn Marker", area(Check.mapNamed("Main Map").getAllPieces().length > 0 ? turnMarker() : null),
            "Main Map: Turn 2 (13:00 to 15:00)");

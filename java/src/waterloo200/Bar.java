@@ -358,6 +358,7 @@ final class Bar {
       if (!me.isEmpty()) {
         addReveals(me, solo);
         addTakeBacks(me, solo);
+        if ("Reorganization".equals(phase)) addDoneArriving(me, solo);
         if (Engine.canReset() && (solo || Engine.sideOf(me).equals(Game.prop("ImpulseSide")))) {
           if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
           choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
@@ -379,6 +380,7 @@ final class Bar {
       // whose turn it is gets buttons, each Faction may decline, and the turn ends once every Faction has gone (the
       // review, 4 Dec 2026: a side that declined had no button to say so, and End the Turn skipped the other side)
       boolean pending = false;
+      addDoneArriving(me, solo);
       for (String f : new String[] {"French", "British", "Prussian"}) {
         if (Game.setProp("Reorganized").contains(f) || !leaderOn(f)) continue;
         pending = true;
@@ -524,6 +526,20 @@ final class Bar {
         return c;
       }).on(b));
     }
+  }
+
+  /**
+   * Reinforcements still to place in the Reorganization Phase: the side placing them may stop, the rest going back to
+   * the pool (5.0; Mark's game, 5 Dec 2026: no icon left for them, and no way on).
+   */
+  private static void addDoneArriving(String me, boolean solo) {
+    final List<Game.Block> waiting = Engine.waitingArrivals();
+    if (waiting.isEmpty()) return;
+    final String ws = waiting.get(0).side();
+    int n = 0;
+    for (Game.Block b : waiting) if (b.side().equals(ws)) n++;
+    if (!solo && !Engine.sideOf(me).equals(ws)) return;
+    choices.add(new Choice(Tr.t(n == 1 ? "bar.doneArriving1" : "bar.doneArriving", n), () -> act("doneArriving", ws)));
   }
 
   /** The last concealed Tactical Leader of one's own clicked this Impulse (offered for activation until then). */
@@ -772,7 +788,7 @@ final class Bar {
    * 2026: they went back without a question). True to go on.
    */
   static boolean unplacedOk() {
-    final int n = Game.setProp("Arriving").size();
+    final int n = Engine.waitingArrivals().size();
     if (n == 0 || Boolean.getBoolean("w200.test")) return true;
     return JOptionPane.showConfirmDialog(map == null ? null : map.getView(), wrapped(Tr.t("dlg.unplaced", n), 380),
                                          Tr.t("dlg.unplaced.title"), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
@@ -785,7 +801,7 @@ final class Bar {
     final String phase = Game.prop("Phase");
     if ("Reorganization".equals(phase)) {
       // a side placing its Reinforcements keeps the turn until its box is empty (the review, 4 Dec 2026)
-      for (String id : Game.setProp("Arriving")) { final Game.Block b = Game.byId(id); if (b != null) return b.side(); }
+      for (Game.Block b : Engine.waitingArrivals()) return b.side();
       final String first = Engine.other(Game.prop("Initiative"));
       for (String f : Engine.factions(first)) if (!Game.setProp("Reorganized").contains(f) && leaderOn(f)) return first;
       for (String f : Engine.factions(Engine.other(first))) if (!Game.setProp("Reorganized").contains(f) && leaderOn(f)) return Engine.other(first);
