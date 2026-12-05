@@ -1,3 +1,9 @@
+v0.34.7
+- Fixed: the Reorganization Phase could stall after Reinforcements were drawn. A block put back in the Reserve Pool by
+  hand still counted as waiting to be placed, so the turn stayed with that side and the other side (or the bot) never
+  reorganized. Now only blocks still beside the board count.
+- "Done placing Reinforcements: the other N go back to the Reserve Pool": the side placing them may stop when there
+  is no icon left for the rest (5.0). The bots do this by themselves.
 v0.34.6
 - The bots call Reinforcements only when there is room for them. At the start every icon is filled, so the French bot's
   first Impulse called Reinforcements, placed none, and passed the Initiative Disc for nothing: it looked as if the

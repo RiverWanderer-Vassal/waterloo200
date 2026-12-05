@@ -410,6 +410,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "skipReorg": return skipReorganization(a[0]);
     case "bot": return Bot.set(a.length > 0 ? a[0] : "");
     case "endTurn": return endTurn();
+    case "doneArriving": return doneArriving(a[0]);
     case "control": return setControl(Data.AREAS.get(a[0]), a[1].charAt(0));
     case "view": View.set(View.PVIEW, a[0]); return new NullCommand();
     case "next": Ops.tell(Tr.t("guide.next", Guide.next())); return new NullCommand();
@@ -1951,6 +1952,42 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return c.append(Ops.log(n + " " + faction + " Reinforcement" + (n == 1 ? "" : "s") + " drawn at random (" + rule
                             + "): they wait in the \"not yet deployed\" box on the table beside the board; place each on an icon of its Corps colour and type in an Area the "
                             + faction + " control. Any not placed go back to the pool."));
+  }
+
+  /**
+   * The Reinforcements still waiting beside the board: drawn, not yet placed, and not since put back in the Reserve
+   * Pool by hand (Mark's game, 5 Dec 2026: a block put back by hand kept the turn with the Allies, and nobody could go on).
+   */
+  static List<Game.Block> waitingArrivals() {
+    final List<Game.Block> out = new ArrayList<>();
+    for (String id : Game.setProp("Arriving")) {
+      final Game.Block b = Game.byId(id);
+      if (b == null || b.onMap()) continue;
+      boolean pooled = false;
+      for (Game.Block x : Ops.inPool(b.u.faction)) if (x.u.id.equals(id)) pooled = true;
+      if (!pooled) out.add(b);
+    }
+    return out;
+  }
+
+  /** A side's player is done placing: its Reinforcements still waiting go back to the Reserve Pool (5.0). */
+  Command doneArriving(String side) {
+    Command c = new NullCommand();
+    final Set<String> arriving = Game.setProp("Arriving");
+    int n = 0;
+    for (Game.Block b : waitingArrivals()) {
+      if (!b.side().equals(side)) continue;
+      c = c.append(Ops.toPool(b));
+      arriving.remove(b.u.id);
+      n++;
+    }
+    for (String id : new ArrayList<>(arriving)) {                 // put back by hand or placed: no longer waiting
+      final Game.Block b = Game.byId(id);
+      if (b == null || b.side().equals(side)) arriving.remove(id);
+    }
+    if (n > 0) c = c.append(Ops.log("The " + side + " place no more Reinforcements: " + n + (n == 1 ? " goes" : " go")
+                                    + " back to the Reserve Pool (5.0)."));
+    return c.append(Game.set("Arriving", arriving));
   }
 
   /** Reinforcements not placed go back to the Reserve Pool (5.0). */
