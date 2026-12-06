@@ -161,7 +161,7 @@ public class CheckI18n extends VassalTest {
       forced.set(null, lang);
       int missing = 0;
       for (String k : new String[] {"menu", "title", "intro", "public", "email", "send", "saved", "cat.rules", "cat.moves", "cat.battle",
-                                    "cat.bot", "cat.screen", "cat.install", "cat.other", "cat.request", "hint.problem", "hint.request"})
+                                    "cat.bot", "cat.screen", "cat.install", "cat.other", "cat.request", "hint.problem", "hint.request", "attachLogs", "noLogs"})
         if (!(Boolean) has.invoke(null, "report." + k)) missing++;
       expect("Report form in " + lang + ": no text missing", missing, 0);
     }
@@ -184,9 +184,61 @@ public class CheckI18n extends VassalTest {
       final String text = new String(java.nio.file.Files.readAllBytes(saved.toPath()), java.nio.charset.StandardCharsets.UTF_8);
       expect("Report: the saved file holds the report", text.startsWith("[waterloo200] The bot") && text.contains("Test report from the build"), true);
       saved.delete();
+      // the game's logs go with the report (Mark, 6 Dec 2026: "it should include the full logs"): its folder zipped, the
+      // pictures left out, uploaded to the address the service gives, before the report is submitted
+      final java.io.File game = java.nio.file.Files.createTempDirectory("w200logs").resolve("W200-MarkVsBot-abc123").toFile();
+      game.mkdirs();
+      java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123.vlog").toPath(), new byte[] {1, 2, 3});
+      java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123 chat.txt").toPath(), "chat".getBytes());
+      java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123.jpg").toPath(), new byte[] {9});
+      final java.lang.reflect.Method zipLogs = r.getDeclaredMethod("zipLogs", java.io.File.class);
+      zipLogs.setAccessible(true);
+      final java.util.List<String> names = zipNames((byte[]) zipLogs.invoke(null, game));
+      expect("Report logs: the log and chat zipped, no picture", String.join(",", names),
+        "W200-MarkVsBot-abc123/W200-MarkVsBot-abc123 chat.txt,W200-MarkVsBot-abc123/W200-MarkVsBot-abc123.vlog");
+      final java.util.Map<String, Object> got = new java.util.concurrent.ConcurrentHashMap<>();
+      final com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+      final String base = "http://127.0.0.1:" + srv.getAddress().getPort();
+      srv.createContext("/", ex -> {
+        final byte[] in = ex.getRequestBody().readAllBytes();
+        final String path = ex.getRequestURI().getRawPath();
+        String reply = "{}";
+        if (path.equals("/reports")) { got.put("create", new String(in, java.nio.charset.StandardCharsets.UTF_8));
+          reply = "{\"reportId\":\"r1\",\"uploadToken\":\"tok\",\"uploads\":[{\"name\":\"Waterloo 200 game logs.zip\",\"url\":\"" + base + "/reports/r1/files/Waterloo%20200%20game%20logs.zip\"}]}"; }
+        else if (path.startsWith("/reports/r1/files/")) { got.put("put", in); got.put("token", String.valueOf(ex.getRequestHeaders().getFirst("x-upload-token"))); got.put("order", "put"); }
+        else if (path.equals("/reports/r1/submit")) { got.put("submitAfter", got.getOrDefault("order", "none")); reply = "{\"issue\":7,\"url\":\"https://example.org/7\"}"; }
+        final byte[] b = reply.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        ex.sendResponseHeaders(201, b.length);
+        ex.getResponseBody().write(b);
+        ex.close();
+      });
+      srv.start();
+      System.setProperty("waterloo200.reportRelay", base);
+      try {
+        final java.lang.reflect.Method deliver6 = r.getDeclaredMethod("deliver", bot.getClass(), String.class, String.class, String.class, String.class, java.io.File.class);
+        deliver6.setAccessible(true);
+        final String sent = (String) deliver6.invoke(null, bot, "It moved twice.", "Turn 2", "env", "", game);
+        expect("Report logs: sent", sent, "sent #7 https://example.org/7");
+        expect("Report logs: the zip named in the report", String.valueOf(got.get("create")).contains("\"files\":[{\"name\":\"Waterloo 200 game logs.zip\"}]"), true);
+        expect("Report logs: the zip uploaded with the report's token", got.get("token"), "tok");
+        expect("Report logs: the uploaded zip holds the log", got.get("put") instanceof byte[] && zipNames((byte[]) got.get("put")).size() == 2, true);
+        expect("Report logs: uploaded before the report is submitted", got.get("submitAfter"), "put");
+        got.clear();
+        deliver6.invoke(null, bot, "No logs.", "Turn 2", "env", "", null);
+        expect("Report without logs: no file, and the issue says so", String.valueOf(got.get("create")).contains("\"files\":[]") && String.valueOf(got.get("create")).contains("No game logs attached."), true);
+      } finally { srv.stop(0); }
     } finally {
       if (was == null) System.clearProperty("waterloo200.reportRelay"); else System.setProperty("waterloo200.reportRelay", was);
     }
+  }
+
+  static java.util.List<String> zipNames(byte[] zip) throws java.io.IOException {
+    final java.util.List<String> out = new java.util.ArrayList<>();
+    try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+      for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) out.add(e.getName());
+    }
+    java.util.Collections.sort(out);
+    return out;
   }
 
   /** Help > About (About.java): the credits and the module's history in the player's language, the publisher's

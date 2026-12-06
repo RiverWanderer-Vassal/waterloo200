@@ -1,4 +1,4 @@
-v0.34.10
+v0.34.12
 The game flow review checked again on v0.34.9; four leftovers fixed:
 - End the Turn, from the Waterloo 200 menu too, waits until every Faction has reorganized or chosen "Do not
   reorganize" (6.4). Before, the menu item ended the turn at once and skipped whoever had not gone.
@@ -15,6 +15,10 @@ Four more, seen while recording the testers' video:
   and the Combat Phase after the first Battle, with the Battles you may still fight or none left.
 - "Take the move back" gives back the empty Area the move took, so no control cube stays behind (1.5).
 - The Welcome window wraps its text to the window at any size and never scrolls sideways.
+v0.34.11
+- Help > Report an issue or request now sends the game's logs with the report: the current game's log folder (or the
+  last game's, when none is open), zipped, so the problem can be replayed. A tick box leaves them out. Testers no longer
+  need to give the version or attach anything themselves.
 v0.34.9
 - Softer block sounds, more like a tap of wood: a short, hollow knock with darker contact and lower levels for picking
   up, setting down and removing a block (same 44.1 kHz, 16-bit quality).

@@ -981,7 +981,7 @@ public class CheckRules extends VassalTest {
   }
 
   /**
-   * The review's leftovers (v0.34.10), rules enforced, turn 1 with no Impulse yet: End the Impulse is not offered while
+   * The review's leftovers (v0.34.12), rules enforced, turn 1 with no Impulse yet: End the Impulse is not offered while
    * it would be refused; End the Turn waits for every Faction; the Combat Phase ends with its Impulse; Reinforcements
    * with no place. The properties are put back as they were for the checks that follow.
    */
