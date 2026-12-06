@@ -1,8 +1,8 @@
 # Tester guide video
 
-A 4-minute video for testers: starting a game, the bar and beginner help, views, a rules-enforced Tactical Action
-and Battle, taking moves back, the solitaire bot, game logs, and reporting with Help > Report an issue or request.
-Recorded from the real module (v0.34.9) in Vassal 3.8.4 on a virtual screen; narration by a synthetic British
+A 4-minute video (v0.34.14) for testers: starting a game, the bar and beginner help, views, a rules-enforced Tactical Action
+and Battle, taking moves back, the solitaire bot, game logs, and reporting with Help > Report an issue or request (logs attached) and the test report offered when a game closes.
+Recorded from the real module (v0.34.14) in Vassal 3.8.4 on a virtual screen; narration by a synthetic British
 voice (Kokoro, voice `bf_emma`); English captions as a subtitle track and as the `.srt` here.
 
 The finished video is not in git (36 MB): it is in iCloud `Claude Vassal Development/Waterloo200/Video/`, with the
@@ -24,4 +24,4 @@ captions. Script and shot list: the Claude Doc "Waterloo 200 Vassal module: test
 Copy these files to `/tmp/drv`, compile `Drive.java` against Vassal's lib, start `Xvfb :99`, then
 `VMOD=<module.vmod> /tmp/drv/shoot.sh`, `node help.js`, `python3 tts.py bf_emma scenes.txt` and `python3 edit.py`.
 Deployment is random, so a take may differ; check each take's frames before cutting. Never send a report from the
-video: the reporting scene ends with Cancel.
+video: the reporting scenes end with Cancel and "Don't send".

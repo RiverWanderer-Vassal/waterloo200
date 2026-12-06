@@ -671,7 +671,7 @@ Status on 6 December 2026:
 
 - 2026-12-06: Mark asked for a short video introducing the module to testers, then "produce the video". Script and
   shot list: Claude Doc https://claude.ai/artifact/Jniz2sFgS2o2T77y1FeCvh. Video (4 min, 1080p, synthetic British
-  voice, captions) recorded on v0.34.9 in the cloud and saved to iCloud Waterloo200/Video; how it was made and how to
+  voice, captions) recorded on v0.34.9, then again on v0.34.14 (Mark: say "eighteen-fifteen"; the form sends version and logs) in the cloud and saved to iCloud Waterloo200/Video; how it was made and how to
   remake it: `video/tester-guide/`. Reporting route: Help > Report an issue or request (no GitHub account); reports go
   to the public RiverWanderer-Vassal/vassal-module-issues, which lists Waterloo 200 since its PR #101.
   Seen while recording, not yet checked: a refused move's red "Not allowed" line stays on the bar after later actions;

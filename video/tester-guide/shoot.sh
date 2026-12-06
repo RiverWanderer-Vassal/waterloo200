@@ -89,9 +89,9 @@ L=$($D "chatfind This game is logged to" | sed -n 2p); set -- $L; q "wait 500" "
 CB_X=$((VX + VW - 26)); CB_Y=$((VY + 168)); q "xy $CB_X $CB_Y" "wait 1500" "type The bot left Napoleon alone here" "wait 800" "key ENTER" "wait 1500" "move 400 1060 900" "wait 2500"
 stop s09
 
-# --- s10: Help > Report an issue (stand-in until that build)
+# --- s10: Help > Report an issue or request (cancelled, never sent)
 rec s10
-q "menu Help>Report an issue or request" "wait 1800" "xy 1100 387" "wait 700" "key DOWN" "key DOWN" "key DOWN" "wait 400" "key ENTER" "wait 900" "xy 960 470" "type The Allied bot moved a unit one step from elimination into the front line." "wait 1200" "move 900 577 800" "wait 1800" "move 900 645 800" "wait 1800" "hover =Send" "wait 1800" "click =Cancel" "wait 600"
+q "menu Help>Report an issue or request" "wait 1800" "xy 1236 365" "wait 700" "key DOWN" "key DOWN" "key DOWN" "wait 400" "key ENTER" "wait 900" "xy 960 455" "type The Allied bot moved a unit one step from elimination into the front line." "wait 1200" "move 900 548 800" "wait 1500" "hover Attach this game's logs" "wait 2500" "move 900 667 800" "wait 1500" "hover =Send" "wait 1800" "click =Cancel" "wait 600"
 stop s10
 
 # --- s11: the bot playing on, standing view
@@ -99,4 +99,12 @@ q "menu =Waterloo 200>=View>Standing, perspective" "wait 2000"
 rec s11
 q "click =Resume the bot" "move 1200 600 1500" "wait 7000"
 stop s11
+q "click =Pause the bot" "wait 1500"
+
+# --- s10b: closing the game offers a test report (not sent)
+rec s10b
+q "menu =File>=Close Game" "wait 1500" "bounds Waterloo 200|0|0|1920|1080" "wait 1200"
+q "click A summary, or anything more" "wait 300"
+Y=$($D "hover A summary, or anything more" | sed -n 2p | sed 's/.*y=\([0-9]*\).*/\1/'); q "xy 960 $((Y + 50))" "type A good game. The Allied bot defended Papelotte well." "wait 1500" "hover =Send the report" "wait 2200" "click =Don't send" "wait 1200"
+stop s10b
 echo shoot done
