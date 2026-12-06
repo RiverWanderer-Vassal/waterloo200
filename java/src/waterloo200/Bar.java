@@ -158,8 +158,24 @@ final class Bar {
   /** The reason an action was refused, shown under the prompt until the game moves on. */
   static void refused(String why) {
     refused = why;
+    refusedAt = gameNow();
     key = "";
     refresh(true);
+  }
+
+  /** The game as it stood when the refusal was shown: once it has moved on, the refusal goes. */
+  private static String refusedAt = "";
+
+  /** Everything of the game's state that the prompt, the help and the choices hang on. */
+  private static String gameNow() {
+    return Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
+           + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
+           + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
+           + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|"
+           + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
+           + Game.prop("Bot") + "|" + Bot.paused + "|" + Game.prop("BattleOn") + "|"
+           + Game.prop("CheminAsk") + "|" + Game.prop("LastBy") + "|" + Game.prop("Moving") + "|"
+           + Game.prop("Initiative") + "|" + Game.prop("Result") + "|" + Game.prop("Control");
   }
 
   private static int tallest;
@@ -203,18 +219,14 @@ final class Bar {
 
   /** Works out the prompt and the choices again if the game has moved on (or always, if forced). */
   static void refresh(boolean force) {
-    final String g = Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
-                     + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
-                     + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
-                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|"
-                     + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
-                     + Game.prop("Bot") + "|" + Bot.paused + "|" + Game.prop("BattleOn") + "|"
-                     + Game.prop("CheminAsk") + "|" + Game.prop("LastBy");
+    final String g = gameNow();
     final String k = g + "|" + refused + "|" + selected() + "|" + undoable();
     if (!force && k.equals(key)) return;
     // the refusal stays until the game itself moves on (an accepted action), not when a block is selected or the
     // Undo state changes (the review, 4 Dec 2026)
-    if (!force && !g.equals(gameKey)) refused = "";
+    // (seen while recording the testers' video, 6 Dec 2026: after a bar button the red line stayed on, since a forced
+    // refresh never cleared it)
+    if (!refused.isEmpty() && !g.equals(refusedAt)) refused = "";
     gameKey = g;
     key = k;
     work();
@@ -416,7 +428,7 @@ final class Bar {
           choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
         }
         if (disc) choices.add(new Choice(Tr.t("bar.strategicMove"), () -> act("impulse", "Strategic")));
-        if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> act("impulse", "Reinforcements")));
+        if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> placeOk(side) ? act("impulse", "Reinforcements") : null));
         choices.add(new Choice(Tr.t("bar.pass"), () -> act("impulse", "Pass")));
       }
       else {
@@ -433,7 +445,10 @@ final class Bar {
           choices.add(new Choice(Tr.t("bar.startMovement"), () -> act("startMovement")));
         }
         if (Engine.canMakePass()) choices.add(new Choice(Tr.t("bar.makePass"), () -> act("makePass")));
-        choices.add(new Choice(Tr.t("bar.endImpulse"), () -> unplacedOk() ? act("endImpulse") : null));
+        // not while it would be refused for want of a Leader above Heart Level (6.2): the ways on are offered instead
+        if (!Engine.needsLeader() || !(Engine.canMakePass() || Engine.canReset() || Engine.inActivation())) {
+          choices.add(new Choice(Tr.t("bar.endImpulse"), () -> unplacedOk() ? act("endImpulse") : null));
+        }
         if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
         if (Engine.canReset()) choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
       }
@@ -806,6 +821,16 @@ final class Bar {
    * Reinforcements still beside the board go back to the Reserve Pool at the end (5.0): ask first (the review, 4 Dec
    * 2026: they went back without a question). True to go on.
    */
+  /**
+   * Before the Initiative Disc is played for Reinforcements none of which could be placed now (5.0, 6.1 B): asks first.
+   * It stays legal, so it is a question, not a refusal.
+   */
+  static boolean placeOk(String side) {
+    if (Engine.reinforcementHasPlace(side) || Boolean.getBoolean("w200.test")) return true;
+    return JOptionPane.showConfirmDialog(map == null ? null : map.getView(), wrapped(Tr.t("dlg.noPlace"), 380),
+                                         Tr.t("dlg.noPlace.title"), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
+  }
+
   static boolean unplacedOk() {
     final int n = Engine.waitingArrivals().size();
     if (n == 0 || Boolean.getBoolean("w200.test")) return true;

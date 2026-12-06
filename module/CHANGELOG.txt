@@ -1,3 +1,20 @@
+v0.34.14
+The game flow review checked again on v0.34.9; four leftovers fixed:
+- End the Turn, from the Waterloo 200 menu too, waits until every Faction has reorganized or chosen "Do not
+  reorganize" (6.4). Before, the menu item ended the turn at once and skipped whoever had not gone.
+- In a Tactical Action with no Leader above Heart Level activated, the bar no longer offers End the Impulse, which was
+  always refused there (6.2). It offers the ways on: activate a Leader, "Make this Impulse a Pass", or take the moves
+  back. The refusal names the one that is open.
+- "Strategic Action: Reinforcements" asks first when no unit in your Reserve Pool could be placed now (no free icon of
+  its Corps colour and type in an Area you control, 5.0): the Disc would pass to the enemy for nothing. You may still
+  play it.
+- The Combat Phase ends with its Impulse. It used to stay on until the next Impulse began.
+Four more, seen while recording the testers' video:
+- The red "Not allowed" line on the bar goes as soon as the game moves on. After a bar button it used to stay.
+- The beginner help ("What it means") follows the phase: the Movement Phase once "Start the Movement Phase" is pressed,
+  and the Combat Phase after the first Battle, with the Battles you may still fight or none left.
+- "Take the move back" gives back the empty Area the move took, so no control cube stays behind (1.5).
+- The Welcome window wraps its text to the window at any size and never scrolls sideways.
 v0.34.13
 - Test reports: when you close a game that saw play, or the module hits an error during a game, it offers to send a
   test report. Add a summary or comments and, if you like, your email, then Send: it goes automatically, with no GitHub

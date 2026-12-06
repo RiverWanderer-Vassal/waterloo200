@@ -231,6 +231,7 @@ V.global_properties(x, [
     ('Control', '', 'Areas that changed hands: Area:faction pairs'),
     ('ControlStart', '', 'Control as it was at the start of the Impulse (to take moves back)'),
     ('ControlMove', '', 'Control as it was at the start of the Movement Phase (to take it back)'),
+    ('ControlBy', '', 'Areas taken this Impulse and the block whose move took each: Area:block pairs (to take a move back)'),
     ('ContestedStart', '', 'Areas contested at the start of the Impulse'),
     ('CheminAsk', '', 'A French Battle declared in a Chemin Creux Area, waiting for the British answer: area|committed'),
     ('CheminDone', '', 'Areas where the Chemin Creux reserve was called this Impulse'),
