@@ -1,3 +1,14 @@
+v0.34.10
+The game flow review checked again on v0.34.9; four leftovers fixed:
+- End the Turn, from the Waterloo 200 menu too, waits until every Faction has reorganized or chosen "Do not
+  reorganize" (6.4). Before, the menu item ended the turn at once and skipped whoever had not gone.
+- In a Tactical Action with no Leader above Heart Level activated, the bar no longer offers End the Impulse, which was
+  always refused there (6.2). It offers the ways on: activate a Leader, "Make this Impulse a Pass", or take the moves
+  back. The refusal names the one that is open.
+- "Strategic Action: Reinforcements" asks first when no unit in your Reserve Pool could be placed now (no free icon of
+  its Corps colour and type in an Area you control, 5.0): the Disc would pass to the enemy for nothing. You may still
+  play it.
+- The Combat Phase ends with its Impulse. It used to stay on until the next Impulse began.
 v0.34.9
 - Softer block sounds, more like a tap of wood: a short, hollow knock with darker contact and lower levels for picking
   up, setting down and removing a block (same 44.1 kHz, 16-bit quality).

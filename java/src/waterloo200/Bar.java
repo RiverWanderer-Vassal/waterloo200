@@ -416,7 +416,7 @@ final class Bar {
           choices.add(new Choice(Tr.t("bar.tactical"), () -> act("impulse", "Tactical")));
         }
         if (disc) choices.add(new Choice(Tr.t("bar.strategicMove"), () -> act("impulse", "Strategic")));
-        if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> act("impulse", "Reinforcements")));
+        if (disc && Engine.canReinforce(side)) choices.add(new Choice(Tr.t("bar.strategicReinf"), () -> placeOk(side) ? act("impulse", "Reinforcements") : null));
         choices.add(new Choice(Tr.t("bar.pass"), () -> act("impulse", "Pass")));
       }
       else {
@@ -433,7 +433,10 @@ final class Bar {
           choices.add(new Choice(Tr.t("bar.startMovement"), () -> act("startMovement")));
         }
         if (Engine.canMakePass()) choices.add(new Choice(Tr.t("bar.makePass"), () -> act("makePass")));
-        choices.add(new Choice(Tr.t("bar.endImpulse"), () -> unplacedOk() ? act("endImpulse") : null));
+        // not while it would be refused for want of a Leader above Heart Level (6.2): the ways on are offered instead
+        if (!Engine.needsLeader() || !(Engine.canMakePass() || Engine.canReset() || Engine.inActivation())) {
+          choices.add(new Choice(Tr.t("bar.endImpulse"), () -> unplacedOk() ? act("endImpulse") : null));
+        }
         if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
         if (Engine.canReset()) choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
       }
@@ -806,6 +809,16 @@ final class Bar {
    * Reinforcements still beside the board go back to the Reserve Pool at the end (5.0): ask first (the review, 4 Dec
    * 2026: they went back without a question). True to go on.
    */
+  /**
+   * Before the Initiative Disc is played for Reinforcements none of which could be placed now (5.0, 6.1 B): asks first.
+   * It stays legal, so it is a question, not a refusal.
+   */
+  static boolean placeOk(String side) {
+    if (Engine.reinforcementHasPlace(side) || Boolean.getBoolean("w200.test")) return true;
+    return JOptionPane.showConfirmDialog(map == null ? null : map.getView(), wrapped(Tr.t("dlg.noPlace"), 380),
+                                         Tr.t("dlg.noPlace.title"), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
+  }
+
   static boolean unplacedOk() {
     final int n = Engine.waitingArrivals().size();
     if (n == 0 || Boolean.getBoolean("w200.test")) return true;

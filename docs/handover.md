@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
-Status on 4 December 2026:
-- **Version:** v0.34.9 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+Status on 6 December 2026:
+- **Version:** v0.34.10 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -644,6 +644,18 @@ Status on 4 December 2026:
   Mark's Cloudflare login); until then the service answers "unknown module" and the form saves the report in
   Documents/Vassal Module Logs/Waterloo 200/Reports and copies it to the clipboard. Email kept in preferences
   (waterloo200/report), never in the issue. Window in the player's language, the report in English.
+- 2026-12-06 (v0.34.10): Mark: "check for outstanding issues from the review and fix". Every item of the game flow
+  and UI review of 4 December (H1-H4, M1-M10, L1-L9) was run again on v0.34.9 with probes: all fixed already except
+  four leftovers, fixed here. (1) `Engine.endTurn()` in the Reorganization Phase is refused (6.4) until
+  `reorganizationDue()` is empty (French and British, and the Prussians once Blücher is on the map): the menu's End
+  the Turn used to skip them. (2) `Engine.needsLeader()`: in a Tactical Action with no Leader above Heart activated
+  the bar leaves out End the Impulse (always refused, 6.2) when another way on is offered, and the refusal names the
+  open one (Make this Impulse a Pass, or Back to the start of this Impulse). (3) `endImpulse()` sets Phase back to
+  Impulse when it was Combat. (4) `Engine.reinforcementHasPlace(side)` (a dry run of `arrivalChecks` over the pool)
+  and `Bar.placeOk`: Strategic Action: Reinforcements asks first (`dlg.noPlace`) when no pool unit could be placed;
+  the player may still play it. Tests: `CheckRules.leftovers()`. Left as it is on purpose: Ctrl+V by hand reveals
+  your own blocks outside an activation with no refusal (needed for the optional rules played by hand; Undo exists).
+  `tools/sync-core.sh --check` could not run in the cloud session (no access to the core repo there).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

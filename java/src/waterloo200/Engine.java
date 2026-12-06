@@ -354,6 +354,40 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return false;
   }
 
+  /**
+   * Whether a Reinforcement this side could draw now has a place: a free icon of its Corps colour and type in an Area
+   * its Faction controls, with room (5.0), judged as the placement itself is. With none, every unit drawn goes straight
+   * back to the Reserve Pool and the Initiative Disc is spent for nothing (6.1 B; the review).
+   */
+  static boolean reinforcementHasPlace(String side) {
+    final Engine e = instance();
+    if (e == null) return true;
+    final List<String> saved = new ArrayList<>(FIRED);
+    final boolean was = dry;
+    dry = true;
+    try {
+      for (String f : factions(side)) {
+        if (!canReinforceFaction(f)) continue;
+        if ("Prussian".equals(f)) { if (!Ops.inPool(f).isEmpty()) return true; continue; }   // their Black Area (5.0)
+        for (Game.Block b : Ops.inPool(f)) {
+          final Set<String> arriving = new LinkedHashSet<>(Arrays.asList(b.u.id));
+          for (Data.Area a : Data.AREAS.values()) {
+            if (a.icons(b.u.icon()) == 0) continue;
+            FIRED.clear();
+            e.arrivalChecks(b, a, arriving);
+            if (FIRED.isEmpty()) return true;
+          }
+        }
+      }
+      return false;
+    }
+    finally {
+      dry = was;
+      FIRED.clear();
+      FIRED.addAll(saved);
+    }
+  }
+
   // ------------------------------------------------------------------ the entry point (menu and tests)
 
   /** Does one rules action and returns its Command (already done here, to send to the others). */
@@ -752,6 +786,15 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return out;
   }
 
+  /**
+   * Whether End the Impulse would be refused because this Tactical Action has no activated Leader above Heart Level and
+   * no Battle (6.2): the bar then leaves the button out and offers the ways on instead.
+   */
+  static boolean needsLeader() {
+    if (!enforced() || !"Tactical".equals(Game.prop("Impulse")) || !Game.setProp("Battles").isEmpty()) return false;
+    return !aboveHeart(Game.setProp("Activated"));
+  }
+
   /** Battles left this Impulse. */
   static int battlesLeft() { return Math.max(0, battleLimit() - Game.setProp("Battles").size()); }
 
@@ -789,7 +832,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       // 2026). The bar then offers to make it a Pass, or to take it back.
       if (!ok && Game.setProp("Battles").isEmpty() && enforced()) {
         return check("6.2", "a Tactical Action needs at least one activated Tactical Leader above Heart Level: activate"
-                            + " one, make this Impulse a Pass, or take it back (Back to the start of this Impulse).");
+                            + " one, " + (canMakePass() ? "or make this Impulse a Pass." : "or take your moves back (Back to the start of this Impulse)."));
       }
       if (!ok) c = c.append(note("6.2.1", "a Tactical Action needs at least one activated Tactical Leader above Heart Level."));
     }
@@ -821,6 +864,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
          .append(Game.set("Impulse", "None")).append(Game.set("Activated", "")).append(Game.set("ActivatedArt", ""))
          .append(Game.set("Moved", "")).append(Game.set("Battles", ""));
     c = c.append(Ops.log("End of the " + side + " Impulse."));
+    // the Combat Phase ends with the Impulse (6.0): it is not left standing until the next Impulse starts
+    if ("Combat".equals(Game.prop("Phase"))) c = c.append(Game.set("Phase", "Impulse"));
     if (passes >= 2) {
       final String first = other(Game.prop("Initiative"));
       c = c.append(Game.set("Phase", "Reorganization"))
@@ -2193,6 +2238,18 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     return Game.set("Reorganized", done).append(Ops.log("The " + faction + " do not reorganize this turn (6.4)."));
   }
 
+  /** The Factions still to reorganize or decline this turn (6.4): not yet done, their Strategic Leader in the game. */
+  static List<String> reorganizationDue() {
+    final List<String> due = new ArrayList<>();
+    final Set<String> done = Game.setProp("Reorganized");
+    for (String f : new String[] {"French", "British", "Prussian"}) {
+      if (done.contains(f)) continue;
+      if ("Prussian".equals(f)) { final Game.Block sl = Game.leader(f); if (sl == null || !sl.onMap()) continue; }
+      due.add(f);
+    }
+    return due;
+  }
+
   Command endTurn() {
     Command c = new NullCommand();
     if (!"None".equals(Game.prop("Impulse")) && !Game.prop("Impulse").isEmpty()) {
@@ -2206,6 +2263,12 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if ("Over".equals(Game.prop("Phase"))) return c.append(check("2.0", "the game is over (" + Game.prop("Result") + ")."));
     if (!"Reorganization".equals(Game.prop("Phase"))) {
       c = c.append(check("6.0", "a turn ends after two consecutive passes and the Reorganization Phase."));
+    }
+    // 6.4: every Faction reorganizes or declines before the turn ends. The bar offers End the Turn only then; the menu's
+    // End the Turn skipped whoever had not gone (the review, checked again on v0.34.9)
+    if ("Reorganization".equals(Game.prop("Phase")) && enforced() && Bot.acting == null && !reorganizationDue().isEmpty()) {
+      return c.append(check("6.4", "the " + String.join(" and the ", reorganizationDue()) + " have not yet reorganized or declined:"
+                                   + " each Faction chooses Reorganize or Do not reorganize before the turn ends."));
     }
     c = c.append(returnArrivals());
     // OR 9.0 Demoralization: isolated units in contested Areas lose a step
