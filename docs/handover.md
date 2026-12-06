@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.8 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.9 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -631,6 +631,19 @@ Status on 4 December 2026:
   `Activated`, clears `Moving`; allowed while `canTakeBackActivation` (Tactical, Impulse phase, no Battle, no
   ActivatedArt, no non-Leader of the side moved). `Bar.addTakeBackActivations` offers it on the piece (selected) and on
   the bar (last activated). A Leader who moved can then use "Take the move back".
+
+- 2026-12-06 (v0.34.9): Mark: "block sounds needs to be a little softer and more tap of wood". `src/sounds.py`:
+  each sound a wooden tap (overtones near a wooden bar's 1 : 2.76 : 5.4, rounder onset, darker and quieter contact
+  noise), lower peaks (pick 0.16, place 0.42, remove 0.42; were 0.22, 0.8, 0.75). Same 44.1 kHz, 16-bit.
+- 2026-12-06 (v0.34.9): Help > Report an issue or request (Mark: "no github account required is the requirement").
+  `ReportForm.java`, modelled on Weimar XE's: categories (rules, moves, battle, bot, screen, install, other, request),
+  sent as kind problem or request to the report service (https://dice.commandsandcolors.workers.dev, repo
+  RiverWanderer-Vassal/fairplay-service, module id `Waterloo200`), which opens an issue on the public
+  vassal-module-issues with labels "mod: Waterloo 200", "vendor: Vento Nuovo Games", "designer: Emanuele Santandrea".
+  The service must list Waterloo200 (src/reports.js and wrangler.jsonc MODULES) and be deployed (`npm run deploy`,
+  Mark's Cloudflare login); until then the service answers "unknown module" and the form saves the report in
+  Documents/Vassal Module Logs/Waterloo 200/Reports and copies it to the clipboard. Email kept in preferences
+  (waterloo200/report), never in the issue. Window in the player's language, the report in English.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

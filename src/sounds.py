@@ -50,23 +50,25 @@ def save(name, s, peak):
 
 def main():
     os.makedirs(os.path.join(ROOT, 'assets', 'sounds'), exist_ok=True)
-    # picked up: a soft, low tick of a block lifted off the board (Mark, 3 Dec 2026: "the click on block sounds is too
-    # harsh. soften it off"): lower and rounder than the first take (2.35 kHz), a gentler onset, a darker and quieter
-    # contact, and well below the set-down's level
-    pick = knock([(980, 1.0, 0.011), (1600, 0.35, 0.007), (560, 0.55, 0.016)], 0.07, noise=0.12, seed=3,
-                 attack=0.0035, k=24)
-    save('pick.wav', pick, 0.22)
-    # set down: a fuller knock, the block on the board with the board's own low body under it
-    down = knock([(210, 0.9, 0.035), (760, 1.0, 0.030), (1480, 0.6, 0.020), (2650, 0.3, 0.012)], 0.16, noise=0.3, seed=5)
-    save('place.wav', down, 0.8)
-    # removed: the block tipped over (two quick knocks) and slid off to the side
-    tip = knock([(690, 1.0, 0.028), (1390, 0.55, 0.018), (2400, 0.3, 0.010)], 0.12, noise=0.3, seed=7)
-    tip2 = knock([(820, 0.8, 0.022), (1650, 0.45, 0.014)], 0.10, noise=0.25, seed=8)
+    # Mark, 6 Dec 2026: "block sounds need to be a little softer and more tap of wood". Each is now a wooden tap: a
+    # short, hollow knock whose overtones follow a wooden bar's (about 1 : 2.76 : 5.4), a rounded onset, a dark and quiet
+    # contact noise, and lower levels than before (same 44.1 kHz, 16-bit quality)
+    # picked up: a light tap, quietest of the three
+    pick = knock([(720, 1.0, 0.012), (1990, 0.22, 0.006), (430, 0.35, 0.016)], 0.07, noise=0.06, seed=3,
+                 attack=0.004, k=40)
+    save('pick.wav', pick, 0.16)
+    # set down: a fuller wooden tap, the board's low body under it
+    down = knock([(520, 1.0, 0.026), (1435, 0.32, 0.014), (2810, 0.10, 0.007), (190, 0.45, 0.030)], 0.13, noise=0.10,
+                 seed=5, attack=0.0025, k=36)
+    save('place.wav', down, 0.42)
+    # removed: two soft taps as the block tips over, and a quiet slide off to the side
+    tip = knock([(560, 1.0, 0.022), (1545, 0.30, 0.012), (230, 0.35, 0.026)], 0.11, noise=0.10, seed=7, attack=0.0025, k=36)
+    tip2 = knock([(640, 0.8, 0.018), (1765, 0.25, 0.010)], 0.09, noise=0.08, seed=8, attack=0.0025, k=36)
     rng = np.random.default_rng(9)
     n = int(RATE * 0.16)
-    slide = np.convolve(rng.normal(0, 1, n), np.ones(18) / 18, mode='same')
-    slide *= np.sin(np.linspace(0, np.pi, n)) * 0.22
-    save('remove.wav', place([(0, tip), (0.055, tip2), (0.11, slide)], 0.30), 0.75)
+    slide = np.convolve(rng.normal(0, 1, n), np.ones(30) / 30, mode='same')
+    slide *= np.sin(np.linspace(0, np.pi, n)) * 0.14
+    save('remove.wav', place([(0, tip), (0.055, tip2), (0.11, slide)], 0.30), 0.42)
 
 
 if __name__ == '__main__':
