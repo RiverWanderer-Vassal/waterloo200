@@ -1117,6 +1117,23 @@ public class CheckRules extends VassalTest {
       GameModule.getGameModule().sendAndLog(b.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
       expect("a Leader revealed with no Impulse: a Tactical Action", prop("Impulse"), "Tactical");
       expect("a Leader revealed with no Impulse: he is activated", prop("Activated"), "France-002");
+      // his activation taken back on its own, on the piece, then made again (Mark, 6 Dec 2026)
+      {
+        final Method plx = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("pieceLabels", GamePiece.class);
+        plx.setAccessible(true);
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
+        VASSAL.counters.KeyBuffer.getBuffer().add(b);
+        final String tb = "Take back d'Erlon's activation (he is concealed again)";
+        expect("take back activation: on the piece", ((java.util.List<?>) plx.invoke(null, b)).contains(tb), true);
+        press.invoke(null, tb);
+        expect("take back activation: not activated", prop("Activated"), "");
+        expect("take back activation: concealed", b.getProperty("ObscuredToOthers"), true);
+        expect("take back activation: still the Tactical Action", prop("Impulse"), "Tactical");
+        VASSAL.counters.KeyBuffer.getBuffer().clear();
+        b.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) b).getProperties());
+        GameModule.getGameModule().sendAndLog(b.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+        expect("take back activation: activated again", prop("Activated"), "France-002");
+      }
       // the Activation Phase: no other unit moves until the Movement Phase begins (6.2.1, 6.2.2)
       expect("activation phase: Start the Movement Phase offered", barLabels().contains("Start the Movement Phase"), true);
       final ClassLoader cl = engine.getClass().getClassLoader();

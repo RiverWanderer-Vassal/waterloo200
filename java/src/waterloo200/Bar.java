@@ -358,6 +358,7 @@ final class Bar {
       if (!me.isEmpty()) {
         addReveals(me, solo);
         addTakeBacks(me, solo);
+        addTakeBackActivations(me, solo);
         if ("Reorganization".equals(phase)) addDoneArriving(me, solo);
         if (Engine.canReset() && (solo || Engine.sideOf(me).equals(Game.prop("ImpulseSide")))) {
           if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
@@ -426,6 +427,7 @@ final class Bar {
         }
         addReveals(me, solo);
         addTakeBacks(me, solo);
+        addTakeBackActivations(me, solo);
         // the Movement Phase begins when the player says so, or by itself once every activation is used (6.2.2)
         if (Engine.inActivation() && !Game.setProp("Activated").isEmpty()) {
           choices.add(new Choice(Tr.t("bar.startMovement"), () -> act("startMovement")));
@@ -540,6 +542,23 @@ final class Bar {
     for (Game.Block b : waiting) if (b.side().equals(ws)) n++;
     if (!solo && !Engine.sideOf(me).equals(ws)) return;
     choices.add(new Choice(Tr.t(n == 1 ? "bar.doneArriving1" : "bar.doneArriving", n), () -> act("doneArriving", ws)));
+  }
+
+  /**
+   * An activation taken back on its own (Mark, 6 Dec 2026): offered on the piece for a selected activated Leader, and on
+   * the bar for the last Leader activated, while nothing has happened since that hangs on it.
+   */
+  private static void addTakeBackActivations(String me, boolean solo) {
+    final List<Game.Block> offer = new ArrayList<>(selectedBlocks());
+    String last = null;
+    for (String id : Game.setProp("Activated")) last = id;
+    final Game.Block lb = last == null ? null : Game.byId(last);
+    if (lb != null && !offer.contains(lb)) offer.add(lb);
+    for (Game.Block b : offer) {
+      if (!solo && !Engine.sideOf(me).equals(b.side())) continue;
+      if (!Engine.canTakeBackActivation(b)) continue;
+      choices.add(new Choice(Tr.t("bar.deactivate", b.u.name), () -> act("deactivate", b.u.id)).on(b));
+    }
   }
 
   /** The last concealed Tactical Leader of one's own clicked this Impulse (offered for activation until then). */

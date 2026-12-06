@@ -1,3 +1,8 @@
+v0.34.8
+- A Leader's activation can be taken back on its own: click him again and choose "Take back <Leader>'s activation", or
+  use the same button on the bar for the last Leader activated. He is concealed again and the activation is free; if he
+  moved to be activated, "Take the move back" then returns him. Allowed until a unit moves, Artillery is revealed or a
+  Battle is fought; the rest of the Impulse is kept.
 v0.34.7
 - Fixed: the Reorganization Phase could stall after Reinforcements were drawn. A block put back in the Reserve Pool by
   hand still counted as waiting to be placed, so the turn stayed with that side and the other side (or the bot) never

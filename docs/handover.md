@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.7 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.8 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -625,6 +625,12 @@ Status on 4 December 2026:
   bar gave him nothing and the French bot never reorganized. `Engine.waitingArrivals()` (in `Arriving`, off the map,
   not in a pool) now decides; `act("doneArriving", side)` sends a side's waiting blocks back to the pool, offered on
   the bar ("Done placing Reinforcements ...", free play too) and used by `Bot.placeArrival` when none has a place.
+
+- 2026-12-06 (v0.34.8): Mark: "a leader's activation can be taken back immediately, and not require restarting the
+  entire impulse". `act("deactivate", id)` (`Engine.takeBackActivation`): conceals the Leader, removes him from
+  `Activated`, clears `Moving`; allowed while `canTakeBackActivation` (Tactical, Impulse phase, no Battle, no
+  ActivatedArt, no non-Leader of the side moved). `Bar.addTakeBackActivations` offers it on the piece (selected) and on
+  the bar (last activated). A Leader who moved can then use "Take the move back".
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
