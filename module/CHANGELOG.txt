@@ -1,3 +1,7 @@
+v0.34.11
+- Help > Report an issue or request now sends the game's logs with the report: the current game's log folder (or the
+  last game's, when none is open), zipped, so the problem can be replayed. A tick box leaves them out. Testers no longer
+  need to give the version or attach anything themselves.
 v0.34.9
 - Softer block sounds, more like a tap of wood: a short, hollow knock with darker contact and lower levels for picking
   up, setting down and removing a block (same 44.1 kHz, 16-bit quality).

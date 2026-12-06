@@ -28,9 +28,12 @@ import java.util.Map;
 import java.util.prefs.Preferences;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -48,7 +51,9 @@ import javax.swing.SwingUtilities;
  * The report goes to the report service (POST /reports, then /reports/{id}/submit; the module carries no secret), which
  * opens an issue on the public RiverWanderer-Vassal/vassal-module-issues with the module's labels. If it can't be sent,
  * it is saved as a text file in Documents/Vassal Module Logs/Waterloo 200/Reports and put on the clipboard, and the
- * window says so. The optional email is remembered on this computer (preferences node waterloo200/report) and goes to the
+ * window says so. The game's logs go with it (Mark, 6 Dec 2026: "if they use the report-an-issue link it should include
+ * the full logs"): the current game's log folder (or the last game's, with none open), zipped, as one file the issue
+ * links to, so the game can be replayed; a tick box leaves them out. The optional email is remembered on this computer (preferences node waterloo200/report) and goes to the
  * service privately, never into the issue. Network work runs off the UI thread. The window is in the player's language;
  * what is sent (the category, where in the game, the environment) is in English, for the maintainer.
  */
@@ -86,6 +91,10 @@ final class ReportForm {
   static volatile String lastResult = "";
   static JDialog shown;
   private static MenuItemProxy item;
+
+  /** The logs file's name in the issue, and the service's limit for a zip (src/reports.js FILE_LIMIT). */
+  static final String LOGS_ZIP = "Waterloo 200 game logs.zip";
+  static final int ZIP_LIMIT = 5 << 20;
 
   static void install() {
     if (item != null) return;
@@ -139,6 +148,10 @@ final class ReportForm {
     whereBox.setLineWrap(true); whereBox.setWrapStyleWord(true);
     c.gridy++; p.add(label(Tr.t("report.where")), c);
     c.gridy++; p.add(new JScrollPane(whereBox), c);
+    final File logs = logsFolder();
+    final JCheckBox attach = new JCheckBox(wrap(logs == null ? Tr.t("report.noLogs") : Tr.t("report.attachLogs", logs.getName())), logs != null);
+    attach.setEnabled(logs != null);
+    c.gridy++; p.add(attach, c);
     c.gridy++; p.add(label(Tr.t("report.email")), c);
     final JTextField email = new JTextField(PREFS.get("email", ""));
     c.gridy++; p.add(email, c);
@@ -156,8 +169,10 @@ final class ReportForm {
       send.setEnabled(false); send.setText(Tr.t("report.sending"));
       lastResult = "";
       final String body = text.getText(), at = whereBox.getText().trim(), env = environment();
+      final File withLogs = attach.isSelected() ? logs : null;
+      if (withLogs != null) writeLogNow();
       final Thread t = new Thread(() -> {
-        final String outcome = deliver(cat, body, at, env, mail);
+        final String outcome = deliver(cat, body, at, env, mail, withLogs);
         SwingUtilities.invokeLater(() -> { d.dispose(); answer(outcome); });
       }, "Waterloo 200 report");
       t.setDaemon(true); t.start();
@@ -211,10 +226,66 @@ final class ReportForm {
     return new File(new File(System.getProperty("user.home"), "Documents"), "Vassal Module Logs/Waterloo 200/Reports");
   }
 
+  /** The game's log folder to send: the game being played, else the last game logged (newest folder); null when none. */
+  static File logsFolder() {
+    try {
+      final vmcore.GameLogs g = vmcore.GameLogs.get();
+      if (g == null) return null;
+      final File cur = g.current();
+      if (cur != null && cur.getParentFile() != null && !cur.getParentFile().equals(g.folder())) return cur.getParentFile();
+      final File[] dirs = g.folder().listFiles(f -> f.isDirectory() && !f.getName().startsWith(".") && !f.getName().equals("Reports"));
+      if (dirs == null || dirs.length == 0) return null;
+      File best = dirs[0];
+      for (File d : dirs) if (d.lastModified() > best.lastModified()) best = d;
+      return best;
+    } catch (RuntimeException e) { return null; }
+  }
+
+  /** Writes the game's log to its file now, so the zip holds the game up to this moment. */
+  static void writeLogNow() {
+    try { final vmcore.GameLogs g = vmcore.GameLogs.get(); if (g != null) g.writeNow(); } catch (RuntimeException e) { /* sent as it is */ }
+  }
+
+  /**
+   * The game's log folder zipped (its files, not its pictures), within the service's 5 MB: if all of them are too big,
+   * only the log (.vlog) and the text files (chat, battle, report); if still too big, null.
+   */
+  static byte[] zipLogs(File dir) throws java.io.IOException {
+    if (dir == null) return null;
+    final File[] files = dir.listFiles(f -> f.isFile() && !f.getName().startsWith(".") && !f.getName().matches("(?i).+\\.(jpe?g|png|gif)"));
+    if (files == null || files.length == 0) return null;
+    java.util.Arrays.sort(files);
+    for (int pass = 0; pass < 2; pass++) {
+      final ByteArrayOutputStream b = new ByteArrayOutputStream();
+      try (ZipOutputStream z = new ZipOutputStream(b)) {
+        for (File f : files) {
+          if (pass == 1 && !f.getName().matches("(?i).+\\.(vlog|txt|md)")) continue;
+          z.putNextEntry(new ZipEntry(dir.getName() + "/" + f.getName()));
+          Files.copy(f.toPath(), z);
+          z.closeEntry();
+        }
+      }
+      if (b.size() <= ZIP_LIMIT) return b.toByteArray();
+    }
+    return null;
+  }
+
   /** Sends the report, or saves it when it can't be sent. Returns "sent #N url" or "saved path\nwhy". Off the UI thread. */
   static String deliver(Category cat, String text, String where, String env, String email) {
+    return deliver(cat, text, where, env, email, null);
+  }
+
+  /** As above, with the game's log folder (null for none) zipped and attached. */
+  static String deliver(Category cat, String text, String where, String env, String email, File logs) {
     final String title = title(cat, text);
     final Map<String, String> fields = fields(cat, text, where, env);
+    byte[] zip = null;
+    String zipNote = "";
+    try { zip = zipLogs(logs); } catch (Exception ex) { zipNote = "The game's logs could not be zipped: " + ex.getMessage(); }
+    if (logs != null && zip == null && zipNote.isEmpty()) zipNote = "The game's logs were larger than 5 MB, so they were not attached.";
+    if (logs == null) zipNote = "No game logs attached.";
+    final String main = cat.kind.equals("request") ? "request" : "what-happened";
+    if (zip == null) fields.put(main, fields.get(main) + "\n\n(" + zipNote + ")");
     String why;
     if ("off".equals(relay())) why = "sending is off";
     else {
@@ -230,10 +301,15 @@ final class ReportForm {
         }
         js.append('}');
         if (email != null && !email.isEmpty()) js.append(",\"email\":").append(q(email));
-        js.append(",\"files\":[]}");
+        js.append(",\"files\":[").append(zip == null ? "" : "{\"name\":" + q(LOGS_ZIP) + "}").append("]}");
         final String created = call(relay() + "/reports", js.toString(), null);
         final String id = str(created, "reportId"), token = str(created, "uploadToken");
         if (id == null || token == null) throw new java.io.IOException("unexpected answer");
+        if (zip != null) {
+          final String up = str(created, "url");
+          // a file the service won't take (its storage full) still lets the report go, without it
+          try { put(up != null ? up : relay() + "/reports/" + id + "/files/" + LOGS_ZIP.replace(" ", "%20"), zip, token); } catch (java.io.IOException ignored) { }
+        }
         final String done = call(relay() + "/reports/" + id + "/submit", "{}", token);
         final int n = num(done, "issue");
         final String url = str(done, "url");
@@ -246,6 +322,7 @@ final class ReportForm {
       dir.mkdirs();
       final File f = new File(dir, "Report " + new SimpleDateFormat("yyyy-MM-dd HHmmss").format(new Date()) + ".txt");
       Files.write(f.toPath(), plain.getBytes(StandardCharsets.UTF_8));
+      if (zip != null) Files.write(new File(dir, f.getName().replace(".txt", " game logs.zip")).toPath(), zip);
       SwingUtilities.invokeLater(() -> {
         try { Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(plain), null); } catch (Exception ignored) { }
       });
@@ -295,6 +372,24 @@ final class ReportForm {
       final String reply = read(st >= 400 ? c.getErrorStream() : c.getInputStream());
       if (st >= 400) { final String err = str(reply, "error"); throw new java.io.IOException(err != null ? err : "HTTP " + st); }
       return reply;
+    } finally { c.disconnect(); }
+  }
+
+  /** Uploads one file to the address the service gave for it. */
+  static void put(String url, byte[] data, String token) throws java.io.IOException {
+    final HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+    try {
+      c.setRequestMethod("PUT");
+      c.setConnectTimeout(10000); c.setReadTimeout(60000);
+      c.setRequestProperty("content-type", "application/zip");
+      c.setRequestProperty("user-agent", "waterloo200 report client");
+      c.setRequestProperty("x-upload-token", token);
+      c.setDoOutput(true);
+      c.setFixedLengthStreamingMode(data.length);
+      try (OutputStream o = c.getOutputStream()) { o.write(data); }
+      final int st = c.getResponseCode();
+      final String reply = read(st >= 400 ? c.getErrorStream() : c.getInputStream());
+      if (st >= 400) { final String err = str(reply, "error"); throw new java.io.IOException(err != null ? err : "HTTP " + st); }
     } finally { c.disconnect(); }
   }
 
