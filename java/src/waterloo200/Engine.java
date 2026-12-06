@@ -389,6 +389,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     case "endBattle": return endBattle();
     case "reset": return resetImpulse();
     case "resetPhase": return reset(true);
+    case "deactivate": return takeBackActivation(a[0]);
     case "startMovement": {
       if (!inActivation()) return check("6.2.2", "the Movement Phase starts once, after the Activation Phase of a Tactical Action.");
       return beginMovement();
@@ -695,6 +696,36 @@ public class Engine extends AbstractConfigurable implements GameComponent {
                             + " press Start the Movement Phase (it starts by itself when every activation is used).");
     }
     return beginMovement();
+  }
+
+  /**
+   * Whether this Leader's activation may be taken back now, on its own: he is activated in his side's Tactical Action and
+   * nothing has happened since that hangs on it (no unit moved, no Artillery revealed, no Battle). Mark, 6 Dec 2026: "a
+   * leader's activation can be taken back immediately, and not require restarting the entire impulse".
+   */
+  static boolean canTakeBackActivation(Game.Block l) {
+    if (l == null || !"TL".equals(l.u.type) || !l.revealed() || !Game.setProp("Activated").contains(l.u.id)) return false;
+    if (!"Tactical".equals(Game.prop("Impulse")) || !"Impulse".equals(Game.prop("Phase"))) return false;
+    if (!Game.prop("BattleOn").isEmpty() || !Game.setProp("Battles").isEmpty() || !Game.setProp("ActivatedArt").isEmpty()) return false;
+    for (String id : moved().keySet()) {
+      final Game.Block x = Game.byId(id);
+      if (x != null && x.side().equals(Game.prop("ImpulseSide")) && !"TL".equals(x.u.type)) return false;
+    }
+    return true;
+  }
+
+  /** The activation taken back: the Leader concealed again and no longer activated; the Activation Phase again (6.2.1). */
+  Command takeBackActivation(String id) {
+    final Game.Block l = Game.byId(id);
+    if (!canTakeBackActivation(l)) {
+      return check("6.2.1", "an activation is taken back only before any unit moves, Artillery is revealed or a Battle is fought.");
+    }
+    final Set<String> act = Game.setProp("Activated");
+    act.remove(id);
+    Command c = Ops.conceal(l).append(Game.set("Activated", act)).append(Game.set("Moving", ""));
+    final Data.Area from = Data.AREAS.get(moved().getOrDefault(id, l.area() == null ? "" : l.area().id));
+    return c.append(Ops.log(l.u.name + "'s activation is taken back: he is concealed again"
+                            + (from != null && !from.equals(l.area()) ? " (he may move back to " + from.title + ")" : "") + "."));
   }
 
   /** Whether the phasing side is in the Activation Phase of a Tactical Action, with the Movement Phase still to start. */
