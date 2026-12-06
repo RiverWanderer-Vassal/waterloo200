@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.11 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.13 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -661,6 +661,19 @@ Status on 4 December 2026:
   only .vlog/.txt/.md; else none, and the issue says so); uploaded as "Waterloo 200 game logs.zip" (PUT with the
   report's x-upload-token) before submit. The issue links it publicly; the form says so. Tick box to leave it out.
   Saved reports keep the zip beside them. Test: CheckI18n.report with a local stand-in service.
+
+- 2026-12-06 (v0.34.13; v0.34.12 is the review thread's): test report on closing a game or after a crash (Mark: "one stop shop ... prompt to report
+  to github when they close a game or the game crashes. Except games that end normally (close) with no actions taken
+  ... a single github issue (test report)"; "a prompt - with opportunity to enter email address ... and any summary").
+  Made core-ready at the core thread's request (it lifts them into every module): `vmcore.Reports` (seam
+  `Reports.Host`, English defaults, transport, zip, save), `vmcore.ReportForm` (Help > Report, moved from
+  waterloo200), `vmcore.TestReport` (2 s snapshot of GameLogs steps/log/where; asks on close when steps > 0 and not
+  already reported; wraps the default uncaught-exception handler, asks once per game for an error with our classes in
+  the trace; kind "test", title "[waterloo200] Test report: <log name>" so every player's copy joins one issue; fields
+  summary, #comment lines from the chat files, game state, environment, trace; zip private). The game side is
+  `waterloo200.W200Reports`. Per game, once one player sends, no one is asked again (Mark): TestReport.REPORTED
+  (prefs reportedGames, last 200) and a `vmcoreTestReport\t<game>\t<who>\t<issue>` command to the others (logged while
+  the game is open). No window under test (w200.test) or headless. The #comment bubble never had an email field.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
