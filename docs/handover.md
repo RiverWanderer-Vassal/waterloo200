@@ -669,6 +669,16 @@ Status on 6 December 2026:
   which Swing draws at 1.3 times that, wider than the window. Tests: `controlBack()`, `welcomeWraps()` and two lines
   in `enforced()`.
 
+- 2026-12-06: Mark asked for a short video introducing the module to testers, then "produce the video". Script and
+  shot list: Claude Doc https://claude.ai/artifact/Jniz2sFgS2o2T77y1FeCvh. Video (4 min, 1080p, synthetic British
+  voice, captions) recorded on v0.34.9 in the cloud and saved to iCloud Waterloo200/Video; how it was made and how to
+  remake it: `video/tester-guide/`. Reporting route: Help > Report an issue or request (no GitHub account); reports go
+  to the public RiverWanderer-Vassal/vassal-module-issues, which lists Waterloo 200 since its PR #101.
+  Seen while recording, not yet checked: a refused move's red "Not allowed" line stays on the bar after later actions;
+  the bar's "What it means" text can lag the phase (Movement Phase text during a Battle and the bot's Impulse); the
+  Welcome window scrolls sideways at 1920x1080 (text cut at the right edge); after "Take the move back" a control cube
+  may stay on the Area the block passed through.
+
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
 - Not automated, played by hand: optional rules 1.0, 3.0, 4.0, 5.0, 7.0; who chooses which Tactical Leaders to
