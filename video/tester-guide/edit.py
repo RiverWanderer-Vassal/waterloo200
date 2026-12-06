@@ -3,7 +3,7 @@ T='/tmp/vid/takes'; N='/tmp/vid/nar'; E='/tmp/vid/edit'
 def dur(f): return float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f]).decode())
 def run(a): subprocess.run(a, check=True)
 FONT='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'; FONTB='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-takes={'s01':['s01'],'s02':['s02a','HELP'],'s03':['s03a','s03b'],'s04':['s04'],'s05':['s05'],'s06':['s06a','s06b'],'s07':['s07'],'s08':['s08'],'s09':['s09'],'s10':['s10'],'s11':['s11']}
+takes={'s01':['s01'],'s02':['s02a','HELP'],'s03':['s03a','s03b'],'s04':['s04'],'s05':['s05'],'s06':['s06a','s06b'],'s07':['s07'],'s08':['s08'],'s09':['s09'],'s10':['s10'],'s10b':['s10b'],'s11':['s11']}
 texts=dict(l.rstrip('\n').split('|',1) for l in open(f'{N}/scenes.txt') if '|' in l)
 # help clip: 7 s from the scroll
 help_src=[os.path.join('/tmp/vid/help/rec',f) for f in os.listdir('/tmp/vid/help/rec')][0]
@@ -24,7 +24,7 @@ for sid in sorted(takes):
     if sid=='s01':
         vf+=(f",drawbox=x=0:y=380:w=1920:h=300:color=black@0.62:t=fill:enable='lt(t,4.5)'"
              f",drawtext=fontfile={FONTB}:text='Waterloo 200 for Vassal':fontsize=84:fontcolor=white:x=(w-tw)/2:y=430:enable='lt(t,4.5)'"
-             f",drawtext=fontfile={FONT}:text='A guide for testers  ·  v0.34.9':fontsize=46:fontcolor=white:x=(w-tw)/2:y=560:enable='lt(t,4.5)'")
+             f",drawtext=fontfile={FONT}:text='A guide for testers  ·  v0.34.14':fontsize=46:fontcolor=white:x=(w-tw)/2:y=560:enable='lt(t,4.5)'")
     if sid=='s11':
         st=a+0.5
         vf+=(f",drawbox=x=0:y=360:w=1920:h=360:color=black@0.66:t=fill:enable='gte(t,{st:.2f})'"
