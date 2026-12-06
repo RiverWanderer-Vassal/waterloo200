@@ -61,7 +61,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     DiscordStatus.start();
     RuleBooks.install();
     About.install();
-    ReportForm.install();
+    vmcore.Reports.install(new W200Reports());
     HelpPage.install();
     // every game logged, its chat indexed and saved beside it (C&C UE standard; Mark, 3 Dec 2026)
     vmcore.GameLogs.install(new vmcore.GameLogs.Setup("Waterloo 200", "W200", View.TAB, Engine::position, Engine::players));
@@ -78,7 +78,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     DiscordStatus.stop();
     RuleBooks.uninstall();
     About.uninstall();
-    ReportForm.uninstall();
+    vmcore.Reports.uninstall();
     GameModule.getGameModule().getGameState().removeGameComponent(this);
     GameModule.getGameModule().getToolBar().remove(button);
     instance = null;

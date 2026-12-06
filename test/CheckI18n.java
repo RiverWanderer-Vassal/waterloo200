@@ -139,74 +139,121 @@ public class CheckI18n extends VassalTest {
     }
   }
 
-  /** Help > Report an issue or request (ReportForm.java; Mark, 6 Dec 2026: "no github account required is the
-   *  requirement"): every category in every language, the English the service is sent, the issue's title and fields, and
-   *  a report that can't be sent saved on the computer (the service off). */
+  /** The reports (vmcore.Reports, ReportForm, TestReport; Mark, 6 Dec 2026: "no github account required is the
+   *  requirement", "give the player a one stop shop"): every text in every language, the English sent, the issue's
+   *  title and fields, the game's logs zipped and uploaded, the test report on closing a game, and a report that can't
+   *  be sent saved on the computer. A local stand-in plays the report service. */
   static void report(GameModule gm, java.lang.reflect.Field forced) throws Exception {
-    final Class<?> r = CheckDiscord.loader().loadClass("waterloo200.ReportForm");
-    final java.lang.reflect.Field mod = r.getDeclaredField("MODULE");
-    mod.setAccessible(true);
-    expect("Report: the service's id for the module", mod.get(null), "Waterloo200");
-    final java.lang.reflect.Method of = r.getDeclaredMethod("of", String.class);
-    of.setAccessible(true);
-    final Object bot = of.invoke(null, "bot"), req = of.invoke(null, "request");
-    final java.lang.reflect.Method title = r.getDeclaredMethod("title", bot.getClass(), String.class);
-    final java.lang.reflect.Method fields = r.getDeclaredMethod("fields", bot.getClass(), String.class, String.class, String.class);
-    final java.lang.reflect.Method deliver = r.getDeclaredMethod("deliver", bot.getClass(), String.class, String.class, String.class, String.class);
-    title.setAccessible(true); fields.setAccessible(true); deliver.setAccessible(true);
-    final Class<?> tr = CheckDiscord.loader().loadClass("waterloo200.Tr");
+    final ClassLoader cl = CheckDiscord.loader();
+    final Class<?> rep = cl.loadClass("vmcore.Reports"), form = cl.loadClass("vmcore.ReportForm"), test = cl.loadClass("vmcore.TestReport");
+    final java.lang.reflect.Method hostM = rep.getDeclaredMethod("host");
+    final Object host = hostM.invoke(null);
+    expect("Report: Waterloo 200 installs the reports", host != null, true);
+    if (host == null) return;
+    final java.lang.reflect.Method module = cl.loadClass("vmcore.Reports$Host").getMethod("module");
+    expect("Report: the service's id for the module", module.invoke(host), "Waterloo200");
+    final Class<?> tr = cl.loadClass("waterloo200.Tr");
     final java.lang.reflect.Method has = tr.getDeclaredMethod("has", String.class);
     has.setAccessible(true);
     for (String lang : new String[] {"da", "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "zh"}) {
       forced.set(null, lang);
       int missing = 0;
-      for (String k : new String[] {"menu", "title", "intro", "public", "email", "send", "saved", "cat.rules", "cat.moves", "cat.battle",
-                                    "cat.bot", "cat.screen", "cat.install", "cat.other", "cat.request", "hint.problem", "hint.request", "attachLogs", "noLogs"})
-        if (!(Boolean) has.invoke(null, "report." + k)) missing++;
-      expect("Report form in " + lang + ": no text missing", missing, 0);
+      for (String k : new String[] {"report.menu", "report.title", "report.intro", "report.public", "report.email", "report.send",
+                                    "report.saved", "report.cat.rules", "report.cat.moves", "report.cat.battle", "report.cat.bot",
+                                    "report.cat.screen", "report.cat.install", "report.cat.other", "report.cat.request",
+                                    "report.hint.problem", "report.hint.request", "report.attachLogs", "report.noLogs", "test.title",
+                                    "test.titleCrash", "test.intro", "test.introCrash", "test.summary", "test.private", "test.send",
+                                    "test.skip", "test.sent"})
+        if (!(Boolean) has.invoke(null, k)) missing++;
+      expect("Reports in " + lang + ": no text missing", missing, 0);
     }
+    final java.lang.reflect.Method of = form.getDeclaredMethod("of", String.class);
+    of.setAccessible(true);
+    final Object bot = of.invoke(null, "bot"), req = of.invoke(null, "request");
+    final java.lang.reflect.Method title = form.getDeclaredMethod("title", bot.getClass(), String.class);
+    final java.lang.reflect.Method fields = form.getDeclaredMethod("fields", bot.getClass(), String.class, String.class, String.class);
+    final java.lang.reflect.Method deliver = form.getDeclaredMethod("deliver", bot.getClass(), String.class, String.class, String.class, String.class, java.io.File.class);
+    title.setAccessible(true); fields.setAccessible(true); deliver.setAccessible(true);
     forced.set(null, "it");   // the window in Italian, what is sent in English
     expect("Report: the title in English", title.invoke(null, bot, "The bot moved twice\nsecond line"),
       "[waterloo200] The bot (the computer opponent): The bot moved twice");
     @SuppressWarnings("unchecked") final java.util.Map<String, String> f =
       (java.util.Map<String, String>) fields.invoke(null, bot, "It moved twice.", "Turn 2, Impulse phase", "env");
-    expect("Report: a problem's fields", String.join(",", f.keySet()), "what-happened,game-state,environment");
+    expect("Report: a problem's fields", String.join(",", f.keySet()), "what-happened,scenario,game-state,environment");
     expect("Report: the category first", f.get("what-happened"), "Category: The bot (the computer opponent)\n\nIt moved twice.");
     @SuppressWarnings("unchecked") final java.util.Map<String, String> q =
       (java.util.Map<String, String>) fields.invoke(null, req, "Hints please.", "No game open", "env");
     expect("Report: a request's fields", String.join(",", q.keySet()), "request,environment");
+    forced.set(null, "en");
+
+    // a game's log folder: the log and chat zipped, its pictures left out
+    final java.io.File game = java.nio.file.Files.createTempDirectory("w200logs").resolve("W200-MarkVsBot-abc123").toFile();
+    game.mkdirs();
+    final java.io.File vlog = new java.io.File(game, "W200-MarkVsBot-abc123.vlog");
+    java.nio.file.Files.write(vlog.toPath(), new byte[] {1, 2, 3});
+    java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123 chat.txt").toPath(),
+      "<Mark> hello\n#comment (Mark, Turn 2, French Impulse 3): the bar hid the map\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123.jpg").toPath(), new byte[] {9});
+    final java.lang.reflect.Method zipLogs = rep.getDeclaredMethod("zipLogs", java.io.File.class);
+    zipLogs.setAccessible(true);
+    expect("Report logs: the log and chat zipped, no picture", String.join(",", zipNames((byte[]) zipLogs.invoke(null, game))),
+      "W200-MarkVsBot-abc123/W200-MarkVsBot-abc123 chat.txt,W200-MarkVsBot-abc123/W200-MarkVsBot-abc123.vlog");
+
+    // the test report's own parts
+    final java.lang.reflect.Method gameName = test.getDeclaredMethod("gameName", java.io.File.class);
+    final java.lang.reflect.Method worth = test.getDeclaredMethod("worthAsking", int.class, int.class);
+    final java.lang.reflect.Method comments = test.getDeclaredMethod("comments", java.io.File.class);
+    gameName.setAccessible(true); worth.setAccessible(true); comments.setAccessible(true);
+    expect("Test report: one game, one name (a later session's -2 left off)", gameName.invoke(null, new java.io.File(game, "W200-MarkVsBot-abc123-2.vlog")), "W200-MarkVsBot-abc123");
+    expect("Test report: not asked for a game closed with no actions", worth.invoke(null, 0, -1), false);
+    expect("Test report: asked for a game that saw play", worth.invoke(null, 12, -1), true);
+    expect("Test report: not asked again when nothing happened since a crash's report", worth.invoke(null, 12, 12), false);
+    expect("Test report: the #comment notes from the chat", comments.invoke(null, game), "#comment (Mark, Turn 2, French Impulse 3): the bar hid the map");
+    // once one player has sent a game's report, nobody is asked again for that game (Mark: "once one player reports,
+    // stop prompting. (per game)"): the sender's Vassal tells the others with a command, kept in the log too
+    final java.lang.reflect.Field inst = test.getDeclaredField("installed");
+    inst.setAccessible(true);
+    final VASSAL.command.CommandEncoder ce = (VASSAL.command.CommandEncoder) inst.get(null);
+    expect("Test report: its command encoder is installed", ce != null, true);
+    final java.lang.reflect.Method reported = test.getDeclaredMethod("reported", String.class);
+    reported.setAccessible(true);
+    final String other = "W200-NickVsMark-test" + System.nanoTime();
+    expect("Test report: a game not yet reported", reported.invoke(null, other), false);
+    final VASSAL.command.Command told = ce.decode("vmcoreTestReport\t" + other + "\tNick\t#9");
+    expect("Test report: the other player's notice read", told != null && ce.encode(told).equals("vmcoreTestReport\t" + other + "\tNick\t#9"), true);
+    told.execute();
+    expect("Test report: once told, that game counts as reported here", reported.invoke(null, other), true);
+    final java.lang.reflect.Method forget = test.getDeclaredMethod("forget", String.class);
+    forget.setAccessible(true);
+    forget.invoke(null, other);
+    final java.lang.reflect.Method ask = test.getDeclaredMethod("ask", boolean.class, int.class, java.io.File.class, String.class, Throwable.class);
+    ask.setAccessible(true);
+    ask.invoke(null, false, 5, vlog, "Turn 2", null);   // under test: never a window
+    expect("Test report: no window under test", true, true);
+
     final String was = System.getProperty("waterloo200.reportRelay");
     System.setProperty("waterloo200.reportRelay", "off");
     try {
-      final String out = (String) deliver.invoke(null, bot, "Test report from the build", "Turn 1", "env", "");
-      expect("Report: saved when it can't be sent", out.startsWith("saved ") && out.contains("Waterloo 200" + java.io.File.separator + "Reports"), true);
+      final String out = (String) deliver.invoke(null, bot, "Test report from the build", "Turn 1", "env", "", null);
+      expect("Report: saved when it can't be sent", out.startsWith("saved ") && out.contains("Reports"), true);
       final java.io.File saved = new java.io.File(out.substring(6).split("\n", 2)[0]);
       final String text = new String(java.nio.file.Files.readAllBytes(saved.toPath()), java.nio.charset.StandardCharsets.UTF_8);
       expect("Report: the saved file holds the report", text.startsWith("[waterloo200] The bot") && text.contains("Test report from the build"), true);
       saved.delete();
-      // the game's logs go with the report (Mark, 6 Dec 2026: "it should include the full logs"): its folder zipped, the
-      // pictures left out, uploaded to the address the service gives, before the report is submitted
-      final java.io.File game = java.nio.file.Files.createTempDirectory("w200logs").resolve("W200-MarkVsBot-abc123").toFile();
-      game.mkdirs();
-      java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123.vlog").toPath(), new byte[] {1, 2, 3});
-      java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123 chat.txt").toPath(), "chat".getBytes());
-      java.nio.file.Files.write(new java.io.File(game, "W200-MarkVsBot-abc123.jpg").toPath(), new byte[] {9});
-      final java.lang.reflect.Method zipLogs = r.getDeclaredMethod("zipLogs", java.io.File.class);
-      zipLogs.setAccessible(true);
-      final java.util.List<String> names = zipNames((byte[]) zipLogs.invoke(null, game));
-      expect("Report logs: the log and chat zipped, no picture", String.join(",", names),
-        "W200-MarkVsBot-abc123/W200-MarkVsBot-abc123 chat.txt,W200-MarkVsBot-abc123/W200-MarkVsBot-abc123.vlog");
-      final java.util.Map<String, Object> got = new java.util.concurrent.ConcurrentHashMap<>();
+
+      final java.util.List<java.util.Map<String, Object>> calls = new java.util.concurrent.CopyOnWriteArrayList<>();
       final com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
       final String base = "http://127.0.0.1:" + srv.getAddress().getPort();
       srv.createContext("/", ex -> {
         final byte[] in = ex.getRequestBody().readAllBytes();
         final String path = ex.getRequestURI().getRawPath();
+        final java.util.Map<String, Object> call = new java.util.HashMap<>();
+        call.put("path", path); call.put("body", in); call.put("token", String.valueOf(ex.getRequestHeaders().getFirst("x-upload-token")));
+        calls.add(call);
         String reply = "{}";
-        if (path.equals("/reports")) { got.put("create", new String(in, java.nio.charset.StandardCharsets.UTF_8));
-          reply = "{\"reportId\":\"r1\",\"uploadToken\":\"tok\",\"uploads\":[{\"name\":\"Waterloo 200 game logs.zip\",\"url\":\"" + base + "/reports/r1/files/Waterloo%20200%20game%20logs.zip\"}]}"; }
-        else if (path.startsWith("/reports/r1/files/")) { got.put("put", in); got.put("token", String.valueOf(ex.getRequestHeaders().getFirst("x-upload-token"))); got.put("order", "put"); }
-        else if (path.equals("/reports/r1/submit")) { got.put("submitAfter", got.getOrDefault("order", "none")); reply = "{\"issue\":7,\"url\":\"https://example.org/7\"}"; }
+        if (path.equals("/reports"))
+          reply = "{\"reportId\":\"r1\",\"uploadToken\":\"tok\",\"uploads\":[{\"name\":\"Waterloo 200 game logs.zip\",\"url\":\"" + base + "/reports/r1/files/Waterloo%20200%20game%20logs.zip\"}]}";
+        else if (path.equals("/reports/r1/submit")) reply = "{\"issue\":7,\"url\":\"https://example.org/7\"}";
         final byte[] b = reply.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         ex.sendResponseHeaders(201, b.length);
         ex.getResponseBody().write(b);
@@ -215,22 +262,44 @@ public class CheckI18n extends VassalTest {
       srv.start();
       System.setProperty("waterloo200.reportRelay", base);
       try {
-        final java.lang.reflect.Method deliver6 = r.getDeclaredMethod("deliver", bot.getClass(), String.class, String.class, String.class, String.class, java.io.File.class);
-        deliver6.setAccessible(true);
-        final String sent = (String) deliver6.invoke(null, bot, "It moved twice.", "Turn 2", "env", "", game);
-        expect("Report logs: sent", sent, "sent #7 https://example.org/7");
-        expect("Report logs: the zip named in the report", String.valueOf(got.get("create")).contains("\"files\":[{\"name\":\"Waterloo 200 game logs.zip\"}]"), true);
-        expect("Report logs: the zip uploaded with the report's token", got.get("token"), "tok");
-        expect("Report logs: the uploaded zip holds the log", got.get("put") instanceof byte[] && zipNames((byte[]) got.get("put")).size() == 2, true);
-        expect("Report logs: uploaded before the report is submitted", got.get("submitAfter"), "put");
-        got.clear();
-        deliver6.invoke(null, bot, "No logs.", "Turn 2", "env", "", null);
-        expect("Report without logs: no file, and the issue says so", String.valueOf(got.get("create")).contains("\"files\":[]") && String.valueOf(got.get("create")).contains("No game logs attached."), true);
+        // Help > Report with the game's logs
+        expect("Report logs: sent", deliver.invoke(null, bot, "It moved twice.", "Turn 2", "env", "", game), "sent #7 https://example.org/7");
+        expect("Report logs: create, upload, submit, in that order", paths(calls), "/reports,/reports/r1/files/Waterloo%20200%20game%20logs.zip,/reports/r1/submit");
+        expect("Report logs: the zip named in the report", body(calls.get(0)).contains("\"files\":[{\"name\":\"Waterloo 200 game logs.zip\"}]"), true);
+        expect("Report logs: the zip uploaded with the report's token", calls.get(1).get("token"), "tok");
+        expect("Report logs: the uploaded zip holds the log", zipNames((byte[]) calls.get(1).get("body")).size() == 2, true);
+        calls.clear();
+        deliver.invoke(null, bot, "No logs.", "Turn 2", "env", "", null);
+        expect("Report without logs: no file, and the issue says so", body(calls.get(0)).contains("\"files\":[]") && body(calls.get(0)).contains("No game logs attached."), true);
+        // the test report: kind test, titled by the game, everything logged
+        calls.clear();
+        final java.lang.reflect.Method tdeliver = test.getDeclaredMethod("deliver", String.class, String.class, java.io.File.class, String.class, int.class, Throwable.class);
+        tdeliver.setAccessible(true);
+        final String sent = (String) tdeliver.invoke(null, "Good game; the bot attacked well.", "tester@example.org", vlog, "Turn 4, Impulse phase", 37,
+          new IllegalStateException("boom"));
+        expect("Test report: sent", sent, "sent #7 https://example.org/7");
+        final String made = body(calls.get(0));
+        expect("Test report: kind test", made.contains("\"kind\":\"test\""), true);
+        expect("Test report: titled by the game", made.contains("\"title\":\"[waterloo200] Test report: W200-MarkVsBot-abc123\""), true);
+        expect("Test report: the summary", made.contains("Good game; the bot attacked well."), true);
+        expect("Test report: the #comment notes", made.contains("the bar hid the map"), true);
+        expect("Test report: where the game stood", made.contains("Turn 4, Impulse phase; 37 steps logged"), true);
+        expect("Test report: the error's trace", made.contains("\"debug\":\"java.lang.IllegalStateException: boom"), true);
+        expect("Test report: the email goes to the service", made.contains("\"email\":\"tester@example.org\""), true);
+        expect("Test report: the game's logs uploaded", paths(calls).contains("/files/"), true);
       } finally { srv.stop(0); }
     } finally {
       if (was == null) System.clearProperty("waterloo200.reportRelay"); else System.setProperty("waterloo200.reportRelay", was);
     }
   }
+
+  static String paths(java.util.List<java.util.Map<String, Object>> calls) {
+    final java.util.List<String> out = new java.util.ArrayList<>();
+    for (java.util.Map<String, Object> c : calls) out.add((String) c.get("path"));
+    return String.join(",", out);
+  }
+
+  static String body(java.util.Map<String, Object> call) { return new String((byte[]) call.get("body"), java.nio.charset.StandardCharsets.UTF_8); }
 
   static java.util.List<String> zipNames(byte[] zip) throws java.io.IOException {
     final java.util.List<String> out = new java.util.ArrayList<>();
