@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 4 December 2026:
-- **Version:** v0.34.9 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.11 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -654,6 +654,13 @@ Status on 4 December 2026:
   the bar's "What it means" text can lag the phase (Movement Phase text during a Battle and the bot's Impulse); the
   Welcome window scrolls sideways at 1920x1080 (text cut at the right edge); after "Take the move back" a control cube
   may stay on the Area the block passed through.
+
+- 2026-12-06 (v0.34.11; v0.34.10 is the review thread's): reports carry the game's logs (Mark: "if they use the
+  report-an-issue link it should include the full logs"). `ReportForm.logsFolder()` = the current log's folder, else the
+  newest game folder under the logs folder; `zipLogs` zips its files but pictures (pass 2, if over the service's 5 MB:
+  only .vlog/.txt/.md; else none, and the issue says so); uploaded as "Waterloo 200 game logs.zip" (PUT with the
+  report's x-upload-token) before submit. The issue links it publicly; the form says so. Tick box to leave it out.
+  Saved reports keep the zip beside them. Test: CheckI18n.report with a local stand-in service.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
