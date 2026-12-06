@@ -85,6 +85,7 @@ public class CheckI18n extends VassalTest {
       expect("Italian: the Area panel", itArea.contains("Cerchio giallo") && itArea.contains("Area vittoria"), true);
       helpPages(gm);
       about(gm, forced);
+      report(gm, forced);
       forced.set(null, "pt");
       expect("a language with no table: English", t.invoke(null, "bar.endTurn", new Object[0]), "End the Turn");
       expect("an unknown key shows itself", t.invoke(null, "no.such.key", new Object[0]), "no.such.key");
@@ -135,6 +136,56 @@ public class CheckI18n extends VassalTest {
       return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
     } catch (Exception e) {
       return null;
+    }
+  }
+
+  /** Help > Report an issue or request (ReportForm.java; Mark, 6 Dec 2026: "no github account required is the
+   *  requirement"): every category in every language, the English the service is sent, the issue's title and fields, and
+   *  a report that can't be sent saved on the computer (the service off). */
+  static void report(GameModule gm, java.lang.reflect.Field forced) throws Exception {
+    final Class<?> r = CheckDiscord.loader().loadClass("waterloo200.ReportForm");
+    final java.lang.reflect.Field mod = r.getDeclaredField("MODULE");
+    mod.setAccessible(true);
+    expect("Report: the service's id for the module", mod.get(null), "Waterloo200");
+    final java.lang.reflect.Method of = r.getDeclaredMethod("of", String.class);
+    of.setAccessible(true);
+    final Object bot = of.invoke(null, "bot"), req = of.invoke(null, "request");
+    final java.lang.reflect.Method title = r.getDeclaredMethod("title", bot.getClass(), String.class);
+    final java.lang.reflect.Method fields = r.getDeclaredMethod("fields", bot.getClass(), String.class, String.class, String.class);
+    final java.lang.reflect.Method deliver = r.getDeclaredMethod("deliver", bot.getClass(), String.class, String.class, String.class, String.class);
+    title.setAccessible(true); fields.setAccessible(true); deliver.setAccessible(true);
+    final Class<?> tr = CheckDiscord.loader().loadClass("waterloo200.Tr");
+    final java.lang.reflect.Method has = tr.getDeclaredMethod("has", String.class);
+    has.setAccessible(true);
+    for (String lang : new String[] {"da", "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "zh"}) {
+      forced.set(null, lang);
+      int missing = 0;
+      for (String k : new String[] {"menu", "title", "intro", "public", "email", "send", "saved", "cat.rules", "cat.moves", "cat.battle",
+                                    "cat.bot", "cat.screen", "cat.install", "cat.other", "cat.request", "hint.problem", "hint.request"})
+        if (!(Boolean) has.invoke(null, "report." + k)) missing++;
+      expect("Report form in " + lang + ": no text missing", missing, 0);
+    }
+    forced.set(null, "it");   // the window in Italian, what is sent in English
+    expect("Report: the title in English", title.invoke(null, bot, "The bot moved twice\nsecond line"),
+      "[waterloo200] The bot (the computer opponent): The bot moved twice");
+    @SuppressWarnings("unchecked") final java.util.Map<String, String> f =
+      (java.util.Map<String, String>) fields.invoke(null, bot, "It moved twice.", "Turn 2, Impulse phase", "env");
+    expect("Report: a problem's fields", String.join(",", f.keySet()), "what-happened,game-state,environment");
+    expect("Report: the category first", f.get("what-happened"), "Category: The bot (the computer opponent)\n\nIt moved twice.");
+    @SuppressWarnings("unchecked") final java.util.Map<String, String> q =
+      (java.util.Map<String, String>) fields.invoke(null, req, "Hints please.", "No game open", "env");
+    expect("Report: a request's fields", String.join(",", q.keySet()), "request,environment");
+    final String was = System.getProperty("waterloo200.reportRelay");
+    System.setProperty("waterloo200.reportRelay", "off");
+    try {
+      final String out = (String) deliver.invoke(null, bot, "Test report from the build", "Turn 1", "env", "");
+      expect("Report: saved when it can't be sent", out.startsWith("saved ") && out.contains("Waterloo 200" + java.io.File.separator + "Reports"), true);
+      final java.io.File saved = new java.io.File(out.substring(6).split("\n", 2)[0]);
+      final String text = new String(java.nio.file.Files.readAllBytes(saved.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+      expect("Report: the saved file holds the report", text.startsWith("[waterloo200] The bot") && text.contains("Test report from the build"), true);
+      saved.delete();
+    } finally {
+      if (was == null) System.clearProperty("waterloo200.reportRelay"); else System.setProperty("waterloo200.reportRelay", was);
     }
   }
 

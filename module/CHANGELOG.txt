@@ -1,3 +1,10 @@
+v0.34.9
+- Softer block sounds, more like a tap of wood: a short, hollow knock with darker contact and lower levels for picking
+  up, setting down and removing a block (same 44.1 kHz, 16-bit quality).
+- Help > Report an issue or request: report a problem or ask for something from inside the module, with no GitHub
+  account. The report becomes a public issue on RiverWanderer-Vassal/vassal-module-issues; an email is optional and
+  stays private. If it can't be sent, it is saved in Documents/Vassal Module Logs/Waterloo 200/Reports and copied to
+  the clipboard.
 v0.34.8
 - A Leader's activation can be taken back on its own: click him again and choose "Take back <Leader>'s activation", or
   use the same button on the bar for the last Leader activated. He is concealed again and the activation is free; if he
