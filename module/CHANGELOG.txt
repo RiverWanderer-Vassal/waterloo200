@@ -1,4 +1,4 @@
-v0.34.12
+v0.34.14
 The game flow review checked again on v0.34.9; four leftovers fixed:
 - End the Turn, from the Waterloo 200 menu too, waits until every Faction has reorganized or chosen "Do not
   reorganize" (6.4). Before, the menu item ended the turn at once and skipped whoever had not gone.
@@ -15,6 +15,13 @@ Four more, seen while recording the testers' video:
   and the Combat Phase after the first Battle, with the Battles you may still fight or none left.
 - "Take the move back" gives back the empty Area the move took, so no control cube stays behind (1.5).
 - The Welcome window wraps its text to the window at any size and never scrolls sideways.
+v0.34.13
+- Test reports: when you close a game that saw play, or the module hits an error during a game, it offers to send a
+  test report. Add a summary or comments and, if you like, your email, then Send: it goes automatically, with no GitHub
+  account, as one issue for the game holding everything logged (the game's log, your #comment notes, where the game
+  stood, the versions, and the error after a crash). Each player's report on the same game joins the same issue.
+  Closing a game with no actions taken asks nothing, and once one player has sent a game's report nobody is asked
+  again for that game.
 v0.34.11
 - Help > Report an issue or request now sends the game's logs with the report: the current game's log folder (or the
   last game's, when none is open), zipped, so the problem can be replayed. A tick box leaves them out. Testers no longer

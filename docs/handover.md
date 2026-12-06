@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 6 December 2026:
-- **Version:** v0.34.12 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.14 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -644,7 +644,7 @@ Status on 6 December 2026:
   Mark's Cloudflare login); until then the service answers "unknown module" and the form saves the report in
   Documents/Vassal Module Logs/Waterloo 200/Reports and copies it to the clipboard. Email kept in preferences
   (waterloo200/report), never in the issue. Window in the player's language, the report in English.
-- 2026-12-06 (v0.34.12): Mark: "check for outstanding issues from the review and fix". Every item of the game flow
+- 2026-12-06 (v0.34.14): Mark: "check for outstanding issues from the review and fix". Every item of the game flow
   and UI review of 4 December (H1-H4, M1-M10, L1-L9) was run again on v0.34.9 with probes: all fixed already except
   four leftovers, fixed here. (1) `Engine.endTurn()` in the Reorganization Phase is refused (6.4) until
   `reorganizationDue()` is empty (French and British, and the Prussians once Blücher is on the map): the menu's End
@@ -656,7 +656,7 @@ Status on 6 December 2026:
   the player may still play it. Tests: `CheckRules.leftovers()`. Left as it is on purpose: Ctrl+V by hand reveals
   your own blocks outside an activation with no refusal (needed for the optional rules played by hand; Undo exists).
   `tools/sync-core.sh --check` could not run in the cloud session (no access to the core repo there).
-- 2026-12-06 (v0.34.12): four points seen while the testers' video was recorded (passed on by the coordinator), each
+- 2026-12-06 (v0.34.14): four points seen while the testers' video was recorded (passed on by the coordinator), each
   confirmed in the code and fixed. (1) `Bar`: the refusal line is cleared whenever the game's state (`gameNow()`)
   differs from the state when it was shown (`refusedAt`); a forced refresh (after a bar button) never cleared it.
   `gameNow()` now also holds Moving, Initiative, Result and Control. (2) `Coach.tactical`: rules enforced, the
@@ -685,6 +685,19 @@ Status on 6 December 2026:
   only .vlog/.txt/.md; else none, and the issue says so); uploaded as "Waterloo 200 game logs.zip" (PUT with the
   report's x-upload-token) before submit. The issue links it publicly; the form says so. Tick box to leave it out.
   Saved reports keep the zip beside them. Test: CheckI18n.report with a local stand-in service.
+
+- 2026-12-06 (v0.34.13; v0.34.12 is the review thread's): test report on closing a game or after a crash (Mark: "one stop shop ... prompt to report
+  to github when they close a game or the game crashes. Except games that end normally (close) with no actions taken
+  ... a single github issue (test report)"; "a prompt - with opportunity to enter email address ... and any summary").
+  Made core-ready at the core thread's request (it lifts them into every module): `vmcore.Reports` (seam
+  `Reports.Host`, English defaults, transport, zip, save), `vmcore.ReportForm` (Help > Report, moved from
+  waterloo200), `vmcore.TestReport` (2 s snapshot of GameLogs steps/log/where; asks on close when steps > 0 and not
+  already reported; wraps the default uncaught-exception handler, asks once per game for an error with our classes in
+  the trace; kind "test", title "[waterloo200] Test report: <log name>" so every player's copy joins one issue; fields
+  summary, #comment lines from the chat files, game state, environment, trace; zip private). The game side is
+  `waterloo200.W200Reports`. Per game, once one player sends, no one is asked again (Mark): TestReport.REPORTED
+  (prefs reportedGames, last 200) and a `vmcoreTestReport\t<game>\t<who>\t<issue>` command to the others (logged while
+  the game is open). No window under test (w200.test) or headless. The #comment bubble never had an email field.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
