@@ -45,6 +45,34 @@ rules with their reasons.
 - **No loss of quality** in any image or sound without Mark's OK: no lossy re-saves, no resizing of source
   art in packaging. Any change players would notice is a red flag: ask first.
 
+## Reporting problems and test reports (Mark, 2026-12-06)
+- **No GitHub account needed, ever.** Every module has **Help > Report an issue or request**, and every report
+  goes through the report service (fairplay-service `POST /reports`, then `/reports/{id}/submit`), which opens
+  the issue on the public `RiverWanderer-Vassal/vassal-module-issues`. The module carries no secret. A GitHub
+  form may be offered as a second route, never the only one.
+- **Test reports, one stop.** When a player closes a game, or the module or Vassal crashes, the module asks
+  whether to send a test report. Not when a game is closed with no actions taken. The prompt has a box for a
+  summary or further comments on the play test and an optional email; if the player confirms, it sends at
+  once, with nothing more to do. Testers never quote versions or attach logs by hand.
+- **Once per game** (Mark, 2026-12-06: "once one player reports, stop prompting (per game)"). When any player
+  sends the game's test report, no one is asked again for that game: the sender's module puts a logged line in
+  the game (so every client, and a reopened save or log, knows it went) and keeps a record of games sent on
+  the computer. The report's title carries the game's log name, so copies from other players join one issue.
+- **One issue holds everything logged:** the full game log (`.vlog` and chat, from the game's log folder, as a
+  zip), module, Vassal, Java and computer versions, turn and phase, the crash trace if any, every `#comment`
+  line, and the player's summary. Kind `test` on the service (labels `mod: <module>`, `test-report`, `via-relay`).
+- **The email** is remembered on the computer, sent to the service privately and never put in the issue. The
+  in-game `#comment` bubble has no email field.
+- **When it can't be sent,** the report is saved beside the game's logs (`Reports/`) and the player is told
+  where. The tests switch sending off (`-D<package>.reportRelay=off`) and never show a modal prompt.
+- **The code is core's** (`java/src/vmcore`: `Reports`, `ReportForm`, `TestReport`, with `GameLogs`); the game
+  supplies only a `vmcore.Reports.Host` (the template's `GameReports`: id, names, where the game stands,
+  categories, texts in the player's language) and installs it in its `addTo`, after `GameLogs`. Its `build.py`
+  packs the code with `vmod.custom_code(OUT, WORK, PKG)`. `test/CheckReports.java` checks it in every build.
+- **A new module is registered with the service** before its first delivery: one `MODULES` line in
+  fairplay-service `src/reports.js` (id = the module's `reportId` in `module.json`), its labels in
+  vassal-module-issues `labels.yml` and `categories.yml`. `new-module.sh` prints both. Mark deploys the service.
+
 ## Art and files
 - **Assets are saved twice:** in the repo (`assets/`, or `ART_DIR` for art that may not be committed) and in
   the delivery folder (`tools/deliver.sh` copies `assets/`). Never leave a made or fixed asset only in `out/`.

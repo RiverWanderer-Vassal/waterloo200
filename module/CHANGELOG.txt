@@ -1,3 +1,5 @@
+v0.34.15
+- No change in play: the module's logs and reports code now comes from the shared core, as in every module.
 v0.34.14
 The game flow review checked again on v0.34.9; four leftovers fixed:
 - End the Turn, from the Waterloo 200 menu too, waits until every Faction has reorganized or chosen "Do not

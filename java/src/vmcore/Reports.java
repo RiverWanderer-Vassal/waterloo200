@@ -66,8 +66,8 @@ public final class Reports {
     public String prefsNode() { return prefix() + "/report"; }
     /** The system property naming the service's address ("off": only save), e.g. "waterloo200.reportRelay". */
     public String relayProperty() { return prefix() + ".reportRelay"; }
-    /** True while the module's tests run: no window is ever shown. */
-    public boolean testing() { return java.awt.GraphicsEnvironment.isHeadless(); }
+    /** True while the module's tests run (core's VassalTest sets vmcore.test): no window is ever shown. */
+    public boolean testing() { return Boolean.getBoolean("vmcore.test") || java.awt.GraphicsEnvironment.isHeadless(); }
     /** Whether a class in this stack trace is the module's own (a crash worth a report). */
     public boolean ours(Throwable e) {
       for (Throwable c = e; c != null; c = c.getCause())

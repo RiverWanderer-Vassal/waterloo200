@@ -239,6 +239,19 @@ def help_zips(work):
                 z.write(os.path.join(work, *rel.split('/')), inner)
 
 
+def custom_code(out, work, pkg):
+    """Copy the compiled custom code into the work folder: the game's package and core's shared vmcore package
+    (logs and reports, docs/core-rules.md "Reporting"). Returns True if the game has custom code."""
+    import shutil
+    src = os.path.join(out, 'modcode')
+    if not os.path.isdir(os.path.join(src, pkg)):
+        return False
+    for p in (pkg, 'vmcore'):
+        if os.path.isdir(os.path.join(src, p)) and not os.path.isdir(os.path.join(work, p)):
+            shutil.copytree(os.path.join(src, p), os.path.join(work, p))
+    return True
+
+
 def pack(work, vmod):
     """Zip the work folder into the .vmod (buildFile.xml and moduledata first, as the editor writes them).
     Makes the Browser Help File zips first (see help_zips)."""

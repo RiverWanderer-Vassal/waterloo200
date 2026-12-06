@@ -120,6 +120,8 @@ public class VassalTest {
       checkHelp(gm);
       checkMoveReports(gm);
       body.run(gm);
+      // every module's logs and reports (core-rules, "Reporting"); not in a build without custom code (--plain)
+      if (!"false".equals(System.getProperty("expect.custom"))) CheckReports.run(gm);
       if (a.length > 1) snapshot(a[1]);
     }
     catch (Throwable t) {
@@ -184,6 +186,9 @@ public class VassalTest {
     watchdog.setDaemon(true);
     watchdog.start();
     isolateVassalFolders();
+    // game logs and unsent reports go under out/, never into the player's Documents (core-rules, "Game logs folder")
+    System.setProperty("vmcore.test", "true");   // vmcore never opens a window under test (Reports.Host.testing)
+    if (System.getProperty("vmcore.logs") == null) System.setProperty("vmcore.logs", new java.io.File("out/logs").getAbsolutePath());
     Info.setConfig(new VASSAL.launch.StandardConfig());
     expect("Vassal prefs kept apart from the player's own", isPlayersOwnFolder(Info.getConfDir().toPath()), false);
     {   // the Player's menu manager, which module components expect to exist
