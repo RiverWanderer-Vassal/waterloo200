@@ -547,7 +547,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     c = c.append(Game.set("ImpulseSide", side)).append(Game.set("Impulse", type))
          .append(Game.set("Phase", "Impulse"))
-         .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control"))).append(Game.set("ControlMove", Game.prop("Control"))).append(Game.set("CheminDone", "")).append(Game.set("CheminAsk", ""))
+         .append(Game.set("ContestedStart", Game.contestedNow())).append(Game.set("ControlStart", Game.prop("Control"))).append(Game.set("ControlMove", Game.prop("Control"))).append(Game.set("ControlBy", "")).append(Game.set("CheminDone", "")).append(Game.set("CheminAsk", ""))
          .append(Game.set("Activated", "")).append(Game.set("ActivatedArt", "")).append(Game.set("Moved", ""))
          .append(Game.set("Battles", "")).append(Game.set("Moving", ""));
     if ("Reinforcements".equals(type)) {
@@ -998,6 +998,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         // back to where it started this Impulse: as if it had not moved (its MP are its own again)
         movedFrom.remove(b.u.id);
         SPENT.put(b.u.id, 0);
+        c = c.append(controlBack(b));
         continue;
       }
       if ("Tactical".equals(Game.prop("Impulse")) && !"TL".equals(b.u.type)) {
@@ -1375,6 +1376,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final java.util.Map<String, List<Game.Block>> where = Game.byArea();
     final java.util.Map<String, Character> st = Game.stored();
     Command c = new NullCommand();
+    final String imp = Game.prop("Impulse");
+    final boolean inImpulse = !imp.isEmpty() && !"None".equals(imp);
+    final Set<String> by = Game.setProp("ControlBy");
     for (Data.Area a : path) {
       if (Game.contested(a, where)) continue;
       boolean others = false;
@@ -1385,8 +1389,51 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         st.put(a.id, b.faction());
         c = c.append(Ops.log(a.title + " is now " + Game.factionName(b.faction()) + " controlled."));
       }
+      // which block's move holds an Area taken this Impulse, so that the move taken back gives the Area back
+      if (inImpulse && controlAt("ControlStart", a) != b.faction()) by.add(a.id + ":" + b.u.id);
     }
+    if (inImpulse) c = c.append(Game.set("ControlBy", by));
     return c.append(Game.set("Control", Game.encodeControl(st)));
+  }
+
+  /** Who held the Area as recorded in this property (Control, ControlStart or ControlMove). */
+  static char controlAt(String prop, Data.Area a) {
+    for (String t : Game.prop(prop).split(",")) {
+      final int i = t.indexOf(':');
+      if (i > 0 && i + 1 < t.length() && t.substring(0, i).equals(a.id)) return t.charAt(i + 1);
+    }
+    return a.start;
+  }
+
+  /**
+   * A block's move taken back (it is where it began the Impulse again): the empty Areas it took on the way go back to
+   * whoever held them when the Impulse began, unless another block's move this Impulse holds them too (1.5; seen
+   * while recording the testers' video, 6 Dec 2026: the control cube stayed behind).
+   */
+  Command controlBack(Game.Block b) {
+    final Set<String> by = Game.setProp("ControlBy"), mine = new LinkedHashSet<>();
+    for (java.util.Iterator<String> it = by.iterator(); it.hasNext();) {
+      final String t = it.next();
+      final int i = t.indexOf(':');
+      if (i > 0 && t.substring(i + 1).equals(b.u.id)) { mine.add(t.substring(0, i)); it.remove(); }
+    }
+    if (mine.isEmpty()) return new NullCommand();
+    final java.util.Map<String, List<Game.Block>> where = Game.byArea();
+    final java.util.Map<String, Character> st = Game.stored();
+    Command c = new NullCommand();
+    for (String id : mine) {
+      final Data.Area a = Data.AREAS.get(id);
+      if (a == null) continue;
+      boolean held = false;
+      for (String t : by) if (t.startsWith(id + ":")) held = true;
+      // units in the Area decide by themselves; the block itself may still be counted there while its move is handled
+      for (Game.Block x : where.getOrDefault(id, new ArrayList<>())) if (x != b && !x.u.id.equals(b.u.id)) held = true;
+      final char was = controlAt("ControlStart", a);
+      if (held || st.getOrDefault(id, a.start) == was) continue;
+      st.put(id, was);
+      c = c.append(Ops.log(a.title + " is " + Game.factionName(was) + " controlled again: the move was taken back."));
+    }
+    return c.append(Game.set("ControlBy", by)).append(Game.set("Control", Game.encodeControl(st)));
   }
 
   /** After a battle or elimination: Areas held by one faction alone are theirs (1.5). */
@@ -1714,6 +1761,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     c = c.append(Game.set("ActivatedArt", "")).append(Game.set("Moved", kept));
     if (!phaseOnly) c = c.append(Game.set("Activated", "")).append(Game.set("Moving", ""));
     c = c.append(Game.set("Control", Game.prop(phaseOnly ? "ControlMove" : "ControlStart")));
+    final List<String> byKept = new ArrayList<>();   // the Leaders' own moves stay when only the Movement Phase goes back
+    if (phaseOnly) for (String t : Game.setProp("ControlBy")) if (keep.containsKey(t.substring(t.indexOf(':') + 1))) byKept.add(t);
+    c = c.append(Game.set("ControlBy", byKept));
     return c.append(Ops.log(phaseOnly
         ? "The " + Game.prop("ImpulseSide") + " take back their Movement Phase: every unit is back where it started;"
           + " the Tactical Leaders stay activated."

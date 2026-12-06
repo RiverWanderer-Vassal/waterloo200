@@ -9,6 +9,12 @@ The game flow review checked again on v0.34.9; four leftovers fixed:
   its Corps colour and type in an Area you control, 5.0): the Disc would pass to the enemy for nothing. You may still
   play it.
 - The Combat Phase ends with its Impulse. It used to stay on until the next Impulse began.
+Four more, seen while recording the testers' video:
+- The red "Not allowed" line on the bar goes as soon as the game moves on. After a bar button it used to stay.
+- The beginner help ("What it means") follows the phase: the Movement Phase once "Start the Movement Phase" is pressed,
+  and the Combat Phase after the first Battle, with the Battles you may still fight or none left.
+- "Take the move back" gives back the empty Area the move took, so no control cube stays behind (1.5).
+- The Welcome window wraps its text to the window at any size and never scrolls sideways.
 v0.34.9
 - Softer block sounds, more like a tap of wood: a short, hollow knock with darker contact and lower levels for picking
   up, setting down and removing a block (same 44.1 kHz, 16-bit quality).

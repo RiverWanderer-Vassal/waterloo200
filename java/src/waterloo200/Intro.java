@@ -10,8 +10,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
+import javax.swing.JEditorPane;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -26,7 +25,9 @@ import javax.swing.SwingUtilities;
  * module for new users"). It opens by itself the first time a game is started on this computer, and from the
  * Waterloo 200 menu or the map's "?" button at any time. What the game is, how to start, how this module plays it
  * (the bar, the hands, picking and moving a block and the signs, mouse-over, views and zoom, accessibility), and where
- * to learn more (the tutorial, the Help pages, the rules). All its text wraps with the window.
+ * to learn more (the tutorial, the Help pages, the rules). All its text wraps with the window: the body is as wide as
+ * the window's view and never scrolls sideways (seen at 1920 x 1080 while recording the testers' video, 6 Dec 2026:
+ * the labels had a fixed width, wider than the window).
  */
 final class Intro {
   private Intro() { }
@@ -49,8 +50,7 @@ final class Intro {
 
   private static JDialog build() {
     final JDialog d = new JDialog(GameModule.getGameModule().getPlayerWindow(), Tr.t("intro.title"), false);
-    final JPanel body = new JPanel();
-    body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+    final Body body = new Body();
     body.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
     body.setBackground(new Color(250, 246, 232));
     text(body, Tr.t("intro.about"));
@@ -66,7 +66,8 @@ final class Intro {
     text(body, Tr.t("intro.more"));
     final JScrollPane sp = new JScrollPane(body);
     sp.getVerticalScrollBar().setUnitIncrement(16);
-    sp.setPreferredSize(new Dimension(TEXT_W + 60, 560));
+    sp.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    sp.setPreferredSize(new Dimension(TEXT_W + 120, 560));
     final JCheckBox again = new JCheckBox(Tr.t("intro.again"), !Boolean.TRUE.equals(View.pref(View.PINTRO)));
     again.addActionListener(e -> GameModule.getGameModule().getPrefs().setValue(View.PINTRO, !again.isSelected()));
     final JButton tut = new JButton(Tr.t("intro.startTutorial"));
@@ -89,12 +90,86 @@ final class Intro {
     return d;
   }
 
-  private static void text(JPanel body, String html) {
-    final JLabel l = new JLabel("<html><body style='width:" + TEXT_W + "px'>" + html + "</body></html>");
-    l.setAlignmentX(0);
-    body.add(l);
-    body.add(Box.createVerticalStrut(4));
+  /** The window's body: its rows one under the other, each as wide as the view and as tall as its wrapped text. */
+  static final class Body extends JPanel implements javax.swing.Scrollable {
+    private static final long serialVersionUID = 1L;
+    Body() {
+      setLayout(null);
+      addComponentListener(new java.awt.event.ComponentAdapter() {
+        @Override public void componentResized(java.awt.event.ComponentEvent e) { revalidate(); }
+      });
+    }
+
+    /** Lays the rows out for this width (or only measures them); returns the height they need. */
+    private int rows(int width, boolean place) {
+      final java.awt.Insets in = getInsets();
+      final int w = Math.max(120, width - in.left - in.right);
+      int y = in.top;
+      for (java.awt.Component c : getComponents()) {
+        int h;
+        if (c instanceof Row) h = ((Row) c).height(w, place);
+        else { c.setSize(w, Short.MAX_VALUE); h = c.getPreferredSize().height; }
+        if (place) c.setBounds(in.left, y, w, h);
+        y += h + 4;
+      }
+      return y + in.bottom;
+    }
+
+    @Override public void doLayout() { rows(getWidth(), true); }
+    @Override public Dimension getPreferredSize() {
+      final int w = getWidth() > 0 ? getWidth() : TEXT_W + 100;
+      return new Dimension(w, rows(w, false));
+    }
+    @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+    @Override public int getScrollableUnitIncrement(java.awt.Rectangle r, int o, int d) { return 16; }
+    @Override public int getScrollableBlockIncrement(java.awt.Rectangle r, int o, int d) { return Math.max(16, r.height - 32); }
+    @Override public boolean getScrollableTracksViewportWidth() { return true; }
+    @Override public boolean getScrollableTracksViewportHeight() { return false; }
   }
+
+  /** A sign and what it means, the text wrapping beside the sign. */
+  static final class Row extends JPanel {
+    private static final long serialVersionUID = 1L;
+    private static final int INDENT = 16, GAP = 10;
+    private final JLabel icon;
+    private final JEditorPane words;
+    Row(ImageIcon i, JEditorPane words) {
+      setLayout(null);
+      setOpaque(false);
+      icon = new JLabel(i);
+      this.words = words;
+      add(icon);
+      add(words);
+    }
+    int height(int w, boolean place) {
+      final Dimension is = icon.getPreferredSize();
+      final int tw = Math.max(80, w - INDENT - is.width - GAP);
+      words.setSize(tw, Short.MAX_VALUE);
+      final int th = words.getPreferredSize().height, h = Math.max(is.height, th) + 4;
+      if (place) {
+        icon.setBounds(INDENT, 2 + Math.max(0, (h - 4 - is.height) / 2), is.width, is.height);
+        words.setBounds(INDENT + is.width + GAP, 2 + Math.max(0, (h - 4 - th) / 2), tw, th);
+      }
+      return h;
+    }
+    @Override public void doLayout() { height(getWidth(), true); }
+  }
+
+  /** Words that wrap to whatever width they are given. */
+  private static JEditorPane words(String html) {
+    final JEditorPane p = new JEditorPane();
+    p.setContentType("text/html");
+    p.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
+    p.setFont(javax.swing.UIManager.getFont("Label.font"));
+    p.setText("<html><body>" + html + "</body></html>");
+    p.setEditable(false);
+    p.setFocusable(false);
+    p.setOpaque(false);
+    p.setBorder(BorderFactory.createEmptyBorder());
+    return p;
+  }
+
+  private static void text(JPanel body, String html) { body.add(words(html)); }
 
   /** A row of the signs' legend: the sign as the board draws it, and what it means. */
   private static void sign(JPanel body, int kind, String html) {
@@ -107,10 +182,6 @@ final class Intro {
     else if (kind == 2) Moves.noActivation(g, 2, 2, s);
     else Moves.noEntry(g, 2, 2, s);
     g.dispose();
-    final JLabel l = new JLabel("<html><body style='width:" + (TEXT_W - 50) + "px'>" + html + "</body></html>", new ImageIcon(img), JLabel.LEFT);
-    l.setIconTextGap(10);
-    l.setAlignmentX(0);
-    l.setBorder(BorderFactory.createEmptyBorder(2, 16, 2, 0));
-    body.add(l);
+    body.add(new Row(new ImageIcon(img), words(html)));
   }
 }

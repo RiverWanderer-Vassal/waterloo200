@@ -1011,12 +1011,70 @@ public class CheckRules extends VassalTest {
     setProp("Reorganized", "French,British");
     expect("End the Turn offered once every Faction has gone", barLabels().contains("End the Turn"), true);
     // at the start every icon is taken: no Reinforcement could be placed (5.0)
-    expect("no place for a French Reinforcement at the start",
-           engine.getClass().getDeclaredMethod("reinforcementHasPlace", String.class).invoke(null, "French"), false);
+    final Method hp = engine.getClass().getDeclaredMethod("reinforcementHasPlace", String.class);
+    hp.setAccessible(true);
+    expect("no place for a French Reinforcement at the start", hp.invoke(null, "French"), false);
     for (int i = 0; i < names.length; i++) setProp(names[i], was[i]);
     final java.lang.reflect.Field rf = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredField("refused");
     rf.setAccessible(true);
     rf.set(null, "");
+  }
+
+  /**
+   * A move taken back gives back the empty Area it took (1.5; the testers' video, 6 Dec 2026: the control cube stayed
+   * behind). Free play, so that any block may move; the properties are put back as they were.
+   */
+  static void controlBack() throws Exception {
+    final String[] names = {"Impulse", "ImpulseSide", "Phase", "ControlStart", "ControlMove", "ControlBy", "ContestedStart", "Moving", "Moved", "Control"};
+    final String[] was = new String[names.length];
+    for (int i = 0; i < names.length; i++) was[i] = prop(names[i]);
+    setProp("Impulse", "Tactical"); setProp("ImpulseSide", "French"); setProp("Phase", "Impulse");
+    setProp("ControlStart", prop("Control")); setProp("ControlBy", "");
+    final java.util.Map<?, ?> areas = (java.util.Map<?, ?>) engine.getClass().getClassLoader().loadClass("waterloo200.Data").getField("AREAS").get(null);
+    final String before = prop("Control");
+    boolean found = false;
+    for (GamePiece p : Check.blocks()) {
+      if (found || !String.valueOf(p.getProperty("BlockId")).startsWith("France-") || !area(p).startsWith("Main Map: Area ")) continue;
+      final String home = area(p), homeId = home.replaceFirst("^Main Map: Area (\\w+).*$", "$1");
+      final Object a = areas.get(homeId);
+      if (a == null) continue;
+      for (Object n : (java.util.List<?>) a.getClass().getField("adj").get(a)) {
+        move(p, String.valueOf(n));
+        if (area(p).equals(home)) continue;
+        final boolean took = !prop("Control").equals(before);
+        final String log = move(p, homeId);
+        expect("control back: the block is back", area(p), home);
+        if (took) {
+          found = true;
+          expect("control back: the Area goes back with the move", prop("Control"), before);
+          logged("control back: logged", log, "controlled again: the move was taken back");
+          expect("control back: nothing left on record", prop("ControlBy"), "");
+          break;
+        }
+      }
+    }
+    expect("control back: a move that took an Area was found", found, true);
+    for (int i = 0; i < names.length; i++) setProp(names[i], was[i]);
+  }
+
+  /** The welcome window wraps to its width and never scrolls sideways (the testers' video, 6 Dec 2026). */
+  static void welcomeWraps() throws Exception {
+    final Method build = engine.getClass().getClassLoader().loadClass("waterloo200.Intro").getDeclaredMethod("build");
+    build.setAccessible(true);
+    final javax.swing.JDialog d = (javax.swing.JDialog) build.invoke(null);
+    for (int w : new int[] {0, 420, 900}) {
+      if (w > 0) d.setSize(w, 600);
+      d.validate(); d.validate();
+      final javax.swing.JScrollPane sp = (javax.swing.JScrollPane) d.getContentPane().getComponent(0);
+      final java.awt.Container body = (java.awt.Container) sp.getViewport().getView();
+      final int vw = sp.getViewport().getWidth();
+      boolean fits = body.getWidth() <= vw && vw > 0;
+      for (java.awt.Component c : body.getComponents()) if (c.getX() + c.getWidth() > body.getWidth()) fits = false;
+      expect("welcome: wraps inside its window (" + (w == 0 ? "as it opens" : w + " wide") + ")", fits, true);
+      expect("welcome: no sideways scroll bar (" + (w == 0 ? "as it opens" : w + " wide") + ")", sp.getHorizontalScrollBar().isVisible(), false);
+      expect("welcome: taller than the view, so it scrolls down", body.getPreferredSize().height > sp.getViewport().getHeight(), true);
+    }
+    d.dispose();
   }
 
   static Object bar(String field) throws Exception {
@@ -1193,6 +1251,10 @@ public class CheckRules extends VassalTest {
       logged("activation phase: the reason", (String) bar("refused"), "Activation Phase comes first");
       press.invoke(null, "Start the Movement Phase");
       expect("activation phase: Start the Movement Phase", prop("Moving"), "true");
+      // the red line goes once the game has moved on, after a bar button too; the help follows the phase (the testers'
+      // video, 6 Dec 2026)
+      expect("the refusal goes once the game moves on", bar("refused"), "");
+      logged("beginner help: the Movement Phase once it has started", barHelp(), "the Movement Phase (6.2.2)");
       expect("movement phase: the button is gone", barLabels().contains("Start the Movement Phase"), false);
       for (int i = 0; i < 6 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
       expect("undone: no Impulse", prop("Impulse").isEmpty() || "None".equals(prop("Impulse")), true);
@@ -1275,6 +1337,8 @@ public class CheckRules extends VassalTest {
     logged("free play", act("mode", "Free"), "the game is in free play");
     logged("bar: free play", barPrompt(), "Free play");
     expect("bar: no choices in free play", barLabels().isEmpty(), true);
+    controlBack();
+    welcomeWraps();
     Check.side(was == null ? "Solitaire" : was);
   }
 

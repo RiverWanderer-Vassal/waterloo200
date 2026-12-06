@@ -656,6 +656,18 @@ Status on 6 December 2026:
   the player may still play it. Tests: `CheckRules.leftovers()`. Left as it is on purpose: Ctrl+V by hand reveals
   your own blocks outside an activation with no refusal (needed for the optional rules played by hand; Undo exists).
   `tools/sync-core.sh --check` could not run in the cloud session (no access to the core repo there).
+- 2026-12-06 (v0.34.10): four points seen while the testers' video was recorded (passed on by the coordinator), each
+  confirmed in the code and fixed. (1) `Bar`: the refusal line is cleared whenever the game's state (`gameNow()`)
+  differs from the state when it was shown (`refusedAt`); a forced refresh (after a bar button) never cleared it.
+  `gameNow()` now also holds Moving, Initiative, Result and Control. (2) `Coach.tactical`: rules enforced, the
+  activation text shows only while `Engine.inActivation()`; after the first Battle (or Phase Combat) with nothing due
+  it lists the Battles that may be fought, or `coach.combat.none`. (3) `Engine.controlBack(block)`: global property
+  `ControlBy` (Area:block pairs) records whose move holds each Area taken this Impulse; a block moved back to where it
+  began gives its empty Areas back to their holder in `ControlStart` unless another block's move holds them. Reset
+  with the Impulse and by the two resets. (4) `Intro`: the body is a `Scrollable` that tracks the view's width, its
+  rows are HTML editor panes laid out by `Body.rows()`, no sideways scroll bar; the old labels had `width:520px`,
+  which Swing draws at 1.3 times that, wider than the window. Tests: `controlBack()`, `welcomeWraps()` and two lines
+  in `enforced()`.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

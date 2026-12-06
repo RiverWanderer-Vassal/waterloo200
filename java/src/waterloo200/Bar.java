@@ -158,8 +158,24 @@ final class Bar {
   /** The reason an action was refused, shown under the prompt until the game moves on. */
   static void refused(String why) {
     refused = why;
+    refusedAt = gameNow();
     key = "";
     refresh(true);
+  }
+
+  /** The game as it stood when the refusal was shown: once it has moved on, the refusal goes. */
+  private static String refusedAt = "";
+
+  /** Everything of the game's state that the prompt, the help and the choices hang on. */
+  private static String gameNow() {
+    return Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
+           + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
+           + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
+           + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|"
+           + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
+           + Game.prop("Bot") + "|" + Bot.paused + "|" + Game.prop("BattleOn") + "|"
+           + Game.prop("CheminAsk") + "|" + Game.prop("LastBy") + "|" + Game.prop("Moving") + "|"
+           + Game.prop("Initiative") + "|" + Game.prop("Result") + "|" + Game.prop("Control");
   }
 
   private static int tallest;
@@ -203,18 +219,14 @@ final class Bar {
 
   /** Works out the prompt and the choices again if the game has moved on (or always, if forced). */
   static void refresh(boolean force) {
-    final String g = Game.prop("Phase") + "|" + Game.prop("Impulse") + "|" + Game.prop("ImpulseSide") + "|"
-                     + Game.prop("Turn") + "|" + Game.prop("Mode") + "|" + Game.prop("Deployed") + "|"
-                     + Game.prop("Activated") + "|" + Game.prop("Battles") + "|" + Game.prop("Moved") + "|"
-                     + Game.prop("Reorganized") + "|" + Game.prop("Arriving") + "|" + Engine.mySide() + "|"
-                     + Game.prop("ActivatedArt") + "|" + Game.prop("Passes") + "|" + Coach.on() + "|"
-                     + Game.prop("Bot") + "|" + Bot.paused + "|" + Game.prop("BattleOn") + "|"
-                     + Game.prop("CheminAsk") + "|" + Game.prop("LastBy");
+    final String g = gameNow();
     final String k = g + "|" + refused + "|" + selected() + "|" + undoable();
     if (!force && k.equals(key)) return;
     // the refusal stays until the game itself moves on (an accepted action), not when a block is selected or the
     // Undo state changes (the review, 4 Dec 2026)
-    if (!force && !g.equals(gameKey)) refused = "";
+    // (seen while recording the testers' video, 6 Dec 2026: after a bar button the red line stayed on, since a forced
+    // refresh never cleared it)
+    if (!refused.isEmpty() && !g.equals(refusedAt)) refused = "";
     gameKey = g;
     key = k;
     work();

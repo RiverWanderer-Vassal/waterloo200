@@ -84,7 +84,10 @@ final class Coach {
     for (String id : Engine.moved().keySet()) { final Game.Block b = Game.byId(id); if (b != null && !"TL".equals(b.u.type)) movedAny = true; }
     final List<String> names = new ArrayList<>();
     for (String id : act) { final Game.Block b = Game.byId(id); if (b != null) names.add(b.u.name); }
-    if (act.isEmpty() || (!movedAny && due.isEmpty())) {
+    // the Activation Phase lasts until the Movement Phase starts, by its button too, not only until a unit moves (seen
+    // while recording the testers' video, 6 Dec 2026: the help stayed on activation after "Start the Movement Phase")
+    final boolean fought = !Game.setProp("Battles").isEmpty() || "Combat".equals(Game.prop("Phase"));
+    if (!fought && (act.isEmpty() || (Engine.enforced() ? Engine.inActivation() : !movedAny && due.isEmpty()))) {
       final List<String> can = leadersToActivate(side);
       final List<String> todo = new ArrayList<>();
       if (!act.isEmpty()) todo.add(Tr.t("coach.tac.soFar", String.join(", ", names)));
@@ -93,6 +96,14 @@ final class Coach {
       return para(Tr.t("coach.tac.means"), String.join(" ", todo), Tr.t("coach.tac.why"));
     }
     if (!due.isEmpty()) return combat(side, due, true);
+    // the Combat Phase with no Battle that must be fought: the ones that may be, or none left (6.2.3)
+    if (fought) {
+      final List<String> may = new ArrayList<>();
+      if (Engine.battlesLeft() > 0) for (String id : Engine.battleAreas()) may.add(Data.AREAS.get(id).title);
+      if (!may.isEmpty()) return combat(side, may, true);
+      return para(Tr.t("coach.combat.means", Engine.battleLimit(), Game.setProp("Battles").size()),
+                  Tr.t("coach.combat.none", endImpulse()), Tr.t("coach.combat.deact"));
+    }
     final List<String> movers = movers(side);
     final String todo = (movers.isEmpty() ? Tr.t("coach.move.none") : Tr.t("coach.move.units", String.join("; ", movers))) + " "
       + Tr.t("coach.move.todo", Engine.engagementLimit(), Engine.newEngagements().size(), endImpulse());
