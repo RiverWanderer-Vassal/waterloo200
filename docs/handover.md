@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 6 December 2026:
-- **Version:** v0.34.14 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.15 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -698,6 +698,10 @@ Status on 6 December 2026:
   `waterloo200.W200Reports`. Per game, once one player sends, no one is asked again (Mark): TestReport.REPORTED
   (prefs reportedGames, last 200) and a `vmcoreTestReport\t<game>\t<who>\t<issue>` command to the others (logged while
   the game is open). No window under test (w200.test) or headless. The #comment bubble never had an email field.
+
+- 2026-12-06 (v0.34.15): synced core a7eb976. vmcore Reports, ReportForm, TestReport, GameLogs, ChatLog, LogSaver and
+  LogNames are now CORE files (change them through the core thread); test/CheckReports.java runs in every build;
+  module.json has a "report" block (service id, vendor, designer; tools/register-reports.py).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

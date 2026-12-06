@@ -6,7 +6,16 @@ docs/core-rules.md
 src/seq.py
 src/vmod.py
 test/VassalTest.java
+test/CheckReports.java
+java/src/vmcore/GameLogs.java
+java/src/vmcore/ChatLog.java
+java/src/vmcore/LogSaver.java
+java/src/vmcore/LogNames.java
+java/src/vmcore/Reports.java
+java/src/vmcore/ReportForm.java
+java/src/vmcore/TestReport.java
 tools/deliver.sh
+tools/register-reports.py
 tools/deprecation-check.sh
 tools/jdk-check.sh
 tools/sync-core.sh
