@@ -54,15 +54,16 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   @Override
   public void addTo(Buildable parent) {
+    // VASSAL FIX, TO BE REMOVED with java/src/vmcore/vassalfix (docs/core-rules.md "Vassal fixes"): About in the
+    // system's place, the module's icon and name in the Mac Dock. First: on a Mac this Player may restart itself under
+    // the module's name, and then it stops here (true) before setting anything else up.
+    if (vmcore.vassalfix.VassalFix.install(About::open)) return;
     instance = this;
     Data.load();
     View.install();
     PointerLink.install();
     DiscordStatus.start();
     RuleBooks.install();
-    // VASSAL FIX, TO BE REMOVED with java/src/vmcore/vassalfix (docs/core-rules.md "Vassal fixes"): About in the
-    // system's place, and the module's icon in the Mac Dock
-    vmcore.vassalfix.VassalFix.install(About::open);
     vmcore.Reports.install(new W200Reports());
     HelpPage.install();
     // every game logged, its chat indexed and saved beside it (C&C UE standard; Mark, 3 Dec 2026)
@@ -77,6 +78,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   @Override
   public void removeFrom(Buildable parent) {
+    if (button == null) return;   // addTo stopped early (the Vassal fix's Dock-name restart)
     DiscordStatus.stop();
     RuleBooks.uninstall();
     About.uninstall();

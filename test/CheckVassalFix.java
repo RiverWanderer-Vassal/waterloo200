@@ -93,6 +93,23 @@ final class CheckVassalFix extends VassalTest {
     final boolean hasScreen = !gm.getAllDescendantComponentsOf(VASSAL.build.module.documentation.AboutScreen.class).isEmpty();
     expect("Vassal fix: the About picture is the About Screen's", about != null, hasScreen);
 
+    // the Dock's name: on a Mac the Player restarts itself through a link named after the module (checked here: the
+    // link's name, the copy's command, and no restart off a Mac)
+    final Class<?> dn = Class.forName("vmcore.vassalfix.DockName", true, cl);
+    final Method ln = m(dn, "linkName", String.class);
+    expect("Vassal fix: Dock link name trimmed", ln.invoke(null, "  Waterloo 200 "), "Waterloo 200");
+    expect("Vassal fix: Dock link name without slash or colon", ln.invoke(null, "Fleet/Series:2"), "Fleet Series 2");
+    expect("Vassal fix: Dock link name never hidden", ln.invoke(null, "..x"), "x");
+    expect("Vassal fix: no Dock link name from nothing", ln.invoke(null, " / : "), null);
+    expect("Vassal fix: the copy's command: the link, the mark, then the Player's own", m(dn, "command", String.class, String[].class)
+      .invoke(null, "/L/W", new String[] {"-Xmx1G", "-cp", "a", "VASSAL.launch.Player", "--load", "--", "m v.vmod"}),
+      "[/L/W, -Dvmcore.dockNamed=1, -Xmx1G, -cp, a, VASSAL.launch.Player, --load, --, m v.vmod]");
+    if (!mac) {
+      final java.lang.reflect.Field oc = dn.getDeclaredField("outcome");
+      oc.setAccessible(true);
+      expect("Vassal fix: no Dock restart off a Mac", oc.get(null), "not a Mac");
+    }
+
     // the Mac Dock icon's drawing (set only on a Mac; drawn and checked everywhere)
     final Class<?> icon = Class.forName("vmcore.vassalfix.ModuleIcon", true, cl);
     final Class<?> badge = Class.forName("vmcore.vassalfix.ModuleIcon$Badge", true, cl);

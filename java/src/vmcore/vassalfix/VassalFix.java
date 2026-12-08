@@ -35,11 +35,8 @@ import VASSAL.tools.menu.MenuManager;
  * above its name and versions; a Mac panel closed by its close button, a Windows OK dialog, a Linux Close dialog.</li>
  * <li><b>The module's own icon in the Mac Dock</b> ({@link ModuleIcon}, vassalengine/vassal PR 15385): the About
  * picture on a rounded tile with Vassal's badge, or a tile of game pieces in a colour of the module's own.</li>
- * Not done from a module: the Dock's name for the module. Vassal already gives the Player the module's name
- * ({@code -Xdock:name}, which Launch Services keeps as the display name), but the Dock labels a process outside an app
- * bundle by its program file, "java". Renaming the process from inside (Launch Services' display name, tried in core
- * PR 12) changed nothing: checked on Mark's iMac, 2026-12-08. Only starting the Player through a link or bundle named
- * after the module fixes it (Mark's Vassal branch module-dock-name-wip).
+ * <li><b>The module's name in the Mac Dock</b> ({@link DockName}): the Player restarts itself once through a link named
+ * after the module (cc-ue-core's method; Mark's Vassal branch module-dock-name-wip does it in the Module Manager).</li>
  * </ul>
  * The About window also carries Vassal's badge at its bottom right ({@link #vassalBadge}; Mark's own standard, not in
  * the Vassal PRs).
@@ -50,8 +47,9 @@ import VASSAL.tools.menu.MenuManager;
  * Nothing else uses it. The module keeps its About Screen in the buildFile, so without this code (or with
  * {@code ./build.sh --plain}) Vassal's own About works as before.
  * <p>
- * Usage, once, from the game's {@code addTo}: {@code vmcore.vassalfix.VassalFix.install(null);} for the standard About
- * box, or {@code install(MyAbout::open)} for a game that draws its own About page (it still gets the placement).
+ * Usage, first thing in the game's {@code addTo}: {@code if (vmcore.vassalfix.VassalFix.install(null)) return;} for the
+ * standard About box, or {@code install(MyAbout::open)} for a game that draws its own About page (it still gets the
+ * placement, the badge's standard and the Dock).
  */
 public final class VassalFix {
   private VassalFix() { }
@@ -68,12 +66,19 @@ public final class VassalFix {
   private static boolean dockIconSet;
 
   /**
-   * Puts the module's About in its place and the module's icon in the Mac Dock. Safe to call more than once; never
-   * throws (a failure leaves Vassal's own About and icon).
+   * Call first in the game's {@code addTo}: {@code if (vmcore.vassalfix.VassalFix.install(null)) return;}
+   * <p>
+   * On a Mac, first restarts the Player under the module's name so that the Dock names it ({@link DockName}); then
+   * true is returned, this Player is about to halt, and the caller sets nothing up. Otherwise puts the module's About
+   * in its place and the module's icon in the Mac Dock, and returns false. Safe to call more than once; never throws
+   * (a failure leaves Vassal's own About, icon and name).
    *
    * @param ownAbout the game's own About page, or null for the standard {@link AboutBox}
+   * @return true when this Player is about to halt because a copy named after the module has taken over
    */
-  public static void install(Runnable ownAbout) {
+  public static boolean install(Runnable ownAbout) {
+    final GameModule gm = GameModule.getGameModule();
+    if (gm != null && DockName.restart(gm.getLocalizedGameName())) return true;
     VassalFix.ownAbout = ownAbout != null;
     show = ownAbout != null ? ownAbout : VassalFix::showStandard;
     if (action == null) {
@@ -81,6 +86,7 @@ public final class VassalFix {
         private static final long serialVersionUID = 1L;
         @Override public void actionPerformed(ActionEvent e) { show.run(); }
       };
+      addDockNamePreference();
     }
     claim();
     SwingUtilities.invokeLater(() -> {   // after the build that is running now: the module's name and its components are known
@@ -89,6 +95,18 @@ public final class VassalFix {
       reclaimOnActivation();
       setDockIcon();
     });
+    return false;
+  }
+
+  /** Preferences, General: the Dock name's restart can be turned off (Macs where it applies only). */
+  private static void addDockNamePreference() {
+    try {
+      if (!DockName.offered()) return;
+      final GameModule gm = GameModule.getGameModule();
+      gm.getPrefs().addOption(VASSAL.i18n.Resources.getString("Prefs.general_tab"),
+        new VASSAL.configure.BooleanConfigurer(DockName.PREF, "Show the module's name in the Mac Dock (restarts the module once as it opens)", Boolean.TRUE));
+    }
+    catch (RuntimeException | LinkageError e) { log("Dock name preference: " + e); }
   }
 
   /** Takes Vassal's About entry for the module's About and hides the About Screen's own Help item. Idempotent. */
@@ -121,7 +139,7 @@ public final class VassalFix {
   }
 
   private static void setDockIcon() {
-    if (dockIconSet || !isMac()) return;
+    if (dockIconSet || !isMac() || DockName.engineNamesDock()) return;   // Mark's own Vassal build sets the icon itself
     dockIconSet = true;
     final GameModule gm = GameModule.getGameModule();
     log("on " + System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch")
