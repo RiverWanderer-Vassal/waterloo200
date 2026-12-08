@@ -193,7 +193,10 @@ x.open('VASSAL.launch.BasicModule', ModuleOther1='', ModuleOther2='', VassalVers
        description=CFG['description'], name=NAME, nextPieceSlotId=_gpid[0] + 1, version=VERSION)
 x.leaf(f'{PKG}.W200CommandEncoder' if custom else 'VASSAL.build.module.BasicCommandEncoder')
 x.open(V.P + 'Documentation')
-# Help > About is the module's own page (java About.java), in the player's language
+# Help > About is the module's own page (java About.java), in the player's language, placed by core's Vassal fix
+# (vmcore.vassalfix, which hides this About Screen's own item); the About Screen stays so that a build without the
+# custom code (./build.sh --plain) still has an About, and gives the fix its picture for the Mac Dock icon
+x.leaf(V.P + 'documentation.AboutScreen', fileName=L.ABOUT_IMAGE, title=f'About {NAME}')
 x.leaf(V.P + 'documentation.BrowserHelpFile', contents='help', startingPage='index.html',
        title='How to use this module')
 x.close()

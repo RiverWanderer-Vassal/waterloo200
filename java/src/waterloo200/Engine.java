@@ -60,7 +60,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     PointerLink.install();
     DiscordStatus.start();
     RuleBooks.install();
-    About.install();
+    // VASSAL FIX, TO BE REMOVED with java/src/vmcore/vassalfix (docs/core-rules.md "Vassal fixes"): About in the
+    // system's place, and the module's icon in the Mac Dock
+    vmcore.vassalfix.VassalFix.install(About::open);
     vmcore.Reports.install(new W200Reports());
     HelpPage.install();
     // every game logged, its chat indexed and saved beside it (C&C UE standard; Mark, 3 Dec 2026)

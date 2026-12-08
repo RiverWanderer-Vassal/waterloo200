@@ -122,6 +122,8 @@ public class VassalTest {
       body.run(gm);
       // every module's logs and reports (core-rules, "Reporting"); not in a build without custom code (--plain)
       if (!"false".equals(System.getProperty("expect.custom"))) CheckReports.run(gm);
+      // VASSAL FIX, to be removed with java/src/vmcore/vassalfix (core-rules, "Vassal fixes")
+      if (!"false".equals(System.getProperty("expect.custom"))) CheckVassalFix.run(gm);
       if (a.length > 1) snapshot(a[1]);
     }
     catch (Throwable t) {
