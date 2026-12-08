@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          # 25: Java's Foreign Function API (22+) is tested, as Vassal 3.8 runs modules on its own Java 26 on a Mac
+          java-version: '25'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

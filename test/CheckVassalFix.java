@@ -83,7 +83,20 @@ final class CheckVassalFix extends VassalTest {
 
     @SuppressWarnings("unchecked") final List<String> lines = (List<String>) m(fix, "aboutLines", GameModule.class).invoke(null, gm);
     expect("Vassal fix: the About shows the module's version first", lines.get(0), "Version " + gm.getGameVersion());
-    expect("Vassal fix: the About shows Vassal's version last, as Vassal", lines.get(lines.size() - 1).matches("Vassal \\d.*"), true);
+    expect("Vassal fix: Vassal's version is on the badge, not among the lines", String.join(" ", lines).contains("Vassal"), false);
+    final javax.swing.JLabel vb = (javax.swing.JLabel) m(fix, "vassalBadge", java.awt.Color.class).invoke(null, (Object) null);
+    expect("Vassal fix: the badge says Vassal Engine and the version", vb.getText().matches("Vassal Engine \\d+(\\.\\d+)+.*"), true);
+    expect("Vassal fix: the badge has Vassal's small logo", vb.getIcon() != null && vb.getIcon().getIconWidth() == 16, true);
+    expect("Vassal fix: the badge opens that Vassal release's page", vb.getToolTipText(), "https://github.com/vassalengine/vassal/releases/tag/" + vb.getText().substring("Vassal Engine ".length()));
+
+    // the Dock's name for the module: renamed on a Mac only; elsewhere the same calls are tried on getpid (Java 22+)
+    final Class<?> dn = Class.forName("vmcore.vassalfix.DockName", true, cl);
+    if (!mac) {
+      expect("Vassal fix: the Dock name is left alone off a Mac", m(dn, "set", String.class).invoke(null, name), false);
+      final long pid = (Long) m(dn, "probe").invoke(null);
+      if (Runtime.version().feature() >= 22) expect("Vassal fix: Java's foreign calls work through reflection (getpid)", pid, ProcessHandle.current().pid());
+      else System.out.println("skip Vassal fix: foreign calls need Java 22+, this test runs on " + Runtime.version().feature());
+    }
     final BufferedImage about = (BufferedImage) m(fix, "aboutImage", GameModule.class).invoke(null, gm);
     final boolean hasScreen = !gm.getAllDescendantComponentsOf(VASSAL.build.module.documentation.AboutScreen.class).isEmpty();
     expect("Vassal fix: the About picture is the About Screen's", about != null, hasScreen);
@@ -105,10 +118,20 @@ final class CheckVassalFix extends VassalTest {
     expect("Vassal fix: the Dock icon has a clear margin (Apple's grid)", (dock.getRGB(2, 2) >>> 24) == 0, true);
     expect("Vassal fix: the Dock icon's tile is solid", (dock.getRGB(256, 256) >>> 24) == 255 && (generic.getRGB(256, 256) >>> 24) == 255, true);
     expect("Vassal fix: a module keeps its colour", m(icon, "colourFor", String.class).invoke(null, name), m(icon, "colourFor", String.class).invoke(null, " " + name + " "));
+    // a landscape box cover is shown whole on the tile, never cropped at the sides (Waterloo 200's cover lost its W)
+    final BufferedImage cover = new BufferedImage(525, 371, BufferedImage.TYPE_INT_RGB);
+    final java.awt.Graphics2D cg = cover.createGraphics();
+    cg.setColor(java.awt.Color.BLUE); cg.fillRect(0, 0, 525, 371);
+    cg.setColor(java.awt.Color.RED); cg.fillRect(0, 0, 20, 371); cg.fillRect(505, 0, 20, 371);
+    cg.dispose();
+    final BufferedImage boxed = (BufferedImage) render.invoke(null, name, cover, 512, vassalBadge);
+    final int edge = boxed.getRGB(56, 256);   // just inside the tile's left edge (inset 50 of 512)
+    expect("Vassal fix: a landscape picture is shown whole, its left edge on the tile", ((edge >> 16) & 0xFF) > 150 && (edge & 0xFF) < 100, true);
     final File out = new File("out");
     if (out.isDirectory()) {
       ImageIO.write(dock, "png", new File(out, "vassalfix-icon.png"));
       ImageIO.write(generic, "png", new File(out, "vassalfix-icon-generic.png"));
+      ImageIO.write(boxed, "png", new File(out, "vassalfix-icon-landscape.png"));
     }
 
     // a game's own About page (install(MyAbout::open)): the entry opens a window of its own; core's box is not checked
@@ -129,7 +152,7 @@ final class CheckVassalFix extends VassalTest {
     if (!own && !mac && !GraphicsEnvironment.isHeadless() && !System.getProperty("os.name", "").toLowerCase().startsWith("windows")) {
       SwingUtilities.invokeAndWait(() -> act.actionPerformed(null));
       final Class<?> box = Class.forName("vmcore.vassalfix.AboutBox", true, cl);
-      final Object[] got = new Object[3];
+      final Object[] got = new Object[4];
       SwingUtilities.invokeAndWait(() -> {
         try {
           final JDialog d = (JDialog) m(box, "current").invoke(null);
@@ -142,6 +165,12 @@ final class CheckVassalFix extends VassalTest {
           g.dispose();
           if (out.isDirectory()) ImageIO.write(img, "png", new File(out, "vassalfix-about.png"));
           got[2] = d.getWidth() <= java.awt.Toolkit.getDefaultToolkit().getScreenSize().width;
+          final java.awt.Component b = named(d.getContentPane(), "vassalBadge");
+          if (b != null) {
+            final java.awt.Point p = SwingUtilities.convertPoint(b.getParent(), b.getLocation(), d.getContentPane());
+            final int cw = d.getContentPane().getWidth(), ch = d.getContentPane().getHeight();
+            got[3] = p.x + b.getWidth() > cw - 40 && p.y + b.getHeight() > ch - 30;
+          }
           d.dispose();
         }
         catch (Exception e) { got[0] = e.toString(); }
@@ -149,7 +178,16 @@ final class CheckVassalFix extends VassalTest {
       expect("Vassal fix: the About box is titled for the module", got[0], "About " + name);
       expect("Vassal fix: the About box closes with Close (Linux)", got[1], "Close");
       expect("Vassal fix: the About box fits the screen", got[2], true);
+      expect("Vassal fix: Vassal's badge is at the About box's bottom right", got[3], true);
     }
+  }
+
+  private static java.awt.Component named(java.awt.Container c, String n) {
+    for (Component k : c.getComponents()) {
+      if (n.equals(k.getName())) return k;
+      if (k instanceof java.awt.Container) { final java.awt.Component f = named((java.awt.Container) k, n); if (f != null) return f; }
+    }
+    return null;
   }
 
   private static String buttons(java.awt.Container c) {

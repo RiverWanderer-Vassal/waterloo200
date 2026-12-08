@@ -34,6 +34,7 @@ import VASSAL.i18n.Resources;
  * <li>Windows: a modal "About &lt;name&gt;" dialog with OK.</li>
  * <li>Linux and others: a modeless "About &lt;name&gt;" dialog with Close.</li>
  * </ul>
+ * Vassal's small logo and "Vassal Engine &lt;version&gt;" sit at the bottom right ({@link VassalFix#vassalBadge}).
  * The picture sits above the name, in bold, and the version lines (HTML, so module info may hold &lt;br&gt;; the text
  * wraps, never cut). A picture larger than {@value #MAX_W} x {@value #MAX_H} is scaled down for the box only (the
  * module's file is untouched); a smaller one is shown at its own size.
@@ -97,14 +98,20 @@ final class AboutBox extends JDialog {
       private static final long serialVersionUID = 1L;
       @Override public void actionPerformed(ActionEvent e) { dispose(); }
     };
+    // the bottom: OK or Close (not on a Mac), and Vassal's badge in the bottom right corner (Mark, 2026-12-08)
+    final JPanel south = new JPanel(new BorderLayout(0, 10));
     if (!VassalFix.isMac()) {
       final JButton button = new JButton(close);
       button.setText(Resources.getString(isWindows() ? "General.ok" : "General.close"));
       final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
       buttons.add(button);
-      content.add(buttons, BorderLayout.SOUTH);
+      south.add(buttons, BorderLayout.NORTH);
       getRootPane().setDefaultButton(button);
     }
+    final JPanel badge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+    badge.add(VassalFix.vassalBadge(null));
+    south.add(badge, BorderLayout.SOUTH);
+    content.add(south, BorderLayout.SOUTH);
     final JComponent root = getRootPane();
     root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "close");
     if (VassalFix.isMac()) {

@@ -35,9 +35,13 @@ import VASSAL.tools.menu.MenuManager;
  * above its name and versions; a Mac panel closed by its close button, a Windows OK dialog, a Linux Close dialog.</li>
  * <li><b>The module's own icon in the Mac Dock</b> ({@link ModuleIcon}, vassalengine/vassal PR 15385): the About
  * picture on a rounded tile with Vassal's badge, or a tile of game pieces in a colour of the module's own.</li>
+ * <li><b>The module's name in the Dock</b> ({@link DockName}, Mark, 2026-12-08: "why is the dock icon still mousing
+ * over as Java. I want it to give it's module name"): a Player started by Vassal's Module Manager is a bare java
+ * process, which the Dock names "java"; the module renames its own process through macOS's Launch Services. Mark's
+ * branch module-dock-name-wip does it in Vassal by starting the Player through a link named after the module.</li>
  * </ul>
- * Not done here (it needs the Module Manager, which starts the Player): the Dock still names a Player "java" on hover
- * (Mark's branch module-dock-name-wip).
+ * The About window also carries Vassal's badge at its bottom right ({@link #vassalBadge}; Mark's own standard, not in
+ * the Vassal PRs).
  * <p>
  * <b>To remove</b> (when Vassal has both PRs and {@code vassalVersion} in module.json is at least that release): delete
  * this package ({@code java/src/vmcore/vassalfix/}), its lines in core-files.txt, {@code test/CheckVassalFix.java} and
@@ -119,7 +123,9 @@ public final class VassalFix {
     if (dockIconSet || !isMac()) return;
     dockIconSet = true;
     final GameModule gm = GameModule.getGameModule();
-    if (gm != null) ModuleIcon.setDockIcon(gm.getGameName(), aboutImage(gm));
+    if (gm == null) return;
+    ModuleIcon.setDockIcon(gm.getGameName(), aboutImage(gm));
+    DockName.set(gm.getLocalizedGameName());
   }
 
   static boolean isMac() {
@@ -147,7 +153,8 @@ public final class VassalFix {
     AboutBox.show(gm.getPlayerWindow(), gm.getLocalizedGameName(), img, aboutLines(gm));
   }
 
-  /** The lines under the module's name: its version, Additional module info 1 and 2, extensions, Vassal's version. */
+  /** The lines under the module's name: its version, Additional module info 1 and 2, extensions. Vassal's version is
+   *  on the badge at the bottom right ({@link #vassalBadge}). */
   static List<String> aboutLines(GameModule gm) {
     final List<String> lines = new ArrayList<>();
     lines.add("Version " + gm.getGameVersion());
@@ -158,8 +165,39 @@ public final class VassalFix {
     for (final ModuleExtension ext : gm.getComponentsOf(ModuleExtension.class)) {
       lines.add("Extension " + ext.getName() + " version " + ext.getVersion());
     }
-    lines.add("Vassal " + vassalVersion());
     return lines;
+  }
+
+  /**
+   * Vassal's small logo and "Vassal Engine &lt;version&gt;" in small text, for the bottom right of every About window
+   * (Mark, 2026-12-08: "the about standard should include a small Vassal icon and the small text Vassal Engine
+   * (version) in the bottom right of the about window"). A click opens that Vassal release's page on GitHub. A game
+   * that draws its own About page adds this at the bottom right of it.
+   *
+   * @param fg the text colour, or null for the look and feel's
+   */
+  public static javax.swing.JComponent vassalBadge(java.awt.Color fg) {
+    final javax.swing.JLabel l = new javax.swing.JLabel(("Vassal Engine " + vassalVersion()).trim());
+    final BufferedImage logo = ModuleIcon.vassalImage("/images/VASSAL-256x256.png");
+    if (logo != null) l.setIcon(new javax.swing.ImageIcon(logo.getScaledInstance(16, 16, java.awt.Image.SCALE_SMOOTH)));
+    if (fg != null) l.setForeground(fg);
+    l.setFont(l.getFont().deriveFont(java.awt.Font.PLAIN, 10f));
+    l.setIconTextGap(5);
+    l.setName("vassalBadge");
+    final String url = releaseUrl();
+    l.setToolTipText(url);
+    l.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+    l.addMouseListener(new java.awt.event.MouseAdapter() {
+      @Override public void mouseClicked(java.awt.event.MouseEvent e) { VASSAL.tools.BrowserSupport.openURL(url); }
+    });
+    return l;
+  }
+
+  /** The running Vassal's release page on GitHub (tags are the bare version, "3.8.4"), or the list of releases. */
+  static String releaseUrl() {
+    final String v = vassalVersion();
+    return v.matches("\\d+(\\.\\d+)+") ? "https://github.com/vassalengine/vassal/releases/tag/" + v
+      : "https://github.com/vassalengine/vassal/releases";
   }
 
   /** Vassal's version, from its jar's git.properties (VASSAL.Info.getVersion() can say "1.2.3" outside its launcher). */

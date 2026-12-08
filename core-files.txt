@@ -18,6 +18,7 @@ java/src/vmcore/TestReport.java
 java/src/vmcore/vassalfix/VassalFix.java
 java/src/vmcore/vassalfix/AboutBox.java
 java/src/vmcore/vassalfix/ModuleIcon.java
+java/src/vmcore/vassalfix/DockName.java
 test/CheckVassalFix.java
 tools/deliver.sh
 tools/register-reports.py

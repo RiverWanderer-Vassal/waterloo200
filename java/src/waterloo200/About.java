@@ -85,9 +85,16 @@ final class About {
     site.addActionListener(e -> VASSAL.tools.BrowserSupport.openURL(PUBLISHER_URL));
     final JButton close = new JButton(Tr.t("about.close"));
     close.addActionListener(e -> d.setVisible(false));
-    final JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-    south.add(site);
-    south.add(close);
+    final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    buttons.add(site);
+    buttons.add(close);
+    // Mark's About standard (2026-12-08): Vassal's small logo and "Vassal Engine <version>" at the bottom right
+    final JPanel badge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    badge.add(vmcore.vassalfix.VassalFix.vassalBadge(new Color(90, 90, 90)));
+    badge.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+    final JPanel south = new JPanel(new BorderLayout());
+    south.add(buttons, BorderLayout.CENTER);
+    south.add(badge, BorderLayout.SOUTH);
     final javax.swing.JScrollPane sp = new javax.swing.JScrollPane(body);
     sp.setBorder(null);
     sp.getVerticalScrollBar().setUnitIncrement(16);
