@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 6 December 2026:
-- **Version:** v0.34.17 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.19 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -483,6 +483,15 @@ Status on 6 December 2026:
   the publisher's), `DockName` renames the Player process on a Mac (untested on a Mac at sync time), and Mark's About
   standard: Vassal's small logo and "Vassal Engine <version>" at the bottom right of every About. `About.java` adds
   `VassalFix.vassalBadge` under its buttons.
+
+- 2026-12-08 (v0.34.18): synced core be5303c (PR 14): `DockName` removed (tried on Mark's iMac: the Dock labels the
+  Player "java" after its program file; a module can't change that). The Vassal fix logs "Vassal fix:" lines to the
+  errorLog. sync-core.sh doesn't delete core files that core dropped: DockName.java was removed by hand.
+
+- 2026-12-08 (v0.34.19, superseding v0.34.18, which was never delivered): synced core cf1b0b2 (PR 15): `DockName` is back
+  as a self-restart (ported from cc-ue-core, tested on Mark's iMac), pref "Show the module's name in the Mac Dock".
+  `VassalFix.install(About::open)` is now the first line of `Engine.addTo` and returns true when this Player is about
+  to halt for the named copy; `removeFrom` returns at once when `addTo` stopped early.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

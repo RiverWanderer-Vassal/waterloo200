@@ -73,10 +73,16 @@ for f in $FILES; do
   mkdir -p "$(dirname "$f")"
   cp -p "$tmp/core/$f" "$f"
 done
-# files core no longer owns: say so, leave them to the game
+# files core no longer owns: deleted here when core deleted them and this repo never changed them (a removed core
+# class would otherwise still compile into the module); otherwise kept, as the game's now
 if [ -n "$HAVE" ] && git -C "$tmp/core" cat-file -e "$HAVE:core-files.txt" 2>/dev/null; then
   for f in $(git -C "$tmp/core" show "$HAVE:core-files.txt" | grep -vE '^\s*(#|$)'); do
-    grep -qxF "$f" <<<"$FILES" || echo "note: $f is no longer a core file (kept; it is now the game's)"
+    grep -qxF "$f" <<<"$FILES" && continue
+    if [ -f "$f" ] && [ ! -e "$tmp/core/$f" ] && git -C "$tmp/core" show "$HAVE:$f" 2>/dev/null | cmp -s - "$f"; then
+      rm -f "$f"; echo "removed $f (core removed it)"
+    else
+      echo "note: $f is no longer a core file (kept; it is now the game's)"
+    fi
   done
 fi
 {

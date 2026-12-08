@@ -1,138 +1,142 @@
 // CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
 package vmcore.vassalfix;
 
-import java.lang.invoke.MethodHandle;
-import java.lang.reflect.Array;
-import java.lang.reflect.Method;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * VASSAL FIX, TO BE REMOVED with its package (see {@link VassalFix}): the module's name, not "java", when the player
- * points at the module in the Mac Dock (Mark, 2026-12-08: "on mac - why is the dock icon still mousing over as
- * "Java". I want it to give it's module name Waterloo 200").
+ * points at it in the Mac Dock. Ported from cc-ue-core {@code ccue.vassal.DockName} (its PR 388; Mark, 8 Dec 2026:
+ * "dock icon name only fixable in Vassal? How about module just restart itself with the fix?", and in this project:
+ * "self-launching modules might be the answer here, as it seems that the Vassal Module Manager - as it stands - is what
+ * is obstructing resolution of the issue").
  * <p>
- * Why it says "java": Vassal's Module Manager starts each module in a Player process of its own, a bare java program
- * outside any app bundle, and the Dock names such a process after its program file. Vassal's {@code -Xdock:name} sets
- * the application menu's name but not the Dock's. Mark's Vassal branch module-dock-name-wip fixes it at the start, by
- * starting the Player through a link named after the module.
+ * Why: the Dock labels a Player, a bare java process, by its program file. Vassal's {@code -Xdock:name} already puts
+ * the module's name in Launch Services, but the Dock ignores it (checked on Mark's iMac, 8 Dec 2026: LSDisplayName was
+ * the module's, the bundle path {@code .../jre/bin/java}). So, as the module loads, its Player starts a copy of itself
+ * through a link named after the module ({@code ~/Library/Application Support/Vassal Modules/dock/<name>/<name>},
+ * pointing at the same java), with the same options, class path and arguments, and leaves once the copy is running.
+ * The copy carries {@code -Dvmcore.dockNamed=1} and never restarts again. Mark's Vassal branch module-dock-name-wip
+ * does the same in the Module Manager.
  * <p>
- * What this does instead, from inside the running Player: it gives the process a new display name through macOS's
- * Launch Services, as Chromium does for its helper processes ({@code _LSSetApplicationInformationItem} with
- * {@code _kLSDisplayNameKey}). Those calls are not in Apple's public headers, and Java reaches them only through its
- * Foreign Function API ({@code java.lang.foreign}, Java 22 and later; Vassal 3.8 on a Mac runs on its own Java 26). The
- * module is compiled for Java 11, so every call goes through reflection. Java prints one warning about native access
- * the first time. Anything missing (an older Java, a macOS without the calls, Java refusing native access) leaves the
- * Dock as it was: it never throws and never stops the module.
+ * Only on a Mac, only on a Vassal that does not do this itself (Mark's own build, which has
+ * {@code VASSAL.launch.ModuleDockIcon}), never headless, and not when the player has turned it off (Preferences,
+ * General: "Show the module's name in the Mac Dock"). The cost: the module opens a few seconds later (about 6 s on a
+ * 2016 MacBook), and the Module Manager no longer knows the module is open (its warning about editing a module in use).
+ * The Player that leaves waits past Vassal's one-second launch check until the copy is up, then halts without writing
+ * preferences. The copy logs to Vassal's errorLog as any Player does; its console goes to {@code console.log} beside
+ * the link. If anything fails (no link, the copy ends at once), the module carries on in this Player under "java", and
+ * the restart is not tried again on this computer until the {@code failed} file beside the link is deleted. Never
+ * throws.
  */
 final class DockName {
   private DockName() { }
 
-  static final String CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
-  static final String CORE_SERVICES = "/System/Library/Frameworks/CoreServices.framework/CoreServices";
-  /** kCFStringEncodingUTF8 */
-  static final int UTF8 = 0x08000100;
-  /** kLSDefaultSessionID */
-  static final int DEFAULT_SESSION = -2;
+  /** The system property the restarted Player carries. */
+  static final String MARK = "vmcore.dockNamed";
+  /** The module preference that turns the restart off (stored value "false"). */
+  static final String PREF = "vassalfix.dockName";
+  /** Vassal takes a Player that ends within a second of its start for a failed launch (AbstractLaunchAction). */
+  static final Duration LAUNCH_CHECK = Duration.ofMillis(2500);
+  /** How long the copy must stay up before this Player leaves. */
+  static final Duration COPY_UP = Duration.ofMillis(1500);
 
-  /** What the last attempt did: "renamed", or why not (for the tests and the error log). */
-  static String result = "not tried";
+  /** What happened, for the tests and the errorLog. */
+  static volatile String outcome = "not tried";
 
   /**
-   * Names this process {@code name} in the Mac Dock. Does nothing on other systems.
+   * Restarts this Player under the module's name, where that applies.
    *
-   * @return whether macOS accepted the new name
+   * @return true when the copy is running and this Player is about to halt (the caller stops setting up); false to
+   * carry on here
    */
-  static boolean set(String name) {
-    if (!VassalFix.isMac()) { result = "not a Mac"; return false; }
-    if (name == null || name.trim().isEmpty()) { result = "no name"; return false; }
+  static boolean restart(String name) {
     try {
-      final Ffi f = new Ffi();
-      final Object cf = f.library(CORE_FOUNDATION), ls = f.library(CORE_SERVICES);
-      final Object cname = f.handle(f.symbol(cf, "CFStringCreateWithCString"), f.address, f.address, f.address, f.integer)
-        .invokeWithArguments(f.nul, f.cString(name.trim()), UTF8);
-      final Object asn = f.handle(f.symbol(ls, "_LSGetCurrentApplicationASN"), f.address).invokeWithArguments();
-      if (f.isNull(cname) || f.isNull(asn)) { result = "no name string or no application serial number"; return false; }
-      final Object key = f.pointerAt(f.symbol(ls, "_kLSDisplayNameKey"));
-      final Object status = f.handle(f.symbol(ls, "_LSSetApplicationInformationItem"), f.integer, f.integer, f.address, f.address, f.address, f.address)
-        .invokeWithArguments(DEFAULT_SESSION, asn, key, cname, f.nul);
-      result = Integer.valueOf(0).equals(status) ? "renamed" : "Launch Services refused it (" + status + ")";
-      return "renamed".equals(result);
+      if (!VassalFix.isMac()) return skip("not a Mac");
+      if (System.getProperty(MARK) != null) return skip("restarted already: the Dock names this Player \"" + name + "\"");
+      if (engineNamesDock()) return skip("this Vassal names the Dock itself");
+      if (java.awt.GraphicsEnvironment.isHeadless()) return skip("headless");
+      final VASSAL.build.GameModule gm = VASSAL.build.GameModule.getGameModule();
+      if (gm != null && "false".equalsIgnoreCase(String.valueOf(gm.getPrefs().getStoredValue(PREF)))) return skip("turned off in Preferences");
+      final String safe = linkName(name);
+      if (safe == null) return skip("no name");
+      final ProcessHandle.Info info = ProcessHandle.current().info();
+      final Optional<String> cmd = info.command();
+      final Optional<String[]> args = info.arguments();
+      if (cmd.isEmpty() || args.isEmpty()) return skip("no command line");
+      final Path jvm = Path.of(cmd.get()).toRealPath();
+      if (safe.equals(jvm.getFileName().toString())) return skip("already named");
+      final Path dir = Path.of(System.getProperty("user.home"), "Library", "Application Support", "Vassal Modules", "dock", safe);
+      Files.createDirectories(dir);
+      if (Files.exists(dir.resolve("failed"))) return skip("failed before (delete " + dir.resolve("failed") + " to try again)");
+      final Path link = dir.resolve(safe);
+      if (Files.exists(link, LinkOption.NOFOLLOW_LINKS)) {
+        if (!Files.isSymbolicLink(link) || !Files.readSymbolicLink(link).equals(jvm)) Files.delete(link);
+      }
+      if (!Files.exists(link, LinkOption.NOFOLLOW_LINKS)) Files.createSymbolicLink(link, jvm);
+      final ProcessBuilder pb = new ProcessBuilder(command(link.toString(), args.get()));
+      pb.redirectOutput(dir.resolve("console.log").toFile()).redirectErrorStream(true)
+        .redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")));
+      final String cwd = System.getProperty("user.dir");
+      if (cwd != null) pb.directory(new File(cwd));
+      VassalFix.log("Dock name: restarting the Player as \"" + safe + "\"");
+      final Process copy = pb.start();
+      // stay until Vassal's launch check has passed and the copy is up
+      final Instant started = info.startInstant().orElse(Instant.now());
+      final long wait = Math.max(COPY_UP.toMillis(), Duration.between(Instant.now(), started.plus(LAUNCH_CHECK)).toMillis());
+      if (copy.waitFor(wait, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+        Files.writeString(dir.resolve("failed"), "The copy ended at once (exit " + copy.exitValue() + "); see console.log. Delete this file to try again.\n");
+        return skip("the copy ended at once (exit " + copy.exitValue() + "), see " + dir.resolve("console.log"));
+      }
+      outcome = "restarted as " + safe;
+      Runtime.getRuntime().halt(0);   // no shutdown hooks: preferences stay as the copy reads them
+      return true;
     }
-    catch (Throwable t) {   // a decoration only: never stop a module over it
-      result = "not available: " + t;
-      return false;
+    catch (Exception | LinkageError e) {
+      return skip("error: " + e);
     }
   }
 
-  /**
-   * The same plumbing on any system, for the tests: this process's id through C's {@code getpid}, or -1 where Java has
-   * no Foreign Function API (before Java 22).
-   */
-  static long probe() {
-    try {
-      final Ffi f = new Ffi();
-      final Object pid = f.handle(f.symbol(f.defaultLookup(), "getpid"), f.integer).invokeWithArguments();
-      return ((Integer) pid).longValue();
-    }
-    catch (Throwable t) { result = "probe: " + t; return -1; }
+  /** Whether the restart applies on this computer (a Mac with a Vassal that does not name the Dock itself). */
+  static boolean offered() {
+    try { return VassalFix.isMac() && !engineNamesDock(); } catch (RuntimeException | LinkageError e) { return false; }
   }
 
-  /** Java's Foreign Function API through reflection (the module compiles for Java 11, which has no java.lang.foreign). */
-  static final class Ffi {
-    final Class<?> linkerC = Class.forName("java.lang.foreign.Linker");
-    final Class<?> arenaC = Class.forName("java.lang.foreign.Arena");
-    final Class<?> lookupC = Class.forName("java.lang.foreign.SymbolLookup");
-    final Class<?> segC = Class.forName("java.lang.foreign.MemorySegment");
-    final Class<?> fdC = Class.forName("java.lang.foreign.FunctionDescriptor");
-    final Class<?> layoutC = Class.forName("java.lang.foreign.MemoryLayout");
-    final Class<?> addrC = Class.forName("java.lang.foreign.AddressLayout");
-    final Class<?> optC = Class.forName("java.lang.foreign.Linker$Option");
-    final Class<?> valueC = Class.forName("java.lang.foreign.ValueLayout");
-    final Object address = valueC.getField("ADDRESS").get(null);
-    final Object integer = valueC.getField("JAVA_INT").get(null);
-    final Object nul = segC.getField("NULL").get(null);
-    final Object arena = arenaC.getMethod("global").invoke(null);
-    final Object linker = linkerC.getMethod("nativeLinker").invoke(null);
+  /** Mark's own Vassal build names the Dock and sets its icon itself (its VASSAL.launch.ModuleDockIcon). */
+  static boolean engineNamesDock() {
+    try { Class.forName("VASSAL.launch.ModuleDockIcon"); return true; }
+    catch (ClassNotFoundException | LinkageError e) { return false; }
+  }
 
-    Ffi() throws ReflectiveOperationException { }
+  /** The command for the copy: the link, the restart mark, then this Player's own options and arguments. */
+  static List<String> command(String link, String[] args) {
+    final List<String> c = new ArrayList<>();
+    c.add(link);
+    c.add("-D" + MARK + "=1");
+    for (final String a : args) c.add(a);
+    return c;
+  }
 
-    Object library(String path) throws ReflectiveOperationException {
-      return lookupC.getMethod("libraryLookup", String.class, arenaC).invoke(null, path, arena);
-    }
+  /** A file name for the link: the name without "/", ":" and control characters, trimmed, at most 60 characters;
+   *  null when nothing is left. */
+  static String linkName(String name) {
+    if (name == null) return null;
+    String s = name.replaceAll("[/:\\p{Cntrl}]", " ").replaceAll("\\s+", " ").trim();
+    if (s.startsWith(".")) s = s.replaceFirst("^\\.+", "").trim();
+    if (s.length() > 60) s = s.substring(0, 60).trim();
+    return s.isEmpty() ? null : s;
+  }
 
-    Object defaultLookup() throws ReflectiveOperationException {
-      return linkerC.getMethod("defaultLookup").invoke(linker);
-    }
-
-    Object symbol(Object lookup, String name) throws ReflectiveOperationException {
-      final Optional<?> o = (Optional<?>) lookupC.getMethod("find", String.class).invoke(lookup, name);
-      if (!o.isPresent()) throw new NoSuchMethodException(name);
-      return o.get();
-    }
-
-    /** A handle to call the C function at {@code at}, returning {@code result} and taking {@code args}. */
-    MethodHandle handle(Object at, Object result, Object... args) throws ReflectiveOperationException {
-      final Object layouts = Array.newInstance(layoutC, args.length);
-      for (int i = 0; i < args.length; i++) Array.set(layouts, i, args[i]);
-      final Method of = fdC.getMethod("of", layoutC, layouts.getClass());
-      final Object fd = of.invoke(null, result, layouts);
-      final Method dc = linkerC.getMethod("downcallHandle", segC, fdC, Array.newInstance(optC, 0).getClass());
-      return (MethodHandle) dc.invoke(linker, at, fd, Array.newInstance(optC, 0));
-    }
-
-    /** A UTF-8, zero-ended copy of {@code s} that lives as long as the process. */
-    Object cString(String s) throws ReflectiveOperationException {
-      return arenaC.getMethod("allocateFrom", String.class).invoke(arena, s);
-    }
-
-    /** The pointer stored at {@code at} (a C global such as a CFStringRef constant). */
-    Object pointerAt(Object at) throws ReflectiveOperationException {
-      final Object wide = segC.getMethod("reinterpret", long.class).invoke(at, 8L);
-      return segC.getMethod("get", addrC, long.class).invoke(wide, address, 0L);
-    }
-
-    boolean isNull(Object seg) throws ReflectiveOperationException {
-      return seg == null || ((Long) segC.getMethod("address").invoke(seg)) == 0L;
-    }
+  private static boolean skip(String why) {
+    outcome = why;
+    if (VassalFix.isMac()) VassalFix.log("Dock name: not restarted: " + why);
+    return false;
   }
 }

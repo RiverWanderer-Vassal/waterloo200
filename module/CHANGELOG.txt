@@ -1,3 +1,7 @@
+v0.34.19
+- On a Mac the Dock names the module "Waterloo 200" when you hover over it, not "java": Vassal's Player restarts
+  itself once under the module's name as it opens. Turn it off in Preferences > General, "Show the module's name in
+  the Mac Dock".
 v0.34.17
 - About Waterloo 200 carries Vassal's small logo and "Vassal Engine <version>" at its bottom right; click it for that
   Vassal release's page.

@@ -98,20 +98,25 @@ and marked `VASSAL FIX, TO BE REMOVED`, with the Vassal pull request it stands i
     badge. A nearly square picture fills the tile; any other is shown whole over a blurred copy of itself, so a
     box cover's title is never cut. A module with no About picture, or only a copy of Vassal's splash, gets a tile
     of game pieces in a colour of its own (the same every time).
-  - **The module's name, not "java", when the player points at it in the Dock** (Mark, 2026-12-08). The Player is
-    a bare java process, which the Dock names after its program. The module renames its own process through
-    macOS Launch Services (`DockName`: `_LSSetApplicationInformationItem`, as Chromium names its helper
-    processes), reached through Java's Foreign Function API by reflection (Java 22+; Vassal 3.8 runs on Java 26 on
-    a Mac). Java prints one native-access warning. If anything is missing, the Dock stays as it was. Mark's Vassal
-    branch `module-dock-name-wip` fixes it at the start instead.
+  - **The module's name, not "java", in the Mac Dock** (Mark, 2026-12-08: "self-launching modules might be the answer
+    here, as it seems that the Vassal Module Manager - as it stands - is what is obstructing resolution"). The Dock
+    labels a Player by its program file, java, whatever `-Xdock:name` says (checked on Mark's iMac). So the Player
+    restarts itself once, as the module loads, through a link named after the module
+    (`~/Library/Application Support/Vassal Modules/dock/<name>/<name>`, to the same java, same arguments, plus
+    `-Dvmcore.dockNamed=1`), and halts once the copy is up (`DockName`, from cc-ue-core's). Costs a few seconds at
+    opening, and the Module Manager no longer knows the module is open. Skipped off a Mac, headless, on Mark's own
+    Vassal build (it names the Dock itself), when turned off in Preferences > General ("Show the module's name in the
+    Mac Dock"), and after a failed copy (a `failed` file beside the link, with `console.log`). Every step logs a
+    "Vassal fix:" line to Vassal's errorLog.
 - **How a game uses it:** keep the About Screen in the buildFile (`V.documentation(x, about_image=...)`), so the
-  module still has an About without the custom code (`./build.sh --plain`), and call once from the game's `addTo`:
-  `vmcore.vassalfix.VassalFix.install(null);` (the standard About box), or `install(MyAbout::open)` for a game
-  that draws its own About page (it still gets the placement and the Dock icon). `test/CheckVassalFix.java`
+  module still has an About without the custom code (`./build.sh --plain`), and call it **first** in the game's `addTo`:
+  `if (vmcore.vassalfix.VassalFix.install(null)) return;` (the standard About box), or `install(MyAbout::open)`
+  for a game that draws its own About page (it still gets the placement and the Dock). When it returns true the
+  Player is about to halt for the Dock name's restart, so nothing else may be set up (no logs, no reports). `test/CheckVassalFix.java`
   (run by `VassalTest`) checks it in every build and fails until the game calls it.
 - **To remove** (when Vassal has both PRs and `vassalVersion` is at least that release): delete
   `java/src/vmcore/vassalfix/`, `test/CheckVassalFix.java` and its line in `VassalTest`, their lines in
-  `core-files.txt`, this section, and the one `VassalFix.install` line in each game's `addTo`. Check the open PRs
+  `core-files.txt`, this section, and the `VassalFix.install` line in each game's `addTo`. Check the open PRs
   when raising `WANT` in `tools/vassal-lib.sh`.
 
 ## Art and files
