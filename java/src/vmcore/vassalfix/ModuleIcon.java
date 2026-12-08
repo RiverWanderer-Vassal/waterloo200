@@ -87,12 +87,16 @@ public final class ModuleIcon {
    */
   static void setDockIcon(String moduleName, BufferedImage about) {
     try {
-      if (!Taskbar.isTaskbarSupported()) return;
+      if (!Taskbar.isTaskbarSupported()) { VassalFix.log("Dock icon: Taskbar not supported"); return; }
       final Taskbar tb = Taskbar.getTaskbar();
-      if (!tb.isSupported(Taskbar.Feature.ICON_IMAGE)) return;
-      tb.setIconImage(render(moduleName, about != null && isStockSplash(about) ? null : about, DOCK_SIZE, Badge.VASSAL));
+      if (!tb.isSupported(Taskbar.Feature.ICON_IMAGE)) { VassalFix.log("Dock icon: ICON_IMAGE not supported"); return; }
+      final boolean own = about != null && !isStockSplash(about);
+      tb.setIconImage(render(moduleName, own ? about : null, DOCK_SIZE, Badge.VASSAL));
+      VassalFix.log("Dock icon: set (" + (own ? "About picture " + about.getWidth() + "x" + about.getHeight() : "generic tile") + ")");
     }
-    catch (RuntimeException | LinkageError e) { /* a decoration only; never stop a module loading over it */ }
+    catch (Throwable e) {   // a decoration only; never stop a module loading over it
+      VassalFix.log("Dock icon: failed: " + e);
+    }
   }
 
   /** One of Vassal's own pictures (its jar's /images/...), or null. Looked up through Vassal's own class first: the

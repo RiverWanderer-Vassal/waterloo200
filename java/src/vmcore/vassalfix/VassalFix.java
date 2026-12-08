@@ -35,10 +35,11 @@ import VASSAL.tools.menu.MenuManager;
  * above its name and versions; a Mac panel closed by its close button, a Windows OK dialog, a Linux Close dialog.</li>
  * <li><b>The module's own icon in the Mac Dock</b> ({@link ModuleIcon}, vassalengine/vassal PR 15385): the About
  * picture on a rounded tile with Vassal's badge, or a tile of game pieces in a colour of the module's own.</li>
- * <li><b>The module's name in the Dock</b> ({@link DockName}, Mark, 2026-12-08: "why is the dock icon still mousing
- * over as Java. I want it to give it's module name"): a Player started by Vassal's Module Manager is a bare java
- * process, which the Dock names "java"; the module renames its own process through macOS's Launch Services. Mark's
- * branch module-dock-name-wip does it in Vassal by starting the Player through a link named after the module.</li>
+ * Not done from a module: the Dock's name for the module. Vassal already gives the Player the module's name
+ * ({@code -Xdock:name}, which Launch Services keeps as the display name), but the Dock labels a process outside an app
+ * bundle by its program file, "java". Renaming the process from inside (Launch Services' display name, tried in core
+ * PR 12) changed nothing: checked on Mark's iMac, 2026-12-08. Only starting the Player through a link or bundle named
+ * after the module fixes it (Mark's Vassal branch module-dock-name-wip).
  * </ul>
  * The About window also carries Vassal's badge at its bottom right ({@link #vassalBadge}; Mark's own standard, not in
  * the Vassal PRs).
@@ -123,9 +124,16 @@ public final class VassalFix {
     if (dockIconSet || !isMac()) return;
     dockIconSet = true;
     final GameModule gm = GameModule.getGameModule();
+    log("on " + System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch")
+      + ", Java " + Runtime.version() + ", Vassal " + vassalVersion() + ", module " + (gm == null ? "none" : gm.getGameName()));
     if (gm == null) return;
     ModuleIcon.setDockIcon(gm.getGameName(), aboutImage(gm));
-    DockName.set(gm.getLocalizedGameName());
+  }
+
+  /** One line in Vassal's errorLog (Help > Show error log), "Vassal fix: ...": what the fix did on this computer. */
+  static void log(String line) {
+    try { org.slf4j.LoggerFactory.getLogger(VassalFix.class).info("Vassal fix: {}", line); }
+    catch (Throwable e) { System.err.println("Vassal fix: " + line); }
   }
 
   static boolean isMac() {

@@ -98,12 +98,11 @@ and marked `VASSAL FIX, TO BE REMOVED`, with the Vassal pull request it stands i
     badge. A nearly square picture fills the tile; any other is shown whole over a blurred copy of itself, so a
     box cover's title is never cut. A module with no About picture, or only a copy of Vassal's splash, gets a tile
     of game pieces in a colour of its own (the same every time).
-  - **The module's name, not "java", when the player points at it in the Dock** (Mark, 2026-12-08). The Player is
-    a bare java process, which the Dock names after its program. The module renames its own process through
-    macOS Launch Services (`DockName`: `_LSSetApplicationInformationItem`, as Chromium names its helper
-    processes), reached through Java's Foreign Function API by reflection (Java 22+; Vassal 3.8 runs on Java 26 on
-    a Mac). Java prints one native-access warning. If anything is missing, the Dock stays as it was. Mark's Vassal
-    branch `module-dock-name-wip` fixes it at the start instead.
+  - **Not possible from a module: the module's name when the player points at it in the Dock.** Vassal already
+    passes the module's name (`-Xdock:name`, kept by Launch Services as the display name), but the Dock labels a
+    Player, a bare java process, by its program file: "java". Renaming the process from inside changed nothing
+    (core PR 12, removed in PR 14; checked on Mark's iMac, 2026-12-08). Only Vassal can fix it, by starting the
+    Player through a link or bundle named after the module (Mark's branch `module-dock-name-wip`).
 - **How a game uses it:** keep the About Screen in the buildFile (`V.documentation(x, about_image=...)`), so the
   module still has an About without the custom code (`./build.sh --plain`), and call once from the game's `addTo`:
   `vmcore.vassalfix.VassalFix.install(null);` (the standard About box), or `install(MyAbout::open)` for a game

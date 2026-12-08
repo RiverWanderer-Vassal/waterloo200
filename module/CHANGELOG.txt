@@ -1,3 +1,6 @@
+v0.34.18
+- The Dock name attempt is gone: on a Mac the Dock labels Vassal's Player "java" after its program file, and a module
+  can't change that (the module's name is already the Player's own name). Nothing else changed.
 v0.34.17
 - About Waterloo 200 carries Vassal's small logo and "Vassal Engine <version>" at its bottom right; click it for that
   Vassal release's page.
