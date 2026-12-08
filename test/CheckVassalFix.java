@@ -111,8 +111,22 @@ final class CheckVassalFix extends VassalTest {
       ImageIO.write(generic, "png", new File(out, "vassalfix-icon-generic.png"));
     }
 
+    // a game's own About page (install(MyAbout::open)): the entry opens a window of its own; core's box is not checked
+    final boolean own = (Boolean) m(fix, "ownAbout").invoke(null);
+    if (own && !mac && !GraphicsEnvironment.isHeadless() && !System.getProperty("os.name", "").toLowerCase().startsWith("windows")) {
+      final java.util.Set<java.awt.Window> before = new java.util.HashSet<>();
+      SwingUtilities.invokeAndWait(() -> { for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isVisible()) before.add(w); });
+      SwingUtilities.invokeAndWait(() -> act.actionPerformed(null));
+      final boolean[] opened = { false };
+      SwingUtilities.invokeAndWait(() -> {
+        for (java.awt.Window w : java.awt.Window.getWindows()) {
+          if (w.isVisible() && !before.contains(w)) { opened[0] = true; w.setVisible(false); }
+        }
+      });
+      expect("Vassal fix: the About entry opens the game's own About page", opened[0], true);
+    }
     // the About box: on Linux a modeless "About <module>" with Close (Windows: modal with OK; Mac: no title or button)
-    if (!mac && !GraphicsEnvironment.isHeadless() && !System.getProperty("os.name", "").toLowerCase().startsWith("windows")) {
+    if (!own && !mac && !GraphicsEnvironment.isHeadless() && !System.getProperty("os.name", "").toLowerCase().startsWith("windows")) {
       SwingUtilities.invokeAndWait(() -> act.actionPerformed(null));
       final Class<?> box = Class.forName("vmcore.vassalfix.AboutBox", true, cl);
       final Object[] got = new Object[3];

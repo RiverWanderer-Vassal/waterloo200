@@ -58,6 +58,8 @@ public final class VassalFix {
 
   private static Action action;
   private static Runnable show;
+  /** Whether the game passed its own About page to {@link #install} (for the tests). */
+  private static boolean ownAbout;
   private static boolean dockIconSet;
 
   /**
@@ -67,6 +69,7 @@ public final class VassalFix {
    * @param ownAbout the game's own About page, or null for the standard {@link AboutBox}
    */
   public static void install(Runnable ownAbout) {
+    VassalFix.ownAbout = ownAbout != null;
     show = ownAbout != null ? ownAbout : VassalFix::showStandard;
     if (action == null) {
       action = new AbstractAction(menuText()) {
@@ -129,6 +132,9 @@ public final class VassalFix {
     final String name = gm == null ? "" : gm.getLocalizedGameName();
     return name == null || name.isEmpty() ? "About" : "About " + name;
   }
+
+  /** Whether the game draws its own About page (for the tests). */
+  static boolean ownAbout() { return ownAbout; }
 
   /** The menu entry's action (for the tests). */
   static Action action() { return action; }
