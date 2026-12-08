@@ -14,6 +14,11 @@ java/src/vmcore/LogNames.java
 java/src/vmcore/Reports.java
 java/src/vmcore/ReportForm.java
 java/src/vmcore/TestReport.java
+# VASSAL FIX, to be removed when Vassal has it (docs/core-rules.md, "Vassal fixes")
+java/src/vmcore/vassalfix/VassalFix.java
+java/src/vmcore/vassalfix/AboutBox.java
+java/src/vmcore/vassalfix/ModuleIcon.java
+test/CheckVassalFix.java
 tools/deliver.sh
 tools/register-reports.py
 tools/deprecation-check.sh

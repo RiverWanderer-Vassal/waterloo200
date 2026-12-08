@@ -73,6 +73,37 @@ rules with their reasons.
   fairplay-service `src/reports.js` (id = the module's `reportId` in `module.json`), its labels in
   vassal-module-issues `labels.yml` and `categories.yml`. `new-module.sh` prints both. Mark deploys the service.
 
+## Vassal fixes (custom code standing in for Vassal, to be removed)
+Where Vassal itself falls short of a standard and Mark has proposed the fix to Vassal, core carries the same
+behaviour as module code until a Vassal release has it. Each fix lives in `java/src/vmcore/vassalfix/`, isolated
+and marked `VASSAL FIX, TO BE REMOVED`, with the Vassal pull request it stands in for; nothing else uses it.
+- **About and the Mac Dock icon** (Mark, 2026-12-08: "include this custom fix to vassal About... standards and mac
+  desktop icons in our vassal module design as an isolated custom code fix- to be removed if vassal ever implements
+  it in core"). From Mark's Vassal PRs [15381](https://github.com/vassalengine/vassal/pull/15381) (About screen
+  rationalisation) and [15385](https://github.com/vassalengine/vassal/pull/15385) (the module's icon in the Dock):
+  - **One About for the module, where the system puts it:** on a Mac the application menu's About opens the
+    module's About (not Vassal's); on Windows and Linux "About <module>" is the last item of Help. The About
+    Screen's own Help item is hidden, so there is never a second About for the module; the module's About shows
+    Vassal's version, so the Player needs no About Vassal of its own.
+  - **The About box follows the system:** the module's About picture (scaled down only if over 640 x 480, for the
+    box alone) above its name in bold and the lines: version, Additional module info, extensions, "Vassal x.y.z".
+    Mac: a panel with no title or buttons, closed by its close button, Esc or Cmd-W. Windows: modal, OK. Linux:
+    modeless, Close. Choosing About again brings an open one to the front.
+  - **The module's own icon in the Mac Dock:** its About picture on a rounded tile (Apple's grid) with Vassal's
+    badge; a module with no About picture, or only a copy of Vassal's splash, gets a tile of game pieces in a
+    colour of its own (the same every time).
+  - Not possible from a module: the Dock still says "java" when you hover over a Player (Vassal's Module Manager
+    starts the Player; Mark's branch `module-dock-name-wip`).
+- **How a game uses it:** keep the About Screen in the buildFile (`V.documentation(x, about_image=...)`), so the
+  module still has an About without the custom code (`./build.sh --plain`), and call once from the game's `addTo`:
+  `vmcore.vassalfix.VassalFix.install(null);` (the standard About box), or `install(MyAbout::open)` for a game
+  that draws its own About page (it still gets the placement and the Dock icon). `test/CheckVassalFix.java`
+  (run by `VassalTest`) checks it in every build and fails until the game calls it.
+- **To remove** (when Vassal has both PRs and `vassalVersion` is at least that release): delete
+  `java/src/vmcore/vassalfix/`, `test/CheckVassalFix.java` and its line in `VassalTest`, their lines in
+  `core-files.txt`, this section, and the one `VassalFix.install` line in each game's `addTo`. Check the open PRs
+  when raising `WANT` in `tools/vassal-lib.sh`.
+
 ## Art and files
 - **Assets are saved twice:** in the repo (`assets/`, or `ART_DIR` for art that may not be committed) and in
   the delivery folder (`tools/deliver.sh` copies `assets/`). Never leave a made or fixed asset only in `out/`.

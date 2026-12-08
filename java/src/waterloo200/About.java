@@ -1,19 +1,13 @@
 package waterloo200;
 
 import VASSAL.build.GameModule;
-import VASSAL.tools.menu.MenuItemProxy;
-import VASSAL.tools.menu.MenuManager;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Desktop;
 import java.awt.FlowLayout;
 import java.awt.Image;
-import java.awt.event.ActionEvent;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
-import javax.swing.AbstractAction;
-import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -22,7 +16,6 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 /**
  * Help › About Waterloo 200 (Mark, 3 Dec 2026: "about - publisher, designer, module history - original by, this one
@@ -30,9 +23,9 @@ import javax.swing.SwingUtilities;
  * module's history (the earlier Waterloo v1.0.0 of 2015, by Filip Labarque with VentoNuovo's permission per its Info page, then this one), the unofficial-module line, and a button
  * to the publisher's website. Every word goes through {@link Tr}.
  * <p>
- * Placed as the C&amp;C UE modules place theirs (cc-ue-core {@code ccue.vassal.ModuleAbout}): on a Mac the "About" of
- * the application menu opens it; elsewhere it is the last item of Help. It replaces Vassal's AboutScreen, which showed
- * the box picture alone.
+ * Placed by core's Vassal fix ({@code vmcore.vassalfix.VassalFix.install(About::open)} in {@link Engine#addTo}): on a
+ * Mac the "About" of the application menu opens it; elsewhere "About Waterloo 200" is the last item of Help. When that
+ * fix is removed (Vassal has it), Vassal places the module's About itself.
  */
 final class About {
   private About() { }
@@ -41,52 +34,15 @@ final class About {
   static final String PUBLISHER_URL = "https://ventonuovo.net/";
   /** The picture at the top (the box art from the v1.0.0 module; a drawn placeholder without the publisher's art). */
   static final String IMAGE = "splash.jpg";
-  /** Vassal's key for its About entry (the application menu's on a Mac). */
-  static final String VASSAL_ABOUT_KEY = "AboutScreen.about_vassal";
   static final int TEXT_W = 480;
   /** The picture's greatest width, so the page fits a small laptop's screen. */
   static final int PIC_W = 300;
 
-  private static MenuItemProxy item;
   private static JDialog dialog;
 
-  static void install() {
-    if (item != null) return;
-    final Action act = new AbstractAction(Tr.t("about.title")) {
-      @Override public void actionPerformed(ActionEvent e) { open(); }
-    };
-    if (inAppMenu()) {
-      final Runnable claim = () -> {
-        try { MenuManager.getInstance().addAction(VASSAL_ABOUT_KEY, act); } catch (RuntimeException | LinkageError e) { /* below */ }
-        try { Desktop.getDesktop().setAboutHandler(e -> open()); } catch (RuntimeException | LinkageError e) { /* Vassal's stays */ }
-      };
-      claim.run();
-      SwingUtilities.invokeLater(claim);   // Vassal may set its own once the module is built
-      SwingUtilities.invokeLater(() -> {
-        final java.awt.Window w = GameModule.getGameModule().getPlayerWindow();
-        if (w != null) w.addWindowListener(new java.awt.event.WindowAdapter() {
-          @Override public void windowActivated(java.awt.event.WindowEvent e) { claim.run(); }
-        });
-      });
-      return;
-    }
-    item = new MenuItemProxy(act);
-    MenuManager.getInstance().addToSection("Documentation.Module", item);
-  }
-
   static void uninstall() {
-    if (item != null) MenuManager.getInstance().removeFromSection("Documentation.Module", item);
-    item = null;
     if (dialog != null) dialog.dispose();
     dialog = null;
-  }
-
-  /** Whether the system has an application menu with its own About (a Mac). */
-  static boolean inAppMenu() {
-    try {
-      return System.getProperty("os.name", "").toLowerCase().startsWith("mac") && Desktop.isDesktopSupported()
-        && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT);
-    } catch (RuntimeException | LinkageError e) { return false; }
   }
 
   static void open() {

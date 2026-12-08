@@ -1,3 +1,7 @@
+v0.34.16
+- One About, where your system puts it: on a Mac, About in the application menu (Vassal's menu) opens About Waterloo
+  200; on Windows and Linux it is the last item of Help. There is no second About for the module.
+- On a Mac the Dock shows the module's own icon (the box picture on a rounded tile with Vassal's badge), not Vassal's.
 v0.34.15
 - No change in play: the module's logs and reports code now comes from the shared core, as in every module.
 v0.34.14

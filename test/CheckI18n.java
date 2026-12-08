@@ -311,7 +311,7 @@ public class CheckI18n extends VassalTest {
   }
 
   /** Help > About (About.java): the credits and the module's history in the player's language, the publisher's
-   *  website, the box picture carried, and no Vassal AboutScreen beside it. */
+   *  website, the box picture carried, and the About Screen kept for a plain build. */
   static void about(GameModule gm, java.lang.reflect.Field forced) throws Exception {
     final Class<?> a = CheckDiscord.loader().loadClass("waterloo200.About");
     final java.lang.reflect.Method sections = a.getDeclaredMethod("sections");
@@ -348,7 +348,9 @@ public class CheckI18n extends VassalTest {
         d.dispose();
       }
     }
-    expect("About: no Vassal AboutScreen beside it",
-      gm.getAllDescendantComponentsOf(VASSAL.build.module.documentation.AboutScreen.class).size(), 0);
+    // the About Screen stays in the buildFile for a plain build and the Dock icon's picture; the Vassal fix hides its
+    // Help item (CheckVassalFix), so the player sees one About
+    expect("About: one Vassal About Screen (hidden by the Vassal fix)",
+      gm.getAllDescendantComponentsOf(VASSAL.build.module.documentation.AboutScreen.class).size(), 1);
   }
 }
