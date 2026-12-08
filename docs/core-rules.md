@@ -86,14 +86,24 @@ and marked `VASSAL FIX, TO BE REMOVED`, with the Vassal pull request it stands i
     Screen's own Help item is hidden, so there is never a second About for the module; the module's About shows
     Vassal's version, so the Player needs no About Vassal of its own.
   - **The About box follows the system:** the module's About picture (scaled down only if over 640 x 480, for the
-    box alone) above its name in bold and the lines: version, Additional module info, extensions, "Vassal x.y.z".
-    Mac: a panel with no title or buttons, closed by its close button, Esc or Cmd-W. Windows: modal, OK. Linux:
-    modeless, Close. Choosing About again brings an open one to the front.
+    box alone) above its name in bold and the lines: version, Additional module info, extensions. Mac: a panel with
+    no title or buttons, closed by its close button, Esc or Cmd-W. Windows: modal, OK. Linux: modeless, Close.
+    Choosing About again brings an open one to the front.
+  - **Vassal's badge at the bottom right of every About window** (Mark, 2026-12-08: "the about standard should
+    include a small Vassal icon and the small text Vassal Engine (version) in the bottom right of the about
+    window"): Vassal's logo at 16 px and "Vassal Engine 3.8.4" in small text; a click opens that release's page on
+    GitHub. A game with its own About page adds `VassalFix.vassalBadge(colour)` at its bottom right. This one is
+    Mark's own standard, not in his Vassal PRs.
   - **The module's own icon in the Mac Dock:** its About picture on a rounded tile (Apple's grid) with Vassal's
-    badge; a module with no About picture, or only a copy of Vassal's splash, gets a tile of game pieces in a
-    colour of its own (the same every time).
-  - Not possible from a module: the Dock still says "java" when you hover over a Player (Vassal's Module Manager
-    starts the Player; Mark's branch `module-dock-name-wip`).
+    badge. A nearly square picture fills the tile; any other is shown whole over a blurred copy of itself, so a
+    box cover's title is never cut. A module with no About picture, or only a copy of Vassal's splash, gets a tile
+    of game pieces in a colour of its own (the same every time).
+  - **The module's name, not "java", when the player points at it in the Dock** (Mark, 2026-12-08). The Player is
+    a bare java process, which the Dock names after its program. The module renames its own process through
+    macOS Launch Services (`DockName`: `_LSSetApplicationInformationItem`, as Chromium names its helper
+    processes), reached through Java's Foreign Function API by reflection (Java 22+; Vassal 3.8 runs on Java 26 on
+    a Mac). Java prints one native-access warning. If anything is missing, the Dock stays as it was. Mark's Vassal
+    branch `module-dock-name-wip` fixes it at the start instead.
 - **How a game uses it:** keep the About Screen in the buildFile (`V.documentation(x, about_image=...)`), so the
   module still has an About without the custom code (`./build.sh --plain`), and call once from the game's `addTo`:
   `vmcore.vassalfix.VassalFix.install(null);` (the standard About box), or `install(MyAbout::open)` for a game

@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 6 December 2026:
-- **Version:** v0.34.16 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.17 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -477,6 +477,12 @@ Status on 6 December 2026:
   elsewhere) and sets the Mac Dock icon. `About.java` lost its own placement code. The About Screen is back in
   build.py (title "About Waterloo 200", splash.jpg), hidden by the fix, so a plain build still has an About and the
   Dock icon has its picture; `CheckI18n.about` now expects one About Screen.
+
+- 2026-12-08 (v0.34.17): synced core c546033 (PR 12), from Mark's questions on v0.34.16: the Dock icon shows a
+  landscape cover whole over a blurred copy (the cover had lost its W; the art was never corrupt, its stencil title is
+  the publisher's), `DockName` renames the Player process on a Mac (untested on a Mac at sync time), and Mark's About
+  standard: Vassal's small logo and "Vassal Engine <version>" at the bottom right of every About. `About.java` adds
+  `VassalFix.vassalBadge` under its buttons.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

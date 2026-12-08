@@ -251,19 +251,44 @@ public final class ModuleIcon {
     }
   }
 
-  /** Scales and crops the image to fill the tile, keeping its aspect ratio. */
+  /** Pictures at least this close to square fill the tile, cropped a little; others are shown whole. */
+  static final double CROP_ASPECT = 1.15;
+
+  /**
+   * The About picture on the tile. A nearly square picture fills it, cropped a little at the edges. Any other is
+   * shown whole, fitted to the tile's width or height, over a blurred and darkened copy of itself filling the tile,
+   * so a box cover's title is never cut (Waterloo 200's 525 x 371 cover read "ATERLOO 20" when cropped; Mark,
+   * 2026-12-08, took it for a corrupt picture).
+   */
   private static void drawCover(Graphics2D g, BufferedImage img) {
-    final double scale = Math.max(TILE / img.getWidth(), TILE / img.getHeight());
-    final double w = img.getWidth() * scale;
-    final double h = img.getHeight() * scale;
-    final double x = TILE_INSET + (TILE - w) / 2;
-    final double y = TILE_INSET + (TILE - h) / 2;
+    final double iw = img.getWidth(), ih = img.getHeight();
+    final double aspect = Math.max(iw / ih, ih / iw);
+    final double fill = Math.max(TILE / iw, TILE / ih);
 
     // draw on a white ground, for images with transparency
     g.setColor(Color.WHITE);
     g.fillRect(0, 0, SIZE, SIZE);
-    g.drawImage(img, (int) Math.round(x), (int) Math.round(y),
-      (int) Math.round(w), (int) Math.round(h), null);
+    if (aspect <= CROP_ASPECT) {
+      drawCentred(g, img, iw * fill, ih * fill);
+      return;
+    }
+    // the backdrop: the picture shrunk to a few pixels and stretched back (a blur), darkened
+    final BufferedImage tiny = new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB);
+    final Graphics2D t = tiny.createGraphics();
+    t.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    t.drawImage(img, 0, 0, 12, 12, null);
+    t.dispose();
+    drawCentred(g, tiny, TILE, TILE);
+    g.setColor(new Color(0, 0, 0, 70));
+    g.fillRect(0, 0, SIZE, SIZE);
+    final double fit = Math.min(TILE / iw, TILE / ih);
+    drawCentred(g, img, iw * fit, ih * fit);
+  }
+
+  private static void drawCentred(Graphics2D g, BufferedImage img, double w, double h) {
+    final double x = TILE_INSET + (TILE - w) / 2;
+    final double y = TILE_INSET + (TILE - h) / 2;
+    g.drawImage(img, (int) Math.round(x), (int) Math.round(y), (int) Math.round(w), (int) Math.round(h), null);
   }
 
   //
