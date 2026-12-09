@@ -129,7 +129,10 @@ public final class Ops {
         final boolean pooled = inPoolDeck(q);
         // Vassal's deck clears a drawn piece's mask (OBSCURED_BY), and the drawn block must stay concealed from the enemy
         final Game.Block b = Game.block(q);
-        if (!pooled && poolMasked(q) && b != null) c = c.append(conceal(b));
+        if (!pooled && poolMasked(q) && b != null) {
+          c = c.append(conceal(b));
+          noUndoPast();                       // a block drawn by hand from the Reserve Pool is seen: no draw again (5.0)
+        }
         c = c.append(poolMask(q, pooled));
       }
     }
@@ -251,16 +254,10 @@ public final class Ops {
 
   /**
    * The action under way shows something hidden or draws at random (a Showdown, a Reserve Pool draw): once it is logged,
-   * Vassal's Undo may not take it back (the review, 4 Dec 2026: undo and draw again; undo after seeing the enemy's
-   * blocks). Runs after the current Swing event, when the action has been logged.
+   * Undo may not take it back (the review, 4 Dec 2026: undo and draw again; undo after seeing the enemy's blocks; the
+   * core's Undo rules, Mark 9 Dec 2026). The step that logs it is recorded as revealing (Steps).
    */
-  public static void noUndoPast() {
-    if (Boolean.getBoolean("w200.test")) return;
-    javax.swing.SwingUtilities.invokeLater(() -> {
-      final VASSAL.build.module.BasicLogger bl = GameModule.getGameModule().getBasicLogger();
-      if (bl != null && !bl.isReplaying()) bl.blockUndo(1);
-    });
-  }
+  public static void noUndoPast() { Steps.revealing(); }
 
   public static boolean inStackOrDeck(Game.Block b) { return b.p.getParent() instanceof Stack; }
 }

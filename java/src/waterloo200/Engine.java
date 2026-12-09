@@ -60,6 +60,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (vbase.vassalfix.VassalFix.install(About::open)) return;
     instance = this;
     Data.load();
+    Steps.install();                    // Undo and Redo, the core's rules (Mark, 9 Dec 2026)
     View.install();
     PointerLink.install();
     DiscordStatus.start();
@@ -90,6 +91,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
 
   @Override
   public void setup(boolean gameStarting) {
+    Steps.clear();                      // a new or loaded game, or the end of one: nothing to undo or redo
     Bar.install(Game.main());
     if (Game.main() instanceof W200Map) ((W200Map) Game.main()).ownWheel();
     Bar.show(gameStarting);
@@ -329,6 +331,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (!enforced() || FIRED.isEmpty() || c == null) return c;
     final List<String> why = new ArrayList<>(FIRED);
     FIRED.clear();
+    Steps.refused();
     final Command undo = c.getUndoCommand();
     if (undo != null) undo.execute();
     final String msg = String.join("; ", why) + ".";

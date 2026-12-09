@@ -73,6 +73,28 @@ rules with their reasons.
   fairplay-service `src/reports.js` (id = the module's `reportId` in `module.json`), its labels in
   vassal-module-issues `labels.yml` and `categories.yml`. `new-module.sh` prints both. Mark deploys the service.
 
+## Undo and Redo (every module; Mark, 2026-12-09)
+Mark: "undo and redo follow the core rules established by ccue, including buttons ... those should apply universally
+with my vassal modules". The rules, buttons and keys are vassal-base's `vbase.undo` (vassal-base `docs/undo.md`,
+copied into core `java/src/vbase/`); in short:
+- **Undo** takes back your **own** steps one at a time, never past a step that rolled dice, drew cards, revealed a
+  hidden piece or card, or answered the opponent; solo and hot-seat have no limit; an observer never undoes. An undo
+  is **never logged** (no "UNDO:" lines). **Redo** puts back what you undid, exactly as played, until a new step.
+- **Vassal's own Undo** button and key use the module's Undo under the same limit (`VassalSteps.claimVassalUndo()`),
+  so a player can never take back a roll through Vassal's toolbar.
+- **The buttons:** the Undo and Redo pair (`UndoRedo.pair()`, mirror arrows, same size), hovers saying what each would
+  do now or why not; greyed buttons readable (`vbase.ui.ReadableButton`, for every button a module makes).
+- **Keys:** Ctrl/Cmd+Z and Page Up undo; Ctrl+Y or Ctrl/Cmd+Shift+Z and Page Down (when there is something to redo)
+  redo (`UndoRedo.keys`).
+- **Back and Reset**, where a game has phases: Back is Undo; Reset takes back the current (or just-ended) phase, never
+  past the limit.
+- **How a module does it:** a module whose steps are Vassal commands records each one after making it:
+  `steps.record(command, logLine, side, revealed)` (`VassalSteps`); a module with its own record supplies an
+  `UndoRedo.Host` using `Undo.limit`/`refusal`. Whose step it was and whether it showed hidden information are the
+  game's to say. The texts are English built in; pass the module's translations with `Texts.or(...)`.
+- A module with no rules code of its own (pieces moved only by hand in Vassal) keeps Vassal's Undo for now: it can't
+  tell a roll from a move. Say so in its handover.
+
 ## Vassal fixes (custom code standing in for Vassal, to be removed)
 Where Vassal itself falls short of a standard and Mark has proposed the fix to Vassal, modules carry the same
 behaviour as module code until a Vassal release has it. The code is in **vassal-base**
@@ -88,7 +110,9 @@ core copies it at a release tag into `java/src/vbase/` with `tools/sync-base.sh`
   `addTo`: `if (vbase.vassalfix.VassalFix.install(null)) return;` (the standard About box), or
   `install(MyAbout::open)` for a game that draws its own About page. When it returns true the Player is about to
   halt for the Dock name's restart, so nothing else may be set up. `vmcore.vassalfix.VassalFix` still passes the
-  call on for games not yet changed. `test/CheckVassalFix.java` (run by `VassalTest`) checks it in every build.
+  call on for games not yet changed. **Pack `vbase` into the module:** `V.custom_code` in `src/vmod.py` does; a game whose
+  own `build.py` copies compiled packages itself must copy `vbase` beside its package and `vmcore`, or every test
+  fails with `NoClassDefFoundError: vbase/vassalfix/VassalFix` (Waterloo 200, 2026-12-09). `test/CheckVassalFix.java` (run by `VassalTest`) checks it in every build.
 - **To remove:** as vassal-base `docs/vassal-fixes.md` says, then delete `test/CheckVassalFix.java` and its line in
   `VassalTest`, and the `VassalFix.install` line in each game's `addTo`.
 

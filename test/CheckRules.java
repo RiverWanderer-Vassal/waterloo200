@@ -20,14 +20,19 @@ public class CheckRules extends VassalTest {
   static String act(String action, String... args) throws Exception {
     final StringBuilder log = new StringBuilder();
     chat((Command) act.invoke(engine, action, args), log);
+    unsent();
     return log.toString().trim();
   }
 
   static String move(GamePiece p, String area) throws Exception {
     final StringBuilder log = new StringBuilder();
     chat((Command) moveTo.invoke(engine, p, area), log);
+    unsent();
     return log.toString().trim();
   }
+
+  /** The tests' own actions are done here but never sent or logged: a draw one made is not Undo's business (Steps). */
+  static void unsent() throws Exception { steps("refused"); }
 
   static String prop(String name) {
     return GameModule.getGameModule().getMutableProperty(name).getPropertyValue();
@@ -150,19 +155,20 @@ public class CheckRules extends VassalTest {
     logged("Tactical Action", log, "Turn 1: the French play a Tactical Action");
     logged("beginner help: what activating means", barHelp(), "activating a Tactical Leader (3.9.1, 6.2.1) means two things");
     logged("beginner help: how to activate", barHelp(), "right-click him and choose Reveal");
-    // an activation made by mistake is taken back with the bar's Undo (Vassal's undo; Mark, 4 Dec 2026)
+    // an activation made by mistake is taken back with the bar's Undo (Mark, 4 Dec 2026; the core's Undo, 9 Dec 2026)
     {
       final GamePiece der = id("France-002");
       der.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) der).getProperties());
       GameModule.getGameModule().sendAndLog(der.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
       expect("undo: d'Erlon activated", prop("Activated"), "France-002");
-      expect("undo: offered on the bar", barLabels().contains("Undo the last action"), true);
+      expect("undo: offered on the bar", canUndo(), true);
       final Method press = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("press", String.class);
       press.setAccessible(true);
-      press.invoke(null, "Undo the last action");
+      undo();
       expect("undo: the activation taken back", prop("Activated"), "");
       expect("undo: d'Erlon concealed again", der.getProperty("ObscuredToOthers"), true);
     }
+    coreUndo();
     // a selected block the rules let reveal now is offered on the bar (Mark, 4 Dec 2026: "offer to reveal via a prompt")
     {
       final GamePiece der = id("France-002");
@@ -186,7 +192,7 @@ public class CheckRules extends VassalTest {
       expect("reveal: the bar's reveal activates him", prop("Activated"), "France-002");
       expect("reveal: revealed", der.getProperty("ObscuredToOthers"), false);
       expect("reveal: not offered once activated", barLabels().toString().contains("Activate d'Erlon"), false);
-      press.invoke(null, "Undo the last action");
+      undo();
       expect("reveal: undone", prop("Activated"), "");
       VASSAL.counters.KeyBuffer.getBuffer().clear();
     }
@@ -1077,6 +1083,134 @@ public class CheckRules extends VassalTest {
     d.dispose();
   }
 
+  // ------------------------------------------------------------------ Undo and Redo (Steps; the core's rules)
+
+  static Object steps(String method) throws Exception {
+    final Method m = engine.getClass().getClassLoader().loadClass("waterloo200.Steps").getDeclaredMethod(method);
+    m.setAccessible(true);
+    return m.invoke(null);
+  }
+  static boolean canUndo() throws Exception { return (Boolean) steps("canUndo"); }
+  static boolean canRedo() throws Exception { return (Boolean) steps("canRedo"); }
+  static void undo() throws Exception { steps("undo"); }
+  static void redo() throws Exception { steps("redo"); }
+
+  /** The chat lines of the last command Vassal logged. */
+  @SuppressWarnings("unchecked")
+  static String lastLogged() throws Exception {
+    final java.lang.reflect.Field f = VASSAL.build.module.BasicLogger.class.getDeclaredField("logOutput");
+    f.setAccessible(true);
+    final java.util.List<Command> out = (java.util.List<Command>) f.get(GameModule.getGameModule().getBasicLogger());
+    final StringBuilder sb = new StringBuilder();
+    if (!out.isEmpty()) chat(out.get(out.size() - 1), sb);
+    return sb.toString().trim();
+  }
+
+  /**
+   * Undo and Redo as in every module (docs/core-rules.md "Undo and Redo"; Mark, 9 Dec 2026: "undo and redo follow the
+   * core rules established by ccue, including buttons"): own steps one at a time, never logged; Redo puts a step back;
+   * never past the other side's step or a step that showed hidden information; Solitaire has no limit; an observer
+   * never undoes; the pair of buttons on the bar; Vassal's own Undo takes the same road.
+   */
+  static void coreUndo() throws Exception {
+    final GameModule gm = GameModule.getGameModule();
+    final Class<?> st = engine.getClass().getClassLoader().loadClass("waterloo200.Steps");
+    final java.lang.reflect.Field uif = st.getDeclaredField("ui");
+    uif.setAccessible(true);
+    final Object ui = uif.get(null);
+    final javax.swing.JButton ub = (javax.swing.JButton) ui.getClass().getField("undo").get(ui), rb = (javax.swing.JButton) ui.getClass().getField("redo").get(ui);
+    final Method refresh = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredMethod("refresh", boolean.class);
+    refresh.setAccessible(true);
+    final GamePiece der = id("France-002");
+    der.setProperty(VASSAL.counters.Properties.SNAPSHOT, ((VASSAL.counters.PropertyExporter) der).getProperties());
+    gm.sendAndLog(der.keyEvent(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+    expect("core undo: d'Erlon activated", prop("Activated"), "France-002");
+    refresh.invoke(null, true);
+    expect("core undo: the bar's Undo button is on", ub.isEnabled(), true);
+    expect("core undo: its hover says what it takes back", String.valueOf(ub.getToolTipText()).contains("Takes back your last step"), true);
+    expect("core undo: Redo greyed, nothing to put back", rb.isEnabled(), false);
+    expect("core undo: the bar's Undo and Redo are a pair of the same size", ub.getPreferredSize().equals(rb.getPreferredSize()), true);
+    expect("core undo: the bar's buttons are readable when greyed", rb.getClass().getName().equals("vbase.ui.ReadableButton"), true);
+    {
+      // a picture of the bar with its Undo and Redo pair, for a look (out/bar-undo.png)
+      final javax.swing.JPanel bp = (javax.swing.JPanel) bar("panel");
+      if (bp != null && bp.getWidth() > 0 && bp.getHeight() > 0) {
+        layoutAll(bp);
+        final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(bp.getWidth(), bp.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        final java.awt.Graphics2D g = img.createGraphics();
+        bp.printAll(g);
+        g.dispose();
+        javax.imageio.ImageIO.write(img, "png", new java.io.File("out/bar-undo.png"));
+      }
+      expect("core undo: the pair is on the bar", javax.swing.SwingUtilities.isDescendingFrom(ub, bp), true);
+    }
+    ub.doClick();
+    expect("core undo: the button takes the activation back", prop("Activated"), "");
+    expect("core undo: d'Erlon concealed again", der.getProperty("ObscuredToOthers"), true);
+    expect("core undo: an undo is never logged (no UNDO: line)", lastLogged(), "");
+    refresh.invoke(null, true);
+    expect("core redo: offered after an undo", canRedo() && rb.isEnabled(), true);
+    expect("core redo: its hover", String.valueOf(rb.getToolTipText()).contains("Puts back the step you undid"), true);
+    redo();
+    expect("core redo: the activation put back as it was played", prop("Activated"), "France-002");
+    expect("core redo: d'Erlon revealed again", der.getProperty("ObscuredToOthers"), false);
+    expect("core redo: nothing more to put back", canRedo(), false);
+    undo();
+    expect("core undo: taken back again", prop("Activated"), "");
+    // a new step clears Redo
+    final VASSAL.build.module.properties.MutableProperty lb = gm.getMutableProperty("LastBy");
+    final String lb0 = lb.getPropertyValue();
+    expect("core redo: there before a new step", canRedo(), true);
+    gm.sendAndLog(lb.setPropertyValue("French"));
+    expect("core redo: a new step clears it", canRedo(), false);
+    undo();
+    expect("core undo: the step taken back", lb.getPropertyValue(), lb0);
+    // an observer never undoes
+    gm.sendAndLog(lb.setPropertyValue("French"));
+    Check.side("");
+    expect("core undo: an observer cannot undo", canUndo(), false);
+    expect("core undo: an observer is told why", steps("whyNot"), "ui.undo.watching");
+    Check.side("French");
+    undo();
+    // the other side's step: the French may not undo past it; the Allies may
+    Check.side("Allies");
+    gm.sendAndLog(lb.setPropertyValue("Allies"));
+    Check.side("French");
+    expect("core undo: not past the other side's step", canUndo(), false);
+    expect("core undo: told it was the opponent's", steps("whyNot"), "ui.undo.ownOnly");
+    Check.side("Allies");
+    expect("core undo: the Allies may take back their own step", canUndo(), true);
+    undo();
+    expect("core undo: the Allies' step taken back", lb.getPropertyValue(), lb0);
+    Check.side("French");
+    // a step that showed hidden information or drew at random stays (a Showdown, a Reserve Pool draw)
+    final Method nup = engine.getClass().getClassLoader().loadClass("waterloo200.Ops").getDeclaredMethod("noUndoPast");
+    nup.invoke(null);
+    gm.sendAndLog(lb.setPropertyValue("French"));
+    expect("core undo: not past a reveal or a random draw", canUndo(), false);
+    expect("core undo: told why", steps("whyNot"), "ui.undo.revealed");
+    refresh.invoke(null, true);
+    expect("core undo: the button greyed", ub.isEnabled(), false);
+    expect("core undo: its hover says why", String.valueOf(ub.getToolTipText()).contains("showed hidden information, so it stays"), true);
+    // Vassal's own toolbar Undo takes the same road: it does nothing past the limit
+    gm.getBasicLogger();
+    final java.lang.reflect.Method vu = VASSAL.build.module.BasicLogger.class.getDeclaredMethod("undo");
+    vu.setAccessible(true);
+    vu.invoke(gm.getBasicLogger());
+    expect("core undo: Vassal's own undo cannot take it back", lb.getPropertyValue(), "French");
+    // Solitaire with no bot: no limit
+    Check.side("Solitaire");
+    expect("core undo: Solitaire has no limit", canUndo(), true);
+    undo();
+    expect("core undo: Solitaire took it back", lb.getPropertyValue(), lb0);
+    Check.side("French");
+  }
+
+  static void layoutAll(java.awt.Container c) {
+    c.doLayout();
+    for (java.awt.Component k : c.getComponents()) if (k instanceof java.awt.Container) layoutAll((java.awt.Container) k);
+  }
+
   static Object bar(String field) throws Exception {
     final java.lang.reflect.Field f = engine.getClass().getClassLoader().loadClass("waterloo200.Bar").getDeclaredField(field);
     f.setAccessible(true);
@@ -1256,7 +1390,7 @@ public class CheckRules extends VassalTest {
       expect("the refusal goes once the game moves on", bar("refused"), "");
       logged("beginner help: the Movement Phase once it has started", barHelp(), "the Movement Phase (6.2.2)");
       expect("movement phase: the button is gone", barLabels().contains("Start the Movement Phase"), false);
-      for (int i = 0; i < 6 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
+      for (int i = 0; i < 6 && canUndo(); i++) undo();
       expect("undone: no Impulse", prop("Impulse").isEmpty() || "None".equals(prop("Impulse")), true);
       expect("undone: d'Erlon concealed", b.getProperty("ObscuredToOthers"), true);
       // the last activation the Strategic Value allows starts the Movement Phase by itself (6.2.1, 6.2.2)
@@ -1271,7 +1405,7 @@ public class CheckRules extends VassalTest {
       }
       expect("activation limit: the Movement Phase begins by itself", prop("Moving"), "true");
       expect("activation limit: no Start button", barLabels().contains("Start the Movement Phase"), false);
-      for (int i = 0; i < n + 2 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
+      for (int i = 0; i < n + 2 && canUndo(); i++) undo();
       expect("activation limit: undone", prop("Activated"), "");
       // a Leader moved to be activated holds his place (6.2.1; Mark's game, 4 Dec 2026: Drouot moved with three
       // activated, then Milhaud was revealed as the fourth and Drouot was stuck, unnamed)
@@ -1322,7 +1456,7 @@ public class CheckRules extends VassalTest {
         press.invoke(null, back);
         expect("take back: he is back", area(walker), whome);
         VASSAL.counters.KeyBuffer.getBuffer().clear();
-        for (int i = 0; i < logged0 + 2 && barLabels().contains("Undo the last action"); i++) press.invoke(null, "Undo the last action");
+        for (int i = 0; i < logged0 + 2 && canUndo(); i++) undo();
         expect("pending Leader: undone", prop("Activated"), "");
       }
     }
