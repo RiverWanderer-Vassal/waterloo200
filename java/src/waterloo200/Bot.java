@@ -126,8 +126,11 @@ final class Bot {
   static void choices(List<Bar.Choice> out) {
     out.add(new Bar.Choice(Tr.t(paused ? "bot.resume" : "bot.pause"), () -> { paused = !paused; return new NullCommand(); }));
     if (paused) out.add(new Bar.Choice(Tr.t("bot.oneStep"), () -> {
+      final String side = due();
       final Command c = step();
-      return c;
+      // the bot's step, recorded as its side's: the player's Undo stops there (the core's Undo rules, Mark 9 Dec 2026)
+      if (c != null && !c.isNull()) Steps.as(side, () -> GameModule.getGameModule().sendAndLog(c.append(Game.set("LastBy", "Bot"))));
+      return null;
     }));
   }
 
@@ -155,7 +158,11 @@ final class Bot {
     if (manual || paused || busy || Engine.instance() == null) return;
     if (Engine.mySide().isEmpty() || due() == null) return;       // observers never drive the bot
     busy = true;
-    try { send(step()); }
+    try {
+      final String side = due();
+      final Command c = step();
+      Steps.as(side, () -> send(c));              // the bot's step, recorded as its side's (Steps)
+    }
     finally { busy = false; }
   }
 

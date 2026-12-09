@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
-Status on 6 December 2026:
-- **Version:** v0.34.20 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+Status on 9 December 2026:
+- **Version:** v0.35.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -380,7 +380,7 @@ Status on 6 December 2026:
   of the Impulse use `Engine.note` (logged, never refused), so a stack left by free play, a hand placement or an old
   save can never stop the game. Undo: `Bar.addUndo` offers "Undo the last action" (key `bar.undo`) whenever Vassal's
   own undo is enabled, enforced or free play; it runs the BasicLogger's undoAction (logged "UNDO:" for everyone).
-  Vassal's undo was there all along on the toolbar; Mark did not find it.
+  Vassal's undo was there all along on the toolbar; Mark did not find it. (Replaced in v0.35.0 by the core's Undo and Redo: see 2026-12-09.)
 
 - 2026-12-04: Mark asked for the sources of the About page's module history. Checked: the Vassal library page
   (https://vassalengine.org/library/projects/Waterloo_200) lists owner "flupperdeflup", publisher VentoNuovo Games,
@@ -729,6 +729,26 @@ Status on 6 December 2026:
 - 2026-12-06 (v0.34.15): synced core a7eb976. vmcore Reports, ReportForm, TestReport, GameLogs, ChatLog, LogSaver and
   LogNames are now CORE files (change them through the core thread); test/CheckReports.java runs in every build;
   module.json has a "report" block (service id, vendor, designer; tools/register-reports.py).
+
+- 2026-12-09 (v0.35.0): Undo and Redo follow the core's rules (Mark: "undo and redo follow the core rules established
+  by ccue, including buttons ... those should apply universally"; core 777e2e0, vassal-base v0.2.0 `vbase.undo`,
+  docs/core-rules.md "Undo and Redo"). `waterloo200.Steps`: wraps the BasicLogger's `logOutput` list once (a
+  `Recorder`), so EVERY logged command is recorded into a `VassalSteps` whatever made it (bar, drag, piece menu, bot,
+  the other player's step). Side of a step: from the other player if Vassal's server connection decoded it (a
+  `VASSAL.chat.*` frame on the stack); the bot's side via `Steps.as(side, ...)` in `Bot`; otherwise `Steps.me()`
+  (French/Allies; Solitaire with no bot = null, no limit; Solitaire with one bot = the side the bot does not play;
+  observer = watching). Revealed: `Ops.noUndoPast()` (Showdown 6.2.3.1.3, `Ops.random` draws, a block drawn by hand
+  from a Reserve Pool) flags the next logged step; `Engine.vet` forgets the flag when it refuses an action. Chat-only
+  and pointer commands (nothing to take back) are not steps. Our reading, kept from Mark's 4 Dec ask: revealing your
+  OWN block (activating a Leader) is not a reveal to the opponent's disadvantage, so it can be undone. The pair sits
+  at the right of the bar's button row (`Bar.row`/`undoRedo`); the bar's buttons are `vbase.ui.ReadableButton`;
+  keys via `UndoRedo.keys` (main window and windows it owns); Vassal's toolbar Undo claimed (`claimVassalUndo`).
+  "Undo the last action" (`bar.undo`, all languages) is gone; the `ui.undo.*`/`ui.redo.*` English is in
+  `data/i18n/ui/en.properties` for the translations thread. Reset the Impulse/phase are unchanged (forward actions,
+  only before the first Battle, so never past a Showdown). Tests: `CheckRules.coreUndo` (button, hover, never
+  logged, Redo, new step clears Redo, observer, other side's step, reveal, Vassal's undo, Solitaire);
+  the tests' own `act()` results are never logged, so `CheckRules.unsent()` forgets their draws; `out/bar-undo.png`
+  is a picture of the bar with the pair.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

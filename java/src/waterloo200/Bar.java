@@ -45,6 +45,8 @@ final class Bar {
   private static JTextArea text, refusal, coach;
   private static javax.swing.JScrollPane coachScroll;
   private static JPanel buttons;
+  /** The buttons' row: the choices, and Undo and Redo at its right (the core's pair; Mark, 9 Dec 2026). */
+  private static JPanel row, undoRedo;
   private static Timer timer;
   private static String key = "";
   private static String refused = "";
@@ -83,7 +85,14 @@ final class Bar {
     words.add(coachScroll, BorderLayout.CENTER);
     words.add(refusal, BorderLayout.SOUTH);
     panel.add(words, BorderLayout.NORTH);
-    panel.add(buttons, BorderLayout.CENTER);
+    row = new JPanel(new BorderLayout(8, 0));
+    row.setOpaque(false);
+    row.add(buttons, BorderLayout.CENTER);
+    undoRedo = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
+    undoRedo.setOpaque(false);
+    if (Steps.ui != null) undoRedo.add(Steps.pair());
+    row.add(undoRedo, BorderLayout.EAST);
+    panel.add(row, BorderLayout.CENTER);
     // the map's layered pane overlays its children by their alignment and maximum size (Vassal's InsetLayout): the bar
     // sits at the top left, as wide as the map's window, as tall as its words and buttons need
     panel.setAlignmentX(0f);
@@ -195,13 +204,13 @@ final class Bar {
     text.setSize(w - 20, 10);
     refusal.setSize(w - 20, 10);
     coach.setSize(w - 36, 10);
-    buttons.setSize(w - 20, 10);
+    buttons.setSize(w - 28 - undoRedo.getPreferredSize().width, 10);
     final int ch = Math.min(coach.getPreferredSize().height, Math.max(60, lp.getHeight() / 4));
     coachScroll.setPreferredSize(new java.awt.Dimension(w - 20, ch));
     int h = panel.getInsets().top + panel.getInsets().bottom + text.getPreferredSize().height
             + (refused.isEmpty() ? 0 : refusal.getPreferredSize().height)
             + (help.isEmpty() ? 0 : ch + 4)
-            + (buttons.isVisible() ? buttons.getPreferredSize().height : 0);
+            + (row.isVisible() ? Math.max(buttons.isVisible() ? buttons.getPreferredSize().height : 0, undoRedo.getPreferredSize().height) : 0);
     // the bar keeps its tallest height (for this width and help setting), so that it, and the map below it, stay put
     // from one step to the next (Mark, v0.6.0: "jerking the map between turns or actions is very annoying")
     final Object key = java.util.Arrays.asList(w, help.isEmpty());
@@ -220,7 +229,7 @@ final class Bar {
   /** Works out the prompt and the choices again if the game has moved on (or always, if forced). */
   static void refresh(boolean force) {
     final String g = gameNow();
-    final String k = g + "|" + refused + "|" + selected() + "|" + undoable();
+    final String k = g + "|" + refused + "|" + selected() + "|" + Steps.state();
     if (!force && k.equals(key)) return;
     // the refusal stays until the game itself moves on (an accepted action), not when a block is selected or the
     // Undo state changes (the review, 4 Dec 2026)
@@ -230,6 +239,7 @@ final class Bar {
     gameKey = g;
     key = k;
     work();
+    Steps.refresh();
     final String me = Engine.mySide();
     help = Coach.on() && Engine.instance() != null ? Coach.explain(me, "true".equals(Game.prop("Deployed")) ? actor() : null) : "";
     if (panel == null) return;
@@ -241,14 +251,14 @@ final class Bar {
     refusal.setVisible(!refused.isEmpty());
     buttons.removeAll();
     for (Choice c : choices) {
-      final JButton b = new JButton(c.label);
+      final JButton b = new vbase.ui.ReadableButton(c.label);
       b.setFocusable(false);
       b.addActionListener(e -> press(c));
       buttons.add(b);
     }
     // beginner help on or off (Mark, 3 Dec 2026), for anyone who has a side
     if (!me.isEmpty()) {
-      final JButton t = new JButton(Coach.on() ? Tr.t("bar.lessHelp") : Tr.t("bar.moreHelp"));
+      final JButton t = new vbase.ui.ReadableButton(Coach.on() ? Tr.t("bar.lessHelp") : Tr.t("bar.moreHelp"));
       t.setFocusable(false);
       t.setToolTipText(Tr.t("bar.helpTip"));
       t.addActionListener(e -> {
@@ -259,6 +269,7 @@ final class Bar {
       buttons.add(t);
     }
     buttons.setVisible(buttons.getComponentCount() > 0);
+    row.setVisible(buttons.isVisible() || !me.isEmpty());   // Undo and Redo for anyone who plays a side
     layout();
   }
 
@@ -343,7 +354,7 @@ final class Bar {
     final String phase = Game.prop("Phase");
     if ("Over".equals(phase)) {
       prompt = Tr.t("guide.over", Game.prop("Result").replaceAll("\\.+$", ""));   // one full stop, not two
-      if (!me.isEmpty()) addUndo();                    // an ending by a slip can be taken back (the review, 4 Dec 2026)
+      // an ending by a slip can be taken back with the bar's Undo (the review, 4 Dec 2026)
       return;
     }
     final String bot = Bot.due();
@@ -376,7 +387,6 @@ final class Bar {
           if (Engine.canResetPhase()) choices.add(new Choice(Tr.t("bar.resetPhase"), () -> act("resetPhase")));
           choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
         }
-        addUndo();
       }
       return;
     }
@@ -453,7 +463,6 @@ final class Bar {
         if (Engine.canReset()) choices.add(new Choice(Tr.t("bar.reset"), () -> act("reset")));
       }
     }
-    addUndo();
     choices.add(new Choice(Tr.t("bar.switchFree"), () -> {
       final int ok = JOptionPane.showConfirmDialog(map == null ? null : map.getView(),
           Tr.t("bar.switchFreeAsk"), "Waterloo 200",
@@ -634,42 +643,6 @@ final class Bar {
   }
 
   /**
-   * Takes back the last action (Vassal's own Undo, logged as "UNDO:" lines for everyone): an activation made by
-   * mistake, a move to the wrong Area (Mark, 4 Dec 2026: "no undo when I accidentally activate (reveal) a block").
-   */
-  private static void addUndo() {
-    // only for the player who made the last action, not the next player for the other side's (the review, 4 Dec 2026)
-    final String by = Game.prop("LastBy"), me = Engine.mySide();
-    if (!by.isEmpty() && !"Solitaire".equals(me) && !"Bot".equals(by) && !by.equals(Engine.sideOf(me))) return;
-    final javax.swing.Action undo = undoAction();
-    if (undo != null && undo.isEnabled()) {
-      choices.add(new Choice(Tr.t("bar.undo"), () -> { undo.actionPerformed(null); return null; }));
-    }
-  }
-
-  /**
-   * Whether Vassal's Undo is enabled now. Part of the bar's refresh key: an action that changes nothing else the key
-   * watches (a selected Leader revealed by accident, Mark 4 Dec 2026) must still bring up "Undo the last action".
-   */
-  static boolean undoable() {
-    final javax.swing.Action undo = undoAction();
-    return undo != null && undo.isEnabled();
-  }
-
-  /** Vassal's Undo (the logger's own action), or null. */
-  static javax.swing.Action undoAction() {
-    try {
-      final VASSAL.build.module.BasicLogger bl = GameModule.getGameModule().getBasicLogger();
-      if (bl == null || bl.isReplaying()) return null;
-      final java.lang.reflect.Field f = VASSAL.build.module.BasicLogger.class.getDeclaredField("undoAction");
-      f.setAccessible(true);
-      return (javax.swing.Action) f.get(bl);
-    } catch (Exception | LinkageError e) {
-      return null;
-    }
-  }
-
-  /**
    * A Battle fought step by step (Engine.battleStaged): the bar says what each side does now and offers the step to
    * the side whose turn it is; both see the revealed blocks, the losses taken, and the end (Mark, 4 Dec 2026).
    */
@@ -682,18 +655,14 @@ final class Bar {
         : Tr.t("bar.battleHits", bt.area.title, Tr.side(faction(bt.faction(loser))), bt.hits(loser));
     final boolean mine = solo || (!me.isEmpty() && Engine.sideOf(me).equals(actor));
     if (!mine) {
-      prompt = Tr.t("bar.waiting", Tr.side(actor), text);
       // one's own hits may be taken back until the other side has acted (Mark, 4 Dec 2026: "as long as no hidden
-      // information has been revealed since"): the loser while the winner has not taken his, the winner before the end
-      final boolean justTook = !me.isEmpty() && (("winner".equals(stage) && Engine.sideOf(me).equals(bt.sideOf(true)))
-                                                 || ("end".equals(stage) && Engine.sideOf(me).equals(bt.sideOf(false))));
-      if (justTook) addUndo();
+      // information has been revealed since"): the bar's Undo, under the core's limit (Steps)
+      prompt = Tr.t("bar.waiting", Tr.side(actor), text);
       return true;
     }
     prompt = text;
     if ("end".equals(stage)) choices.add(new Choice(Tr.t("bar.endBattle"), () -> act("endBattle")));
     else choices.add(new Choice(Tr.t("bar.takeHits", bt.hits(loser)), () -> takeHits(bt, loser)));
-    addUndo();
     return true;
   }
 

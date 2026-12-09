@@ -34,7 +34,9 @@ if [ $TESTS = 1 ]; then
   # Vassal's prefs, error log and caches for the tests go under out/, never into the player's own Vassal folder
   EXPECT="$EXPECT -DVASSAL.conf=$PWD/out/vassal/conf -DVASSAL.cache=$PWD/out/vassal/cache"
   for L in "$LIBMIN" "$LIB"; do
-    V=$(basename "$(dirname "$L")" | sed 's/^VASSAL-//')
+    # the version from Vassal's own jar (an installed Mac app's lib is in Contents/Resources, not VASSAL-<version>)
+    V=$(unzip -p "$L/Vengine.jar" git.properties 2>/dev/null | sed -n 's/^git\.version=//p' | tr -d '\r' || true)
+    [ -n "$V" ] || V=$(basename "$(dirname "$L")" | sed 's/^VASSAL-//')
     echo "--- tests on Vassal $V"
     SNAP=out/snapshot.png; [ "$L" = "$LIBMIN" ] && [ "$L" != "$LIB" ] && SNAP=out/snapshot-$MIN.png
     $RUN $EXPECT -Dvbase.test=true -cp "out/test:$L/*" Check "$VMOD" "$SNAP" | tee out/test.log

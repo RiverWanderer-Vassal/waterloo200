@@ -1,3 +1,12 @@
+v0.35.0
+- Undo and Redo as in every module of the series: an Undo and a Redo button at the right of the bar (turning
+  arrows; the hover says what each would do now, or why not), and the keys Ctrl+Z (Cmd+Z on a Mac) or Page Up to
+  undo, Ctrl+Y (Cmd+Shift+Z on a Mac) or Page Down to redo. Vassal's own Undo on the toolbar does the same.
+- Undo takes back your own steps one at a time, whatever made them (a button, a drag, a block's menu), never past
+  a Showdown, a random draw or the other side's step (the bot's too). Solitaire without the bot has no limit; an
+  observer cannot undo. An undo is no longer written in the chat (no more "UNDO:" lines). Redo puts back what you
+  undid, exactly as it was played, until you make a new step.
+- "Undo the last action" is no longer a bar button: the pair replaces it.
 v0.34.20
 - No change in play: the About and Mac Dock fixes now come from the shared vassal-base library, and the build's own
   checks are stricter.
