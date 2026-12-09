@@ -194,7 +194,7 @@ x.open('VASSAL.launch.BasicModule', ModuleOther1='', ModuleOther2='', VassalVers
 x.leaf(f'{PKG}.W200CommandEncoder' if custom else 'VASSAL.build.module.BasicCommandEncoder')
 x.open(V.P + 'Documentation')
 # Help > About is the module's own page (java About.java), in the player's language, placed by core's Vassal fix
-# (vmcore.vassalfix, which hides this About Screen's own item); the About Screen stays so that a build without the
+# (vbase.vassalfix, which hides this About Screen's own item); the About Screen stays so that a build without the
 # custom code (./build.sh --plain) still has an About, and gives the fix its picture for the Mac Dock icon
 x.leaf(V.P + 'documentation.AboutScreen', fileName=L.ABOUT_IMAGE, title=f'About {NAME}')
 x.leaf(V.P + 'documentation.BrowserHelpFile', contents='help', startingPage='index.html',
@@ -567,9 +567,10 @@ for f in ('LICENSE.txt', 'CREDITS.txt', 'CHANGELOG.txt'):
         shutil.copy(p, os.path.join(WORK, f))
 if custom:
     shutil.copytree(os.path.join(OUT, 'modcode', PKG), os.path.join(WORK, PKG))
-    # the shared pieces (java/src/vmcore: logs, chat place, films), made to move into vassal-module-core whole
-    if os.path.isdir(os.path.join(OUT, 'modcode', 'vmcore')):
-        shutil.copytree(os.path.join(OUT, 'modcode', 'vmcore'), os.path.join(WORK, 'vmcore'))
+    # the shared pieces: core's vmcore (logs, reports, films) and vassal-base's vbase (the Vassal fixes)
+    for shared in ('vmcore', 'vbase'):
+        if os.path.isdir(os.path.join(OUT, 'modcode', shared)):
+            shutil.copytree(os.path.join(OUT, 'modcode', shared), os.path.join(WORK, shared))
 
 vmod_name = f"{NAME.replace(' ', '')}_v{VERSION}.vmod"
 dist = os.path.join(ROOT, 'dist', vmod_name)

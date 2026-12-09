@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 6 December 2026:
-- **Version:** v0.34.19 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.34.20 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -492,6 +492,11 @@ Status on 6 December 2026:
   as a self-restart (ported from cc-ue-core, tested on Mark's iMac), pref "Show the module's name in the Mac Dock".
   `VassalFix.install(About::open)` is now the first line of `Engine.addTo` and returns true when this Player is about
   to halt for the named copy; `removeFrom` returns at once when `addTo` stopped early.
+
+- 2026-12-09 (v0.34.20): synced core 0e7be03: the Vassal fixes come from RiverWanderer-Vassal/vassal-base (v0.1.1,
+  `java/src/vbase/`); `Engine.addTo` calls `vbase.vassalfix.VassalFix.install(About::open)`. build.sh fails unless each
+  test run prints ALL OK (on a Mac the older Dock-name restart could cut headless tests short; cloud builds were not
+  affected). Built in the cloud; not yet delivered to iCloud.
 
 ## Module
 - **Data:** `data/areas.json` (115 Areas traced from the map: polygon, circle centre, terrain, Terrain Bonus,

@@ -1,5 +1,5 @@
-// CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
-package vmcore.vassalfix;
+// BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
+package vbase.vassalfix;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -19,16 +19,16 @@ import java.util.Optional;
  * is obstructing resolution of the issue").
  * <p>
  * Why: the Dock labels a Player, a bare java process, by its program file. Vassal's {@code -Xdock:name} already puts
- * the module's name in Launch Services, but the Dock ignores it (checked on Mark's iMac, 8 Dec 2026: LSDisplayName was
+ * the module's name in Launch Services, but the Dock ignores it (checked on macOS 26, 8 Dec 2026: LSDisplayName was
  * the module's, the bundle path {@code .../jre/bin/java}). So, as the module loads, its Player starts a copy of itself
  * through a link named after the module ({@code ~/Library/Application Support/Vassal Modules/dock/<name>/<name>},
  * pointing at the same java), with the same options, class path and arguments, and leaves once the copy is running.
- * The copy carries {@code -Dvmcore.dockNamed=1} and never restarts again. Mark's Vassal branch module-dock-name-wip
+ * The copy carries {@code -Dvbase.dockNamed=1} and never restarts again. Mark's Vassal branch module-dock-name-wip
  * does the same in the Module Manager.
  * <p>
  * Only on a Mac, only on a Vassal that does not do this itself (Mark's own build, which has
  * {@code VASSAL.launch.ModuleDockIcon}), never headless, and not when the player has turned it off (Preferences,
- * General: "Show the module's name in the Mac Dock"). The cost: the module opens a few seconds later (about 6 s on a
+ * Compatibility: "Show the module's name in the Mac Dock"). The cost: the module opens a few seconds later (about 6 s on a
  * 2016 MacBook), and the Module Manager no longer knows the module is open (its warning about editing a module in use).
  * The Player that leaves waits past Vassal's one-second launch check until the copy is up, then halts without writing
  * preferences. The copy logs to Vassal's errorLog as any Player does; its console goes to {@code console.log} beside
@@ -40,7 +40,11 @@ final class DockName {
   private DockName() { }
 
   /** The system property the restarted Player carries. */
-  static final String MARK = "vmcore.dockNamed";
+  static final String MARK = "vbase.dockNamed";
+  /** Set by a module's automated tests ({@code -Dvbase.test=true}, or in code before the module loads): never restart
+   * under test, where the halted first process would end the run before its checks (Here I Stand, built on a Mac,
+   * 9 Dec 2026: the tests stopped after the first check and still reported success). */
+  public static final String TEST = "vbase.test";
   /** The module preference that turns the restart off (stored value "false"). */
   static final String PREF = "vassalfix.dockName";
   /** Vassal takes a Player that ends within a second of its start for a failed launch (AbstractLaunchAction). */
@@ -63,6 +67,7 @@ final class DockName {
       if (System.getProperty(MARK) != null) return skip("restarted already: the Dock names this Player \"" + name + "\"");
       if (engineNamesDock()) return skip("this Vassal names the Dock itself");
       if (java.awt.GraphicsEnvironment.isHeadless()) return skip("headless");
+      if (Boolean.getBoolean(TEST)) return skip("under test");
       final VASSAL.build.GameModule gm = VASSAL.build.GameModule.getGameModule();
       if (gm != null && "false".equalsIgnoreCase(String.valueOf(gm.getPrefs().getStoredValue(PREF)))) return skip("turned off in Preferences");
       final String safe = linkName(name);

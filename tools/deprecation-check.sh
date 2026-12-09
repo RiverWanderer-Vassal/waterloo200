@@ -1,5 +1,5 @@
 #!/bin/bash
-# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
 # Fails if compiled module code calls anything Vassal lists as deprecated: Vassal would warn players with
 # "Obsolete Custom Code". (From the Racket Dice module, Nov 2026.)
 # Usage: tools/deprecation-check.sh <Vassal lib> <classes dir>

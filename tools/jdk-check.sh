@@ -1,5 +1,5 @@
 #!/bin/bash
-# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
 # Fails if module code uses a JDK-internal API. Vassal 3.8.2+ runs modules on its own bundled Java, and its
 # module class loader could not load sun.misc.Unsafe (CCA UE 0.1.143, Nov 2026). Standard Java (java.*, javax.*)
 # and Vassal's API only. Allowed: com.sun.management, behind a catch of Throwable.
