@@ -779,7 +779,7 @@ Status on 9 December 2026:
   stack-frame check for room commands, and still records them as the other player's step. `vbase.hands` arrived with
   the sync and isn't used: Waterloo 200 has no card hands.
 
-- 2026-12-09 (v0.35.5): synced core 30e9f66 (vassal-base v0.10.0). The Discord options ("Turn-based games…", "Sign in
+- 2026-12-09 (v0.35.5): synced core 6008707 (vassal-base v0.10.0). The Discord options ("Turn-based games…", "Sign in
   with Discord…") now come from vbase in Vassal's Tools menu. Waterloo 200 had no Discord menu items of its own, and its
   translations had no tb.* keys, so nothing needed removing. vbase.hands and vbase.sealed came with the sync and aren't
   used.
