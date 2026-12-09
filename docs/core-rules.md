@@ -25,6 +25,10 @@ rules with their reasons.
   makes it from `help/`, and `VassalTest` checks each Help page opens.
 
 ## What players see
+- **Never write `GameModule.getUserId()` anywhere.** It is derived from the player's Vassal password. Keep it out of
+  logs, saves, chat, reports, Discord and any service. Comparing it in memory with the roster's `playerId`, as Vassal
+  does, is fine. To name players, use the roster's player names. To tell computers apart, use a random id made for
+  the session (as `vbase.fair` does). Here I Stand found and fixed a leak (2026-12-09).
 - **Logs are essential.** Every game action reports in the chat log (a Report Action, `seq.report`), so a
   .vlog is a full record of the game that can be replayed and analysed. `Check.logged` tests it; a new
   command without a report line is not finished.
@@ -98,6 +102,21 @@ and is reported in the chat log (⚠), never blocked and never a popup. Solo, ho
   commands; put `roll.note` in the roll's log line; record the step as revealed for Undo. Never `new Random()` or
   Vassal's RNG for a game roll (picking at random from a roll: `roll.more()`).
 - **Privacy:** never a player's name or Vassal password in a description or label.
+
+## Turn-based play (every module; Mark, 2026-12-09)
+Players on different computers can play turn by turn, days apart, through the Fair Play service's rooms, as the C&C UE
+modules do: vassal-base `vbase.room` (vassal-base `docs/rooms.md`). Every command Vassal logs goes to the room, so the
+module needs no encoding of its own; the opponent fetches it, or gets it live while both are in the game. A move the
+service refuses (not this seat's turn, no connection) is kept, reported in the chat log (⚠) and sent with the next one.
+- **How a game uses it:** `TurnBased.start(host)` in `addTo` (Host: `serviceModule()` as for Fair Play; `awaiting()` =
+  the side whose decision comes next, or null once the game is over; `label()` = the scenario only; `sides()`, `turn()`,
+  `bot()`). Return `TurnBased.status()` from the Discord host's `turnBased()`. A module that wraps BasicLogger's
+  `logOutput` itself listens through `LogTap.listen` instead. Rolls in a turn-based game are always secured.
+- **Privacy:** seat names are sanitised side names; the room code is the only thing players share. Never a player's
+  name or Vassal password in a label.
+- **Test:** `TEST_PROPS="-Dvbase.diceUrl=http://127.0.0.1:8787" ./build.sh` against a local service (`wrangler dev`
+  with the module in MODULES) plays start, moves both ways and join (test/CheckTurnBased.java); without it only the
+  log hook is checked.
 
 ## Undo and Redo (every module; Mark, 2026-12-09)
 Mark: "undo and redo follow the core rules established by ccue, including buttons ... those should apply universally

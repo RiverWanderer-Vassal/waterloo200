@@ -37,8 +37,14 @@ java/src/vbase/fair/Fair.java
 java/src/vbase/fair/Draws.java
 java/src/vbase/fair/DiceService.java
 java/src/vbase/fair/FairPlay.java
+java/src/vbase/room/RoomLink.java
+java/src/vbase/room/Identity.java
+java/src/vbase/room/Frames.java
+java/src/vbase/room/LogTap.java
+java/src/vbase/room/TurnBased.java
 tools/sync-base.sh
 test/CheckVassalFix.java
+test/CheckTurnBased.java
 tools/deliver.sh
 tools/register-reports.py
 tools/deprecation-check.sh

@@ -17,6 +17,8 @@ final class DiscordHost implements DiscordStatus.Host {
   @Override public boolean settingUp() { return !"true".equals(Game.prop("Deployed")); }
   @Override public boolean bot() { return !Bot.sides().isEmpty(); }
   @Override public boolean over() { return "Over".equals(Game.prop("Phase")); }
+  /** A turn-based game on the server: "Your move" or whose move it is (vbase.room). */
+  @Override public String turnBased() { return vbase.room.TurnBased.status(); }
   @Override public String turn() {
     final int t = Game.intProp("Turn", 0);
     return t >= 1 && t <= 5 ? "Turn " + t + " " + Engine.timesOf(t) : null;
