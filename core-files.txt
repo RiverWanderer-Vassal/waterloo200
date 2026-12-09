@@ -62,6 +62,7 @@ test/CheckVassalFix.java
 test/CheckTurnBased.java
 test/CheckSealed.java
 tools/deliver.sh
+tools/get-art.sh
 tools/publish-release.sh
 tools/register-reports.py
 tools/deprecation-check.sh

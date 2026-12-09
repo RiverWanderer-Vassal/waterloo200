@@ -194,7 +194,13 @@ core copies it at a release tag into `java/src/vbase/` with `tools/sync-base.sh`
 ## Art and files
 - **Assets are saved twice:** in the repo (`assets/`, or `ART_DIR` for art that may not be committed) and in
   the delivery folder (`tools/deliver.sh` copies `assets/`). Never leave a made or fixed asset only in `out/`.
-- Commit only art you may share. Publisher scans stay out of git (`ART_DIR`).
+- Commit only art you may share. Publisher scans stay out of the module's git. They live in Mark's private art
+  repos, one per publisher (`RiverWanderer-Vassal/art-gmt`, `art-vento-nuovo`, `art-victory-games`; Mark,
+  2026-12-09): `<game>/art/` is exactly what the build reads as `ART_DIR`, `<game>/sources/` the originals,
+  `<game>/MANIFEST.sha256` the checksums. Name it in module.json, `"art": {"repo": "RiverWanderer-Vassal/art-vento-nuovo",
+  "path": "waterloo-200/art"}`: `./build.sh` then uses it (fetched by `tools/get-art.sh` on the first build into
+  `~/.cache/vassal-module-art`, never iCloud, Dropbox or Documents; run `tools/get-art.sh` to update it). `ART_DIR`
+  or an `art-private/` folder still win when present. New or fixed publisher art goes into the art repo by PR.
 - **Delivery:** `tools/deliver.sh` puts the build in the delivery folder (`deliverDir` in `module.json`) under
   the same file name every time, with one stub `<Name>-v<version>.txt` beside it (version, checksum, a
   `Previous:` line); the old stub goes when the new one arrives (one in, one out).

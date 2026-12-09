@@ -103,7 +103,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
   private Timer flush;
   private JButton button;
   /** seat id to side, for this game's sides. */
-  private final Map<String, String> sideOf = new LinkedHashMap<>();
+  final Map<String, String> sideOf = new LinkedHashMap<>();
 
   TurnBased(Host host) { this.host = host; }
 
@@ -177,6 +177,61 @@ public final class TurnBased implements GameComponent, CommandEncoder {
   /** Whether the commands being executed now came from the room (the opponent's moves, or the start when joining), not from this player: an Undo record, for one, leaves them out. */
   public static boolean applying() { final TurnBased t = running; return t != null && t.applying; }
 
+  // ------------------------------------------------------------ the pending-moves badge (vbase.pending)
+
+  private static volatile String badgeSource, badgeLabel;
+  private static Timer badgeTimer;
+
+  /**
+   * Feeds the pending-moves badge with this module's turn-based games waiting on this player, as source
+   * {@code source} with this label: the module calls it while the player has the badge on (it is off by default), and
+   * with a null source when they turn it off (then {@code Pending.remove(source)} clears the list). The list comes
+   * from the service's game list when the player is signed in with Discord, otherwise from the open game alone. It
+   * is sent at once, after each move either way, and every five minutes while the module is open.
+   */
+  public static synchronized void badge(String source, String label) {
+    badgeSource = source; badgeLabel = label == null ? source : label;
+    if (badgeTimer != null) { badgeTimer.stop(); badgeTimer = null; }
+    if (source == null) return;
+    badgeTimer = new Timer(5 * 60 * 1000, e -> badge());
+    badgeTimer.start();
+    badge();
+  }
+
+  /** Sends the badge list again (after a move); nothing unless the module turned the badge on. */
+  static void badge() { final TurnBased t = running; if (t != null && badgeSource != null) t.net.execute(t::badgeNow); }
+
+  /** On the network thread. */
+  void badgeNow() {
+    final String source = badgeSource, label = badgeLabel;
+    if (source == null) return;
+    final List<vbase.pending.Entry> out = new ArrayList<>();
+    final String module = host.serviceModule();
+    final String page = DiceService.url.replaceAll("/+$", "") + "/turn-based?m=" + enc(module) + "&g=";
+    try {
+      final RoomLink.Players.Games gs = RoomLink.Players.games(DiceService.url, identity().notesSecret());
+      for (RoomLink.Players.Game g : gs.games) {
+        if (!module.equals(g.module) || !g.myMove || g.ended != null || g.timedOut || g.game == null) continue;
+        out.add(new vbase.pending.Entry(g.game, label, g.scenario == null ? "" : g.scenario, g.opponent() == null ? "" : g.opponent(),
+          millis(g.lastAt), page + enc(g.game)));
+      }
+    }
+    catch (Exception notSignedIn) {
+      // no list without Discord (or no network): only the game open here, which this computer knows itself
+      final String g = game, mine = sideOf.get(seat), next = host.awaiting();
+      if (g == null) return;
+      if (next != null && next.equals(mine)) out.add(new vbase.pending.Entry(g, label, host.label(), "", System.currentTimeMillis(), page + enc(g)));
+    }
+    vbase.pending.Pending.report(source, label, out);
+  }
+
+  private static String enc(String s) { return java.net.URLEncoder.encode(s == null ? "" : s, java.nio.charset.StandardCharsets.UTF_8); }
+  private static long millis(String iso) {
+    if (iso == null) return 0;
+    try { return java.time.Instant.parse(iso).toEpochMilli(); } catch (RuntimeException e) { }
+    try { return java.time.OffsetDateTime.parse(iso.replace(' ', 'T') + (iso.matches(".*[Zz+].*") ? "" : "Z")).toInstant().toEpochMilli(); } catch (RuntimeException e) { return 0; }
+  }
+
   /** For the Discord status: "Turn-based · your move" or "Turn-based · waiting for French", or null when not one. */
   public static String status() {
     final TurnBased t = running;
@@ -223,6 +278,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
             l.send(s, tk, n, parts.get(p), false, lastPart ? next : new RoomLink.Awaiting(s, "turn", host.turn()));
             sent = n;
           }
+          if (i == texts.size() - 1) badgeNow();
         }
         catch (Exception e) {
           // not this side's decision in the room (or no network): keep it for this player's next move
@@ -260,6 +316,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
       if (a.awaiting != null && seat != null && seat.equals(a.awaiting.seat)) { warnedHeld = false; if (!held.isEmpty()) flushNow(); }
     }
     refresh();
+    if (!actions.isEmpty()) badge();
   }
 
   private void execute(String encoded) {
@@ -372,7 +429,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
           game = g; seat = mySeat; link = l; token = tk; applied = parts.size(); sent = parts.size();
           remember(g, mySeat);
           FairPlay.useGame(g);
-          goLive(); refresh();
+          goLive(); refresh(); badge();
           gm.warn(t("tb.started.log", side));
           try { Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(g), null); }
           catch (RuntimeException ignored) { }
@@ -453,7 +510,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     });
     apply(all);
     takeSide(sideOf.get(mySeat));
-    goLive();
+    goLive(); badge();
     GameModule.getGameModule().warn(t("tb.joined.log", sideOf.get(mySeat)));
     say.accept(null);
   }
@@ -468,7 +525,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     for (String s : host.sides()) sideOf.put(seatId(s), s);
     FairPlay.useGame(g);
     resync();
-    goLive();
+    goLive(); badge();
     refresh();
   }
 
