@@ -144,11 +144,12 @@ final class Steps {
 
   /**
    * Whether the command being logged came from the other player: Vassal's server connection decoded it, or the
-   * turn-based room applied it (vbase.room.TurnBased.execute).
+   * turn-based room is applying it (vbase.room.TurnBased.applying()). Recorded as the other player's step, so this
+   * player's Undo stops there.
    */
   private static boolean incoming() {
-    return StackWalker.getInstance().walk(s -> s.anyMatch(f -> f.getClassName().startsWith("VASSAL.chat.")
-        || "vbase.room.TurnBased".equals(f.getClassName()) && "execute".equals(f.getMethodName())));
+    return vbase.room.TurnBased.applying()
+        || StackWalker.getInstance().walk(s -> s.anyMatch(f -> f.getClassName().startsWith("VASSAL.chat.")));
   }
 
   /** The step as the log says it (its first line), for Undo's hover. */

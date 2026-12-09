@@ -23,6 +23,17 @@ public final class Identity {
   Identity(byte[] root) { this.root = root.clone(); }
 
   /** The identity kept in this folder (made on first use). */
+  private static Identity local;
+  /** This player's identity on this computer: in Vassal's settings folder (-Dvbase.identityDir for tests: two players on one computer). */
+  public static synchronized Identity local() {
+    if (local == null) {
+      final String dir = System.getProperty("vbase.identityDir");
+      try { local = in(dir != null ? java.nio.file.Paths.get(dir) : VASSAL.Info.getConfDir().toPath()); }
+      catch (IOException e) { throw new IllegalStateException(e); }
+    }
+    return local;
+  }
+
   public static Identity in(Path folder) throws IOException {
     final Path f = folder.resolve("vbase-identity");
     if (Files.isRegularFile(f)) {

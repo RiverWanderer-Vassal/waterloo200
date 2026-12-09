@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.3 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.35.4 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -774,6 +774,10 @@ Status on 9 December 2026:
   through `vbase.room.LogTap` (one tap on BasicLogger.logOutput for every user) and counts a command applied by the room
   (`TurnBased.execute` on the stack) as the other player's, like one from Vassal's server (`VASSAL.chat.*`).
   `test/CheckTurnBased.java` (core) checks the tap; room play needs a local service (TEST_PROPS, see core-rules).
+
+- 2026-12-09 (v0.35.4): synced core c655bc7 (vassal-base v0.6.1). Steps uses `TurnBased.applying()` in place of the
+  stack-frame check for room commands, and still records them as the other player's step. `vbase.hands` arrived with
+  the sync and isn't used: Waterloo 200 has no card hands.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

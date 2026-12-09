@@ -158,6 +158,8 @@ public final class TurnBased implements GameComponent, CommandEncoder {
 
   /** Whether the game open now is a turn-based game on the server. */
   public static boolean active() { final TurnBased t = running; return t != null && t.game != null; }
+  /** Whether the commands being executed now came from the room (the opponent's moves, or the start when joining), not from this player: an Undo record, for one, leaves them out. */
+  public static boolean applying() { final TurnBased t = running; return t != null && t.applying; }
 
   /** For the Discord status: "Turn-based · your move" or "Turn-based · waiting for French", or null when not one. */
   public static String status() {
@@ -663,14 +665,10 @@ public final class TurnBased implements GameComponent, CommandEncoder {
   }
 
   Identity identity() {
-    if (identity == null) {
-      // -Dvbase.identityDir: tests only, two players on one computer
-      final String dir = System.getProperty("vbase.identityDir");
-      try { identity = Identity.in(dir != null ? java.nio.file.Paths.get(dir) : Info.getConfDir().toPath()); }
-      catch (Exception e) { throw new IllegalStateException(e); }
-    }
+    if (identity == null) identity = Identity.local();
     return identity;
   }
+
 
   /** The seat this computer holds in a game, from the hidden preference. */
   String remembered(String g) {
