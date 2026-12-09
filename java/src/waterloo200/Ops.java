@@ -247,9 +247,44 @@ public final class Ops {
     return out;
   }
 
-  public static <T> T random(List<T> l) {
-    if (!l.isEmpty()) noUndoPast();                 // a random draw is not taken back and drawn again (the review)
-    return l.isEmpty() ? null : l.get(GameModule.getGameModule().getRNG().nextInt(l.size()));
+  /**
+   * Picks one at random, for what the description says (Fair Play dice: docs/core-rules.md "Fair Play dice", vassal-base
+   * vbase.fair; Mark, 9 Dec 2026). The first draw of an action is one Fair Play roll (secured by the service in a game
+   * between players on different computers, checked on every other computer); the action's further draws come from the
+   * same roll's seed (roll.more()). The roll's command and its note go with the action ({@link #withRolls}), and a
+   * random draw is never taken back and drawn again (the review; Undo).
+   */
+  public static <T> T random(String what, List<T> l) {
+    if (l.isEmpty()) return null;
+    noUndoPast();
+    if (roll == null) {
+      roll = vbase.fair.FairPlay.roll(what, 1, l.size());
+      rollWhat = what;
+      return l.get(roll.faces[0] - 1);
+    }
+    return l.get(roll.more().next(l.size()));
+  }
+
+  /** This action's Fair Play roll, or null before its first draw. */
+  private static vbase.fair.FairPlay.Roll roll;
+  private static String rollWhat;
+
+  /** A new action: no roll yet (Engine.act). */
+  static void newAction() { roll = null; rollWhat = null; }
+
+  /**
+   * The action's command with its roll before it (the other computers check the roll first) and the roll's note in the
+   * log; the roll is dropped with an action that sends nothing (a refused one). Then a new action begins.
+   */
+  static Command withRolls(Command c) {
+    final vbase.fair.FairPlay.Roll r = roll;
+    final String what = rollWhat;
+    newAction();
+    if (r == null || c == null || c.isNull()) return c;
+    Command out = r.command.isNull() ? new NullCommand() : r.command;
+    out = out.append(c);
+    if (!r.note.isEmpty()) out = out.append(log(what + ": " + r.note + "."));
+    return out;
   }
 
   /**

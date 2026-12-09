@@ -33,6 +33,10 @@ java/src/vbase/discord/DiscordPipe.java
 java/src/vbase/discord/DiscordPresence.java
 java/src/vbase/discord/Json.java
 java/src/vbase/discord/DiscordStatus.java
+java/src/vbase/fair/Fair.java
+java/src/vbase/fair/Draws.java
+java/src/vbase/fair/DiceService.java
+java/src/vbase/fair/FairPlay.java
 tools/sync-base.sh
 test/CheckVassalFix.java
 tools/deliver.sh

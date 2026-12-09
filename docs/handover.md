@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.35.2 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -756,6 +756,16 @@ Status on 9 December 2026:
   `waterloo200`, prefs tab View.TAB, settingUp = not Deployed, bot, over = Phase Over, turn "Turn N (hh:mm to hh:mm)".
   Same preference key and levels, so settings carry over. The entries above about `DiscordStatus` describe the old
   copy. `CheckDiscord` now checks vbase.discord's lines and transport through DiscordHost.
+
+- 2026-12-09 (v0.35.2): Fair Play draws (core 0c1ecb0, vassal-base v0.4.0 `vbase.fair`; core-rules "Fair Play dice";
+  asked by the multiplayer thread for Mark's "multiplayer support (fairplay ...)"). `FairHost`: service module
+  "Waterloo200" (in the service's MODULES), label "Waterloo, 18 June 1815", prefs tab View.TAB, `secure()` default (two
+  or more people seated). Every game draw is `Ops.random(what, list)`: an action's first draw is one
+  `FairPlay.roll(what, 1, n)`, its further draws come from `roll.more()`; `Engine.act` calls `Ops.newAction()` and
+  `Ops.withRolls(c)` puts the roll's command first and its note in the log (dropped with a refused action). Each draw
+  marks the step revealed for Undo. Not through Fair Play: the bot's own decisions (Bot.rng, Vassal's RNG; bot games
+  are never secured) and a block drawn by hand from a Reserve Pool deck (Vassal's deck shuffle). `CheckFair` tests
+  solo (nothing extra) and two people seated (roll first, note, travels as text).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
