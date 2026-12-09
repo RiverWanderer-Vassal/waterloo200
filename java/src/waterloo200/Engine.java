@@ -60,6 +60,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (vbase.vassalfix.VassalFix.install(About::open)) return;
     instance = this;
     vbase.fair.FairPlay.start(FairHost.INSTANCE);   // Fair Play draws between players (Mark, 9 Dec 2026)
+    vbase.room.TurnBased.start(RoomHost.INSTANCE);  // turn-based play on the server, after Fair Play (Mark, 9 Dec 2026)
     Data.load();
     Steps.install();                    // Undo and Redo, the core's rules (Mark, 9 Dec 2026)
     View.install();

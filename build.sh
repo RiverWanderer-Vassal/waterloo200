@@ -39,7 +39,7 @@ if [ $TESTS = 1 ]; then
     [ -n "$V" ] || V=$(basename "$(dirname "$L")" | sed 's/^VASSAL-//')
     echo "--- tests on Vassal $V"
     SNAP=out/snapshot.png; [ "$L" = "$LIBMIN" ] && [ "$L" != "$LIB" ] && SNAP=out/snapshot-$MIN.png
-    $RUN $EXPECT -Dvbase.test=true -cp "out/test:$L/*" Check "$VMOD" "$SNAP" | tee out/test.log
+    $RUN $EXPECT -Dvbase.test=true ${TEST_PROPS:-} -cp "out/test:$L/*" Check "$VMOD" "$SNAP" | tee out/test.log
     # a test process that stopped early (e.g. halted for a restart) can exit 0: success is the "ALL OK" line
     grep -qx "ALL OK" out/test.log || { echo "TESTS FAILED: no ALL OK on Vassal $V"; exit 1; }
     [ "$L" = "$LIB" ] && break

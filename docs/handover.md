@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.2 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.35.3 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -766,6 +766,14 @@ Status on 9 December 2026:
   marks the step revealed for Undo. Not through Fair Play: the bot's own decisions (Bot.rng, Vassal's RNG; bot games
   are never secured) and a block drawn by hand from a Reserve Pool deck (Vassal's deck shuffle). `CheckFair` tests
   solo (nothing extra) and two people seated (roll first, note, travels as text).
+
+- 2026-12-09 (v0.35.3): turn-based play (core 9661a96, vassal-base v0.5.0 `vbase.room`; core-rules "Turn-based play";
+  the multiplayer thread for Mark). `RoomHost`: seats French and Allies, `awaiting()` = `Bar.actor()` (French before
+  deployment; in Reorganization with no actor, the Initiative holder, who ends the turn; null when Phase is Over),
+  turn = the Turn property, bot = any bot side. `DiscordHost.turnBased()` = `TurnBased.status()`. Steps now listens
+  through `vbase.room.LogTap` (one tap on BasicLogger.logOutput for every user) and counts a command applied by the room
+  (`TurnBased.execute` on the stack) as the other player's, like one from Vassal's server (`VASSAL.chat.*`).
+  `test/CheckTurnBased.java` (core) checks the tap; room play needs a local service (TEST_PROPS, see core-rules).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

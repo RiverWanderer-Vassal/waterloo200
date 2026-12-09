@@ -1,3 +1,8 @@
+v0.35.3
+- Turn-based play on the server: play against someone on another computer turn by turn, days apart if you like,
+  without swapping files. The new Turn-based button on the toolbar starts a game (you get a room code to share) or
+  joins one; you see each other's moves live when both are in. Only the side whose decision comes next can move.
+  Games against the bot stay on your computer.
 v0.35.2
 - Fair Play draws: in a game between players on different computers, every random result (the deployment, a
   Reinforcement draw, the Chemin Creux unit, the Prussian arrivals) is drawn through the Fair Play service, signed and

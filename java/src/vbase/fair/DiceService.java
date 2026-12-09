@@ -32,7 +32,7 @@ public final class DiceService {
   public static final class Refused extends Exception {
     private static final long serialVersionUID = 1L;
     public final int status;
-    Refused(int status, String msg) { super(msg); this.status = status; }
+    public Refused(int status, String msg) { super(msg); this.status = status; }
     /** A capacity limit, not cheating: the roll may be made here, unsecured. */
     public boolean capacity() { return status == 503 || (status == 409 && String.valueOf(getMessage()).contains("limit")); }
   }

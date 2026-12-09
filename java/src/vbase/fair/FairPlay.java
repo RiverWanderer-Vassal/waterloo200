@@ -141,7 +141,18 @@ public final class FairPlay implements GameComponent, CommandEncoder {
   }
 
   private boolean wanted() {
-    try { return host.secure(); } catch (RuntimeException e) { return false; }
+    try { return host.secure() || also.getAsBoolean(); } catch (RuntimeException e) { return false; }
+  }
+
+  private static java.util.function.BooleanSupplier also = () -> false;
+
+  /** Another reason to secure this game's rolls (a turn-based game on the server: vbase.room). */
+  public static void alsoSecure(java.util.function.BooleanSupplier s) { if (s != null) also = s; }
+
+  /** Uses this game record on the service (a turn-based game's room shares its id); from the next roll on. */
+  public static void useGame(String id) {
+    final FairPlay f = running;
+    if (f != null && id != null && !id.equals(f.game)) { f.game = id; f.last = 0; f.seen.clear(); }
   }
 
   private boolean on() { return pref == null || !Boolean.FALSE.equals(pref.getValue()); }

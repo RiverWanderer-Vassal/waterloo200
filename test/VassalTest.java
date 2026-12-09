@@ -124,6 +124,8 @@ public class VassalTest {
       if (!"false".equals(System.getProperty("expect.custom"))) CheckReports.run(gm);
       // VASSAL FIX, to be removed with vassal-base vbase.vassalfix (core-rules, "Vassal fixes")
       if (!"false".equals(System.getProperty("expect.custom"))) CheckVassalFix.run(gm);
+      // turn-based play (core-rules, "Turn-based play"); the room itself only with a local service
+      if (!"false".equals(System.getProperty("expect.custom"))) CheckTurnBased.run(gm);
       if (a.length > 1) snapshot(a[1]);
     }
     catch (Throwable t) {

@@ -118,33 +118,12 @@ final class Steps {
   // ------------------------------------------------------------------ recording every logged step
 
   /**
-   * Every command Vassal logs passes through its logger's list (BasicLogger.log: logOutput.add), for this player's
-   * own steps and for the other player's alike. The list is wrapped once, so that each one is recorded here.
+   * Every command Vassal logs, this player's own steps and the other player's alike, through vassal-base's one tap on
+   * the logger (vbase.room.LogTap; shared with turn-based play, core-rules "Turn-based play").
    */
-  @SuppressWarnings("unchecked")
   private static void hook() {
-    try {
-      final BasicLogger bl = GameModule.getGameModule().getBasicLogger();
-      if (bl == null) return;
-      final java.lang.reflect.Field f = BasicLogger.class.getDeclaredField("logOutput");
-      f.setAccessible(true);
-      final List<Command> was = (List<Command>) f.get(bl);
-      if (was instanceof Recorder) return;
-      f.set(bl, new Recorder(was));
-    }
-    catch (ReflectiveOperationException | RuntimeException e) {
-      GameModule.getGameModule().warn("Undo could not follow the game's steps: " + e);
-    }
-  }
-
-  private static final class Recorder extends ArrayList<Command> {
-    private static final long serialVersionUID = 1L;
-    Recorder(List<Command> from) { super(from); }
-    @Override public boolean add(Command c) {
-      final boolean r = super.add(c);
-      try { logged(c); } catch (RuntimeException e) { e.printStackTrace(); }
-      return r;
-    }
+    vbase.room.LogTap.listen(Steps::logged);
+    if (!vbase.room.LogTap.ensure()) GameModule.getGameModule().warn("Undo could not follow the game's steps.");
   }
 
   private static void logged(Command c) {
@@ -163,9 +142,13 @@ final class Steps {
     steps.record(c, label(c), side, wasRevealing);
   }
 
-  /** Whether the command being logged came from the other player (Vassal's server connection decodes it). */
+  /**
+   * Whether the command being logged came from the other player: Vassal's server connection decoded it, or the
+   * turn-based room applied it (vbase.room.TurnBased.execute).
+   */
   private static boolean incoming() {
-    return StackWalker.getInstance().walk(s -> s.anyMatch(f -> f.getClassName().startsWith("VASSAL.chat.")));
+    return StackWalker.getInstance().walk(s -> s.anyMatch(f -> f.getClassName().startsWith("VASSAL.chat.")
+        || "vbase.room.TurnBased".equals(f.getClassName()) && "execute".equals(f.getMethodName())));
   }
 
   /** The step as the log says it (its first line), for Undo's hover. */
