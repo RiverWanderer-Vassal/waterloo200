@@ -22,8 +22,15 @@ SRC="dist/${NAME}_v${VERSION}.vmod"
 mkdir -p "$DIR"
 DEST="$DIR/$NAME.vmod"
 
-if [ -f "$DEST" ] && command -v lsof >/dev/null && lsof "$DEST" >/dev/null 2>&1; then
-  echo "NOT DELIVERED: $DEST is open (in Vassal?). Close it and run this again."; exit 1
+# Who has the module open: system services that only read files (macOS's virtual machines, Spotlight, iCloud and
+# backup) don't count (Here I Stand, 2026-12-09: com.apple.Virtualization.VirtualMachine held every iCloud file).
+# Any other holder may be Vassal, whose Player can carry the module's own name on a Mac (the Dock-name fix).
+IGNORE='^(com\.apple\.Virtu.*|mds|mds_stores|mdworker.*|bird|cloudd|fileproviderd|backupd.*|QuickLook.*|revisiond|filecoordinationd)$'
+if [ -f "$DEST" ] && command -v lsof >/dev/null; then
+  HOLDERS=$(lsof +c 0 -Fc "$DEST" 2>/dev/null | sed -n 's/^c//p' | grep -Ev "$IGNORE" | sort -u || true)
+  if [ -n "$HOLDERS" ]; then
+    echo "NOT DELIVERED: $DEST is open in: $(echo "$HOLDERS" | paste -sd, -). Close it (in Vassal?) and run this again."; exit 1
+  fi
 fi
 
 OLD=$(ls "$DIR/$NAME"-v*.txt 2>/dev/null | head -1 || true)

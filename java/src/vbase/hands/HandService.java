@@ -34,9 +34,16 @@ public final class HandService {
   public static final class Claim { public String seat, pub, sig; public List<Hands.Slot> held = new ArrayList<>(); }
 
   /** Registers a game (made with {@link DiceService#newGame}) for hidden hands: its deck (card names, public) and seats. */
-  public static void register(String game, List<String> deck, List<Seat> seats) throws Exception {
+  public static void register(String game, List<String> deck, List<Seat> seats) throws Exception { register(game, deck, new ArrayList<>(), seats); }
+
+  /** As {@link #register(String, List, List)}, with copies of deck cards set aside until {@link #deck} adds them. */
+  public static void register(String game, List<String> deck, List<String> aside, List<Seat> seats) throws Exception {
     StringBuilder b = new StringBuilder("{\"deck\":[");
     for (int i = 0; i < deck.size(); i++) { if (i > 0) b.append(','); b.append(q(deck.get(i))); }
+    if (!aside.isEmpty()) {
+      b.append("],\"aside\":[");
+      for (int i = 0; i < aside.size(); i++) { if (i > 0) b.append(','); b.append(q(aside.get(i))); }
+    }
     b.append("],\"seats\":[");
     for (int i = 0; i < seats.size(); i++) { Seat s = seats.get(i); if (i > 0) b.append(','); b.append("{\"seat\":").append(q(s.seat)).append(",\"army\":").append(q(s.army)).append(s.bot ? ",\"bot\":true" : "").append('}'); }
     post("/games/" + game + "/hands", b.append("]}").toString());
@@ -66,6 +73,51 @@ public final class HandService {
         throw e;
       }
     }
+  }
+
+  /** A public draw for a rule that reads a drawn card (its CP, its text): dealt to the table ({@link Hands#TABLE}), shown
+   *  at once. Numbered with the deals. Every computer checks {@link Hands#dealSigned} with seat "*" and each card with
+   *  {@link Hands#matches}; give the cards back or keep them out of the deck as the rule says. */
+  public static Draw draw(String game, int d, String actionHash, int count) throws Exception {
+    final Deal r = deal(game, d, actionHash, Hands.TABLE, count);
+    final Draw out = new Draw(); out.deal = r;
+    final String body = lastBody.get();
+    final Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"fp\":\"[0-9a-f]{64}\",\"locked\":null,\"card\":\"([^\"]*)\",\"salt\":\"([^\"]*)\"\\}").matcher(body);
+    while (m.find()) out.cards.add(new Hands.Card(Integer.parseInt(m.group(1)), m.group(2), m.group(3)));
+    return out;
+  }
+  /** A public draw: the signed deal and its cards, face up. */
+  public static final class Draw { public Deal deal; public List<Hands.Card> cards = new ArrayList<>(); }
+
+  /** A card passed to another seat: the slot as the new seat holds it (new fingerprint, locked to it), and the service's signature. */
+  public static final class Pass { public String from, to, sig; public Hands.Slot slot; public boolean repeat; }
+
+  /** Moves a held card to another seat without showing it to anyone else (a gift, a card taken at random from a hand:
+   *  choose the slot on public information first). Every computer checks {@link Hands#passSigned} and moves the slot. */
+  public static Pass pass(String game, int k, String to, String actionHash) throws Exception {
+    final String b = post("/games/" + game + "/hands/pass", "{\"k\":" + k + ",\"to\":" + q(to) + ",\"actionHash\":" + q(actionHash.toLowerCase()) + "}");
+    final Pass p = new Pass();
+    p.from = field(b, "from"); p.to = field(b, "to"); p.sig = field(b, "sig"); p.repeat = b.contains("\"repeat\":true");
+    final Matcher m = Pattern.compile("\"locked\":\"([A-Za-z0-9+/=]+)\"").matcher(b);
+    p.slot = new Hands.Slot(Integer.parseInt(field(b, "k")), field(b, "fp"), m.find() ? m.group(1) : null);
+    return p;
+  }
+
+  /** Shows a seat's hand privately to another seat (an event that reviews a hand): the owner's slots, locked to the
+   *  viewer under the owner's contexts. The viewer opens them with its own key and checks each against the owner's slots. */
+  public static List<Hands.Slot> show(String game, String owner, String viewer, String actionHash, String reason) throws Exception {
+    return slots(post("/games/" + game + "/hands/show", "{\"owner\":" + q(owner) + ",\"viewer\":" + q(viewer) + ",\"actionHash\":" + q(actionHash.toLowerCase())
+        + ",\"reason\":" + q(reason.length() > 80 ? reason.substring(0, 80) : reason) + "}"), "cards");
+  }
+
+  /** Cards set aside at registration join the deck (add), or cards in the deck are set aside (out): new cards that
+   *  enter on a later turn, cards the rules remove. Returns the cards left in the deck. */
+  public static int deck(String game, String actionHash, List<String> add, List<String> out) throws Exception {
+    final StringBuilder b = new StringBuilder("{\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"add\":[");
+    for (int i = 0; i < add.size(); i++) { if (i > 0) b.append(','); b.append(q(add.get(i))); }
+    b.append("],\"aside\":[");
+    for (int i = 0; i < out.size(); i++) { if (i > 0) b.append(','); b.append(q(out.get(i))); }
+    return Integer.parseInt(field(post("/games/" + game + "/hands/deck", b.append("]}").toString()), "left"));
   }
 
   /** The highest deal number the service has made for a game (from its public record), or 0. */
@@ -118,7 +170,9 @@ public final class HandService {
   private static String get(String path) throws Exception {
     return check(HTTP.send(HttpRequest.newBuilder(URI.create(base() + path)).timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString()));
   }
+  private static final ThreadLocal<String> lastBody = new ThreadLocal<>();
   private static String check(HttpResponse<String> res) throws DiceService.Refused {
+    lastBody.set(res.body());
     if (res.statusCode() != 200 && res.statusCode() != 201) {
       Matcher m = Pattern.compile("\"error\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(res.body());
       throw new DiceService.Refused(res.statusCode(), m.find() ? m.group(1) : res.body());
@@ -139,7 +193,7 @@ public final class HandService {
     int at = json.indexOf("\"" + name + "\":[");
     if (at < 0) return out;
     int end = json.indexOf(']', at);
-    Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"fp\":\"([0-9a-f]{64})\",\"locked\":(null|\"([A-Za-z0-9+/=]+)\")\\}").matcher(json.substring(at, end + 1));
+    Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"fp\":\"([0-9a-f]{64})\",\"locked\":(null|\"([A-Za-z0-9+/=]+)\")[^{}]*\\}").matcher(json.substring(at, end + 1));
     while (m.find()) out.add(new Hands.Slot(Integer.parseInt(m.group(1)), m.group(2), m.group(4)));
     return out;
   }

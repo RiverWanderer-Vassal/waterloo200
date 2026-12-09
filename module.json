@@ -2,7 +2,7 @@
   "name": "Waterloo 200",
   "short": "W200",
   "package": "waterloo200",
-  "version": "0.35.4",
+  "version": "0.35.5",
   "description": "Waterloo 200 (Vento Nuovo Games): the battle of 18 June 1815, with rules checks, fog of war and battle calculator",
   "vassalVersion": "3.8.0",
   "sides": [
