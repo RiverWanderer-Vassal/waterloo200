@@ -86,6 +86,19 @@ Online / Turn-based with where the game stands ("Turn 3") or "Game over", with t
   "Vassal" Discord application (Developer Portal > Rich Presence > Art Assets); keep a copy in the repo and in the
   delivery folder's `Discord/` (Mark, 2026-12-03).
 
+## Fair Play dice (every module that rolls; Mark, 2026-12-09)
+Games between people on different computers roll through the Fair Play service, as the C&C UE modules do: vassal-base
+`vbase.fair` (vassal-base `docs/fair-play.md`). Every roll is signed by the service, bound to what it is for, numbered,
+and checked on every other computer as it arrives; a roll that fails a check, or one made without the service, stands
+and is reported in the chat log (⚠), never blocked and never a popup. Solo, hot-seat and bot games roll locally.
+- **How a game uses it:** `FairPlay.start(host)` in `addTo` (Host: `serviceModule()` = the module's report id, which
+  must be in the service's MODULES; `label()` = the scenario only; the option in the game's preferences tab). Make
+  **every** roll through `FairPlay.roll(description, count, sides)`: the description is public text that says what the
+  roll is for ("Combat at the farm, turn 3: 4 blocks"); send `roll.command` with the step, **before** the step's own
+  commands; put `roll.note` in the roll's log line; record the step as revealed for Undo. Never `new Random()` or
+  Vassal's RNG for a game roll (picking at random from a roll: `roll.more()`).
+- **Privacy:** never a player's name or Vassal password in a description or label.
+
 ## Undo and Redo (every module; Mark, 2026-12-09)
 Mark: "undo and redo follow the core rules established by ccue, including buttons ... those should apply universally
 with my vassal modules". The rules, buttons and keys are vassal-base's `vbase.undo` (vassal-base `docs/undo.md`,

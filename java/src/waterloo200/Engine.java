@@ -59,6 +59,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     // the module's name, and then it stops here (true) before setting anything else up.
     if (vbase.vassalfix.VassalFix.install(About::open)) return;
     instance = this;
+    vbase.fair.FairPlay.start(FairHost.INSTANCE);   // Fair Play draws between players (Mark, 9 Dec 2026)
     Data.load();
     Steps.install();                    // Undo and Redo, the core's rules (Mark, 9 Dec 2026)
     View.install();
@@ -408,7 +409,9 @@ public class Engine extends AbstractConfigurable implements GameComponent {
       return Bot.step();
     default:
       FIRED.clear();
-      final Command c = vet(doAct(action, a));
+      Ops.newAction();
+      // the action's Fair Play roll, if it drew at random, goes first and its note into the log (vbase.fair)
+      final Command c = Ops.withRolls(vet(doAct(action, a)));
       FIRED.clear();
       return marked(c);
     }
@@ -490,7 +493,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         for (String icon : a.icons) {
           final List<Game.Block> fit = new ArrayList<>();
           for (Game.Block b : waiting) if (b.u.icon().equals(icon)) fit.add(b);
-          final Game.Block pick = Ops.random(fit);
+          final Game.Block pick = Ops.random("Setup (4.0): the French and British armies deployed at random", fit);
           if (pick == null) continue;
           waiting.remove(pick);
           c = c.append(Ops.setStep(pick, 0)).append(Ops.conceal(pick)).append(Ops.place(pick, a, 0));
@@ -2034,7 +2037,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     if (mine >= a.stack) return c.append(check("6.2.3.1.2", "a Chemin Creux unit may not overstack " + a.title + "."));
     final List<Game.Block> fit = new ArrayList<>();
     for (Game.Block b : Ops.inPool("British")) if (b.u.corps.equals(a.chemin) && !b.u.brunswick()) fit.add(b);
-    final Game.Block pick = Ops.random(fit);
+    final Game.Block pick = Ops.random("Chemin Creux at " + a.title + ", turn " + Game.prop("Turn") + ": a British unit from the Reserve Pool", fit);
     if (pick == null) return c.append(Ops.log("Chemin Creux: no " + ("orange".equals(a.chemin) ? "orange" : "light blue")
                                               + " unit is left in the British Reserve Pool."));
     final Set<String> done = Game.setProp("CheminDone");
@@ -2070,7 +2073,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     final Set<String> arriving = Game.setProp("Arriving");
     int n = 0;
     for (int i = 0; i < sv && !pool.isEmpty(); i++) {
-      final Game.Block b = Ops.random(pool);
+      final Game.Block b = Ops.random(faction + " Reinforcements, turn " + Game.prop("Turn") + ": drawn from the Reserve Pool", pool);
       pool.remove(b);
       n++;
       if (b.faction() == 'P') {
@@ -2154,7 +2157,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
         for (Game.Block b : Game.blocks()) if (b.faction() == 'P' && "TL".equals(b.u.type) && k.equals(b.u.corps) && b.onMap()) arrived = true;
         if (!arrived) left.add(k);
       }
-      final String pick = Ops.random(left);
+      final String pick = Ops.random("Prussian Scheduled Arrivals, turn " + turn + ": the corps (OR 10.0)", left);
       if (pick != null) corps = pick;
     }
     final Data.Area area = Data.AREAS.get(BLACK.getOrDefault(corps, "50"));
@@ -2170,7 +2173,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     }
     if ("blue".equals(corps)) { go.addAll(inf); go.addAll(cav); inf.clear(); cav.clear(); }
     else {
-      final Game.Block i = Ops.random(inf), k = Ops.random(cav);
+      final Game.Block i = Ops.random("Prussian Scheduled Arrivals, turn " + turn + ": an infantry and a cavalry unit", inf);
+      final Game.Block k = Ops.random("Prussian Scheduled Arrivals, turn " + turn + ": an infantry and a cavalry unit", cav);
       if (i != null) { go.add(i); inf.remove(i); }
       if (k != null) { go.add(k); cav.remove(k); }
     }

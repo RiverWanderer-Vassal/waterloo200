@@ -1,3 +1,8 @@
+v0.35.2
+- Fair Play draws: in a game between players on different computers, every random result (the deployment, a
+  Reinforcement draw, the Chemin Creux unit, the Prussian arrivals) is drawn through the Fair Play service, signed and
+  checked on every other computer; the log says "Fair Play roll N" beside it, or why it was not secured. Nothing is
+  ever refused. Solo and bot games draw on your own computer as before. Preferences > Waterloo 200 can turn it off.
 v0.35.1
 - No change in play: the Discord status now comes from the shared vassal-base library, as in every module. Your
   "Show on my Discord status" setting carries over.
