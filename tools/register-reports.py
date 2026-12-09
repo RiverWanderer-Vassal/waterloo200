@@ -13,7 +13,7 @@ Reads "report" in module.json: {"id": "Waterloo200", "vendor": "...", "designer"
                         .github/workflows/categories.yml   the names that give the categories
                         README.md                          the module in the list
 Run it once per module, then open a pull request in each repo; Mark deploys the service
-(cd ~/Documents/GitHub/fairplay-service && npm run deploy). Changes nothing that is already there.
+(npm run deploy in his fairplay-service clone). Changes nothing that is already there.
 """
 import json, os, re, sys
 

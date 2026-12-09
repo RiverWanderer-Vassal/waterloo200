@@ -1,0 +1,137 @@
+// BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
+package vbase.pending;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The copies of Vassal installed on this computer, for the helper's "Open Vassal" items (Mark, 9 Dec 2026: "offer
+ * the option to start the vassal MM or select from differently installed versions"). Looks in Applications (and the
+ * user's own) on a Mac for apps named VASSAL..., in Program Files on Windows for VASSAL-x.y.z folders, and in the
+ * home folder and /opt on Linux. Newest version first.
+ */
+public final class Installs {
+  private Installs() { }
+
+  /** One copy of Vassal. */
+  public static final class Copy {
+    /** What starts it: the .app on a Mac, VASSAL.exe on Windows, VASSAL.sh on Linux. */
+    public final Path start;
+    /** Its version, e.g. "3.8.4"; "" when unknown. */
+    public final String version;
+    /** Its name for the menu, e.g. "VASSAL 3.7.30" or "VASSAL BigMac". */
+    public final String name;
+
+    Copy(Path start, String version, String name) {
+      this.start = start;
+      this.version = version == null ? "" : version;
+      this.name = name;
+    }
+
+    /** "Vassal 3.8.4", with the copy's own name when that says more (e.g. "Vassal 3.8.4 (VASSAL BigMac)"). */
+    public String label() {
+      final String v = "Vassal" + (version.isEmpty() ? "" : " " + version);
+      final String plain = name.replaceAll("(?i)^vassal[ -]*", "").trim();
+      return plain.isEmpty() || plain.equals(version) ? v : v + " (" + name + ")";
+    }
+
+    @Override public String toString() { return label(); }
+  }
+
+  /** The copies on this computer, newest first. */
+  public static List<Copy> find() {
+    final String os = Install.os();
+    final Path home = Install.home();
+    final List<Path> roots = new ArrayList<>();
+    if (os.equals("mac")) {
+      roots.add(Path.of("/Applications"));
+      roots.add(home.resolve("Applications"));
+    } else if (os.equals("win")) {
+      for (String v : new String[] {"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"}) {
+        final String p = System.getenv(v);
+        if (p != null) roots.add(Path.of(p));
+      }
+    } else {
+      roots.add(home);
+      roots.add(Path.of("/opt"));
+    }
+    return find(roots, os);
+  }
+
+  static List<Copy> find(List<Path> roots, String os) {
+    final List<Copy> out = new ArrayList<>();
+    for (Path r : roots) {
+      if (!Files.isDirectory(r)) continue;
+      try (DirectoryStream<Path> ds = Files.newDirectoryStream(r)) {
+        for (Path p : ds) {
+          final String n = p.getFileName().toString();
+          if (!n.toLowerCase().startsWith("vassal")) continue;
+          final Copy c = os.equals("mac") ? mac(p, n) : os.equals("win") ? win(p, n) : linux(p, n);
+          if (c != null) out.add(c);
+        }
+      } catch (IOException | RuntimeException x) {
+        // not readable: skip
+      }
+    }
+    out.sort((a, b) -> {
+      final int v = Install.compare(b.version, a.version);
+      return v != 0 ? v : a.name.compareToIgnoreCase(b.name);
+    });
+    return out;
+  }
+
+  private static Copy mac(Path p, String n) {
+    if (!n.toLowerCase().endsWith(".app") || !Files.isDirectory(p)) return null;
+    final Path plist = p.resolve("Contents").resolve("Info.plist");
+    if (!Files.isRegularFile(plist)) return null;
+    String v = "";
+    try {
+      final String t = new String(Files.readAllBytes(plist), StandardCharsets.UTF_8);
+      final Matcher m = Pattern.compile("<key>CFBundleShortVersionString</key>\\s*<string>([^<]*)</string>").matcher(t);
+      if (m.find()) v = m.group(1).trim();
+    } catch (IOException x) {
+      // version unknown
+    }
+    return new Copy(p, v, n.substring(0, n.length() - 4));
+  }
+
+  private static Copy win(Path p, String n) {
+    final Path exe = p.resolve("VASSAL.exe");
+    return Files.isRegularFile(exe) ? new Copy(exe, versionFromName(n), n) : null;
+  }
+
+  private static Copy linux(Path p, String n) {
+    final Path sh = p.resolve("VASSAL.sh");
+    return Files.isRegularFile(sh) ? new Copy(sh, versionFromName(n), n) : null;
+  }
+
+  static String versionFromName(String n) {
+    final Matcher m = Pattern.compile("(\\d+(?:\\.\\d+)+)").matcher(n);
+    return m.find() ? m.group(1) : "";
+  }
+
+  /** Starts that copy's Module Manager. */
+  static void start(Copy c) throws IOException {
+    final String os = Install.os();
+    final List<String> cmd = new ArrayList<>();
+    if (os.equals("mac")) {
+      cmd.add("open");
+      cmd.add("-n");                // a new one even if another copy of Vassal is open
+      cmd.add(c.start.toString());
+    } else if (os.equals("win")) {
+      cmd.add(c.start.toString());
+    } else {
+      cmd.add("/bin/sh");
+      cmd.add(c.start.toString());
+    }
+    new ProcessBuilder(cmd).directory(c.start.getParent().toFile()).redirectErrorStream(true)
+      .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+  }
+}

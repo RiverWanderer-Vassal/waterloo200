@@ -18,6 +18,10 @@ LIB=$(tools/vassal-lib.sh)            # current Vassal
 LIBMIN=$(tools/vassal-lib.sh "$MIN")  # oldest supported Vassal
 
 rm -rf out && mkdir -p out
+# Every file of the shared base must be a core file, or tools/sync-core.sh leaves it out of the modules.
+for f in $(find java/src/vbase -type f 2>/dev/null | sort); do
+  grep -qxF "$f" core-files.txt || { echo "FAIL: $f is not in core-files.txt"; exit 1; }
+done
 if [ $PLAIN = 0 ] && [ -n "$(find java/src -name '*.java' 2>/dev/null)" ]; then
   tools/jdk-check.sh java
   javac -Xlint:-options --release 11 -encoding UTF-8 -cp "$LIBMIN/*" -d out/modcode $(find java/src -name '*.java')

@@ -46,6 +46,17 @@ java/src/vbase/hands/Hands.java
 java/src/vbase/hands/HandService.java
 java/src/vbase/hands/HiddenHands.java
 java/src/vbase/sealed/Sealed.java
+java/src/vbase/ui/ToolsMenu.java
+java/src/vbase/pending/Pending.java
+java/src/vbase/pending/Entry.java
+java/src/vbase/pending/Json.java
+java/src/vbase/pending/Collector.java
+java/src/vbase/pending/Helper.java
+java/src/vbase/pending/Icon.java
+java/src/vbase/pending/Install.java
+java/src/vbase/pending/Installs.java
+java/src/vbase/pending/Settings.java
+java/src/vbase/pending/Updates.java
 tools/sync-base.sh
 test/CheckVassalFix.java
 test/CheckTurnBased.java
