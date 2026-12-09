@@ -117,6 +117,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     gm.getGameState().addGameComponent(t);
     running = t;
     FairPlay.alsoSecure(TurnBased::active);
+    vbase.sealed.Sealed.alsoWanted(TurnBased::active);
     if (gm.isEditorOpen()) return;
     LogTap.listen(TurnBased::logged);
     t.games = new StringConfigurer(PREF_GAMES, null, "");
@@ -127,6 +128,21 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     t.button.setToolTipText(t.t("tb.tip"));
     t.button.addActionListener(e -> t.menu().show(t.button, 0, t.button.getHeight()));
     if (gm.getToolBar() != null) gm.getToolBar().add(t.button);
+    SwingUtilities.invokeLater(t::toolsMenu);
+  }
+
+  /** Tools > Turn-based games… and Sign in with Discord…, below Vassal's dividing line, as in the C&C UE modules. */
+  void toolsMenu() {
+    final JMenuItem games = new JMenuItem(t("tb.tools.games"));
+    games.setToolTipText(t("tb.tools.gamesTip"));
+    games.addActionListener(e -> {
+      final java.awt.Component near = button != null && button.isShowing() ? button : GameModule.getGameModule().getPlayerWindow().getContentPane();
+      menu().show(near, 0, near == button ? button.getHeight() : 0);
+    });
+    final JMenuItem notes = new JMenuItem(t("tb.tools.discord"));
+    notes.setToolTipText(t("tb.tools.discordTip"));
+    notes.addActionListener(e -> discordNotes());
+    vbase.ui.ToolsMenu.add(java.util.Arrays.asList(games, notes));
   }
 
   /**
@@ -501,18 +517,63 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     });
   }
 
-  /** Discord notes when it is this player's move: links their Discord account in the browser. */
-  void discord() {
-    final String secret = identity().notesSecret();
-    net.execute(() -> {
-      try {
-        final RoomLink.Notes n = RoomLink.Notes.me(DiceService.url, secret);
-        if (n.linked) { SwingUtilities.invokeLater(() -> info(t("tb.discord.linked", n.name != null ? n.name : n.discordName))); return; }
-        final String url = RoomLink.Notes.linkUrl(DiceService.url, secret);
-        SwingUtilities.invokeLater(() -> { info(t("tb.discord.link")); BrowserSupport.openURL(url); });
-      }
-      catch (Exception e) { SwingUtilities.invokeLater(() -> info(t("tb.discord.failed", e.getMessage()))); }
+  /**
+   * Sign in with Discord… (the C&C UE modules' "Discord notes" window): this player's Discord sign-in, and whether new
+   * games and this game ping them when it is their move. The server talks to Discord; this window only shows and sets
+   * the choices. Everything over the network runs off the event thread.
+   */
+  void discordNotes() {
+    final String url = DiceService.url, secret = identity().notesSecret();
+    final JPanel p = new JPanel(new java.awt.GridBagLayout());
+    final java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
+    c.gridx = 0; c.gridy = 0; c.anchor = java.awt.GridBagConstraints.WEST; c.insets = new java.awt.Insets(4, 4, 4, 4); c.fill = java.awt.GridBagConstraints.HORIZONTAL;
+    final javax.swing.JLabel status = new javax.swing.JLabel(t("tb.discord.checking"));
+    final vbase.ui.ReadableButton signIn = new vbase.ui.ReadableButton(t("tb.discord.signIn")), unlink = new vbase.ui.ReadableButton(t("tb.discord.unlink")),
+        again = new vbase.ui.ReadableButton(t("tb.discord.refresh"));
+    final JPanel row = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+    row.add(signIn); row.add(unlink); row.add(again);
+    c.gridwidth = 2; p.add(status, c); c.gridy++; p.add(row, c); c.gridy++; c.gridwidth = 1;
+    final String[] modes = { t("tb.discord.modeDm"), t("tb.discord.modeNone") };
+    final JComboBox<String> def = new JComboBox<>(modes);
+    p.add(new javax.swing.JLabel(t("tb.discord.newGames")), c); c.gridx = 1; p.add(def, c); c.gridx = 0; c.gridy++;
+    final RoomLink l = this.link; final String st = seat; final RoomLink.SeatToken tk = token;
+    final JComboBox<String> here = l != null && st != null ? new JComboBox<>(new String[] { t("tb.discord.modeDefault"), modes[0], modes[1] }) : null;
+    if (here != null) { p.add(new javax.swing.JLabel(t("tb.discord.thisGame")), c); c.gridx = 1; p.add(here, c); c.gridx = 0; c.gridy++; }
+    c.gridwidth = 2;
+    p.add(new javax.swing.JLabel("<html><body style='width:420px;color:#555'>" + t("tb.discord.about") + "</body></html>"), c);
+    final boolean[] loading = { true };
+    final java.util.function.Consumer<String> saveMode = mode -> net.execute(() -> {
+      try { RoomLink.Notes.defaultMode(url, secret, mode); }
+      catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("tb.discord.failed", ex.getMessage()))); }
     });
+    final Runnable load = () -> net.execute(() -> {
+      try {
+        final RoomLink.Notes n = RoomLink.Notes.me(url, secret);
+        SwingUtilities.invokeLater(() -> {
+          loading[0] = true;
+          status.setText(!n.enabled ? t("tb.discord.notSetUp") : n.linked ? t("tb.discord.signedInAs", n.name != null ? n.name : n.discordName) : t("tb.discord.notLinked"));
+          signIn.setEnabled(n.enabled && !n.linked); unlink.setEnabled(n.linked);
+          final boolean none = "none".equals(n.defaultMode);
+          def.setSelectedIndex(none ? 1 : 0);
+          loading[0] = false;
+          if (n.linked && !none && !"dm".equals(n.defaultMode)) saveMode.accept("dm");
+        });
+      }
+      catch (Exception e) { SwingUtilities.invokeLater(() -> { status.setText(t("tb.discord.failed", e.getMessage())); signIn.setEnabled(false); unlink.setEnabled(false); }); }
+    });
+    signIn.addActionListener(e -> net.execute(() -> {
+      try { final String u = RoomLink.Notes.linkUrl(url, secret); SwingUtilities.invokeLater(() -> { BrowserSupport.openURL(u); status.setText(t("tb.discord.linkOpened")); }); }
+      catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("tb.discord.failed", ex.getMessage()))); }
+    }));
+    unlink.addActionListener(e -> net.execute(() -> { try { RoomLink.Notes.unlink(url, secret); } catch (Exception ignored) { } load.run(); }));
+    again.addActionListener(e -> load.run());
+    def.addActionListener(e -> { if (!loading[0]) saveMode.accept(def.getSelectedIndex() == 1 ? "none" : "dm"); });
+    if (here != null) here.addActionListener(e -> {
+      final int i = here.getSelectedIndex(); final String mode = i == 0 ? null : i == 1 ? "dm" : "none";
+      net.execute(() -> { try { l.notify(st, tk, mode); } catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("tb.discord.failed", ex.getMessage()))); } });
+    });
+    load.run();
+    JOptionPane.showMessageDialog(window(), p, t("tb.discord.title"), JOptionPane.PLAIN_MESSAGE);
   }
 
   /** Claims the game when the side to move ran out of time on the move timer. */
@@ -568,8 +629,8 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     join.addActionListener(e -> joinRoom());
     m.add(join);
     m.addSeparator();
-    final JMenuItem d = new JMenuItem(t("tb.menu.discord"));
-    d.addActionListener(e -> discord());
+    final JMenuItem d = new JMenuItem(t("tb.tools.discord"));
+    d.addActionListener(e -> discordNotes());
     m.add(d);
     return m;
   }
@@ -723,7 +784,6 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     ENGLISH.put("tb.menu.pass", "Pass the move to…");
     ENGLISH.put("tb.menu.claim", "Claim the game: {0} ran out of time");
     ENGLISH.put("tb.menu.record", "The game's Fair Play record");
-    ENGLISH.put("tb.menu.discord", "Discord notes when it is my move…");
     ENGLISH.put("tb.start.title", "Start a turn-based game");
     ENGLISH.put("tb.start.side", "Your side:");
     ENGLISH.put("tb.start.timer", "Move timer (a reminder half way; when it runs out the other side may claim the game):");
@@ -746,9 +806,27 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     ENGLISH.put("tb.pass.title", "Pass the move");
     ENGLISH.put("tb.pass.ask", "Pass the move to:");
     ENGLISH.put("tb.pass.log", "{0} passes the move to {1}.");
-    ENGLISH.put("tb.discord.linked", "Discord notes are on: you are signed in as {0}. When it is your move and you are not in the game, the Vassal Discord app tells you.");
-    ENGLISH.put("tb.discord.link", "Your browser opens Discord's sign-in page. Once you agree, the Vassal Discord app tells you when it is your move in a turn-based game.");
-    ENGLISH.put("tb.discord.failed", "Could not reach the server for Discord notes: {0}");
+    // as the C&C UE modules word them (CCN UE ui.discord.*, ui.server.menu)
+    ENGLISH.put("tb.tools.games", "Turn-based games…");
+    ENGLISH.put("tb.tools.gamesTip", "Your turn-based games, held on the server, or a code from your opponent: open one and play your part. No files to swap.");
+    ENGLISH.put("tb.tools.discord", "Sign in with Discord…");
+    ENGLISH.put("tb.tools.discordTip", "Sign in with Discord: you are the same player on every computer, and when it is your move in a turn-based game you are pinged on the Vassal Integration Services Discord server.");
+    ENGLISH.put("tb.discord.title", "Discord notes");
+    ENGLISH.put("tb.discord.checking", "Asking the server…");
+    ENGLISH.put("tb.discord.notLinked", "Discord is not linked.");
+    ENGLISH.put("tb.discord.signedInAs", "Signed in with Discord as {0}.");
+    ENGLISH.put("tb.discord.signIn", "Sign in with Discord");
+    ENGLISH.put("tb.discord.unlink", "Unlink");
+    ENGLISH.put("tb.discord.refresh", "Refresh");
+    ENGLISH.put("tb.discord.newGames", "New games:");
+    ENGLISH.put("tb.discord.thisGame", "This game:");
+    ENGLISH.put("tb.discord.modeDm", "Notes on");
+    ENGLISH.put("tb.discord.modeNone", "No notes");
+    ENGLISH.put("tb.discord.modeDefault", "As for new games");
+    ENGLISH.put("tb.discord.about", "Your sign-in and your notes go through the Vassal Integration Services Discord server: join it with the button on the page that opens when you sign in. Each turn-based game opens a channel there that names itself (the game, the scenario, the players and a game number). When it is your move, only you are pinged in it, with a button back into the game; others hear nothing unless they choose to follow the channel. A game with no channel sends you a direct message instead. The channel closes 48 hours after the game ends. Chatting there is optional.");
+    ENGLISH.put("tb.discord.notSetUp", "Discord notes are not switched on on the server yet.");
+    ENGLISH.put("tb.discord.linkOpened", "Approve in your browser, then press Refresh.");
+    ENGLISH.put("tb.discord.failed", "The server could not be asked ({0}).");
     ENGLISH.put("tb.claimed", "The game was claimed on time.");
     ENGLISH.put("tb.bot", "A bot plays a side in this game, so it stays on this computer: bot games are never turn-based.");
     ENGLISH.put("tb.fewSides", "This game needs two or more sides for turn-based play.");

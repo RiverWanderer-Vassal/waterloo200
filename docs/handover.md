@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.4 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.35.5 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -778,6 +778,11 @@ Status on 9 December 2026:
 - 2026-12-09 (v0.35.4): synced core c655bc7 (vassal-base v0.6.1). Steps uses `TurnBased.applying()` in place of the
   stack-frame check for room commands, and still records them as the other player's step. `vbase.hands` arrived with
   the sync and isn't used: Waterloo 200 has no card hands.
+
+- 2026-12-09 (v0.35.5): synced core 6008707 (vassal-base v0.10.0). The Discord options ("Turn-based games…", "Sign in
+  with Discord…") now come from vbase in Vassal's Tools menu. Waterloo 200 had no Discord menu items of its own, and its
+  translations had no tb.* keys, so nothing needed removing. vbase.hands and vbase.sealed came with the sync and aren't
+  used.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

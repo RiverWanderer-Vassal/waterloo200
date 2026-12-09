@@ -104,6 +104,17 @@ public final class Hands {
   /** The message the service signs for a seat's claim (or new key): "cchand1c|<module>|<gameId>|<seat>|<pub>". */
   public static String claimMessage(String module, String gameId, String seat, String pub) { return VERSION + "c|" + module + "|" + gameId + "|" + seat + "|" + pub; }
   /** Whether the service dealt these slots to this seat for this action (every computer checks, replays included). */
+  /** The message the service signs for a card passed to another seat: "cchand1p|<module>|<gameId>|<actionHash>|<from>|<to>|<k>:<fp>" (fp: the card's new fingerprint). */
+  public static String passMessage(String module, String gameId, String actionHash, String from, String to, Slot slot) {
+    return VERSION + "p|" + module + "|" + gameId + "|" + actionHash.toLowerCase() + "|" + from + "|" + to + "|" + slot;
+  }
+  /** Whether the service passed this card from one seat to another for this action (every computer checks; the slot moves to the new seat). */
+  public static boolean passSigned(String module, String gameId, String actionHash, String from, String to, Slot slot, String sig) {
+    return Fair.signed(passMessage(module, gameId, actionHash, from, to, slot), sig);
+  }
+  /** The seat of a public draw (HandService.draw): cards shown at once, checked like any other with this seat. */
+  public static final String TABLE = "*";
+
   public static boolean dealSigned(String module, String gameId, int d, String actionHash, String seat, List<Slot> slots, String sig) {
     return Fair.signed(dealMessage(module, gameId, d, actionHash, seat, slots), sig);
   }

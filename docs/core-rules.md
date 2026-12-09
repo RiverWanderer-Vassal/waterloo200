@@ -130,8 +130,23 @@ save, log or Synchronize then holds another player's hand. Solo, hot-seat and bo
 - **Decide on public information:** a rule that needs a hidden card (a random discard) picks the slot from public
   information and then `HandService.reveal`s it; nothing may pause or answer differently because of a card the
   other side cannot see.
+- **Extras** (vassal-base `docs/hands.md`): pass a held card to another seat (`HandService.pass`), a private review
+  of another seat's hand (`show`), a public draw for a rule that reads a drawn card (`draw`), cards that join or leave
+  the deck mid-game (`register` with `aside`, `deck`). Each is checked on every computer, as deals and plays are.
 - **Privacy:** the seat key comes from the player's identity on this computer (`vbase.room.Identity`), never from
   Vassal's getUserId().
+
+## Sealed choices (every module with secret simultaneous choices; Mark, 2026-12-09: on by default)
+A choice the rules make in secret and at the same time (both sides assign units, bid, pick orders) is sealed on each
+computer and opened together: vassal-base `vbase.sealed` (vassal-base `docs/sealed.md`). The other side learns only
+that the choice was made, until every side has made it.
+- **How a game uses it:** `Sealed.start(host)` in `addTo`; `Sealed.seal(what, side, text)` when a side commits (send
+  and execute the command); when `Sealed.allSealed(what, sides...)`, each side's computer sends `Sealed.open(what, side)`;
+  apply the choice in `Host.opened` on every computer. Keep the pieces off the map or masked until then: their moves would
+  show the choice. A mismatch is reported in the chat log (⚠), never blocked.
+- **Default:** on in games between people on different computers and in turn-based rooms (preference "Seal secret
+  choices"); solo, hot-seat and bot games open at once. Opening is a reveal for Undo.
+- **Privacy:** `what` names the choice and turn; never a player's name or Vassal password.
 
 ## Undo and Redo (every module; Mark, 2026-12-09)
 Mark: "undo and redo follow the core rules established by ccue, including buttons ... those should apply universally
@@ -197,3 +212,15 @@ core copies it at a release tag into `java/src/vbase/` with `tools/sync-base.sh`
   `Release: vX.Y.Z`. Give links to PRs, issues and branches whenever you mention them.
 - Bump the version and add a `module/CHANGELOG.txt` line with every build that is delivered.
 - Don't distribute the module publicly until `docs/copyright.md` says it may be.
+- **Releases go through the public issues repo** (Mark, 2026-12-09: "pushing all public releases via the public
+  issues repo ... should be a general rule"; "we do also need a way to publish dev releases"). Every release a
+  player or tester downloads is a GitHub release on `RiverWanderer-Vassal/vassal-module-issues`, made by
+  `tools/publish-release.sh` (on Mark's Mac: cloud sessions can't create releases). It carries the built .vmod under
+  its one delivered name and What's new (every changelog entry since the last release of that kind), and writes
+  `releases/versions.json` last, so update checks never offer a version that isn't out. Tag `<key>-v<version>`
+  for a public release, `<key>-v<version>-dev` (a GitHub pre-release, the `dev` line of versions.json) for a test
+  build; `<key>` is `release.key` in module.json, else the report id in lower case (`waterloo200`, `hereistand`),
+  the same key as the Discord picture. The C&C Ultimate Edition modules use the same repo and scheme.
+  A public release only when Mark asks ("dev to live", which also puts the copy in Dropbox), a dev release when he
+  asks for one for testers ("dev to testers"); give `--library <page>` once the module is in the Vassal library,
+  so a release is never ahead of it.

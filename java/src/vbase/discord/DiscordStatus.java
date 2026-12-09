@@ -254,7 +254,7 @@ public final class DiscordStatus implements GameComponent {
   static final String[] KEYS = {"discord.level.nothing", "discord.level.game", "discord.level.turn", "discord.level.everything"};
   static final Map<String, String> ENGLISH = new HashMap<>();
   static {
-    ENGLISH.put("discord.pref", "Show on my Discord status (with the Discord app open on this computer)");
+    ENGLISH.put("discord.pref", "Show on my Discord status");
     ENGLISH.put("discord.level.nothing", "Nothing");
     ENGLISH.put("discord.level.game", "The game only");
     ENGLISH.put("discord.level.turn", "The game and the turn");

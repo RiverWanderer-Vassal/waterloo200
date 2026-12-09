@@ -40,6 +40,17 @@ final class CheckTurnBased extends VassalTest {
     final java.lang.reflect.Field out = VASSAL.build.module.BasicLogger.class.getDeclaredField("logOutput");
     out.setAccessible(true);
     expect("turn-based play follows every logged move", out.get(gm.getBasicLogger()).getClass().getName(), "vbase.room.LogTap$Tap");
+    // Tools > Turn-based games… and Sign in with Discord…, as in the C&C UE modules
+    final StringBuilder tools = new StringBuilder();
+    SwingUtilities.invokeAndWait(() -> {
+      final javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar();
+      for (int i = 0; mb != null && i < mb.getMenuCount(); i++) {
+        final javax.swing.JMenu m = mb.getMenu(i);
+        if (m == null || !VASSAL.i18n.Resources.getString("General.tools").equals(m.getText())) continue;
+        for (int j = 0; j < m.getItemCount(); j++) if (m.getItem(j) != null) tools.append(m.getItem(j).getText()).append('|');
+      }
+    });
+    expect("Tools has Turn-based games… and Sign in with Discord…", tools.indexOf("Turn-based games…|Sign in with Discord…") >= 0, true);
     if (System.getProperty("vbase.diceUrl") == null) { System.out.println("turn-based: no local service, room play not checked"); return; }
     final String idDir = java.nio.file.Files.createTempDirectory("tb-id").toString();
     System.setProperty("vbase.identityDir", idDir);

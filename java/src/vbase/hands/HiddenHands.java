@@ -41,6 +41,21 @@ public final class HiddenHands {
     return Hands.dealSigned(module, game, d, actionHash, seat, slots, sig);
   }
 
+  /** Whether the service passed this card from one seat to another for this action (the slot then belongs to seat to). */
+  public boolean passOk(String actionHash, String from, String to, Hands.Slot slot, String sig) {
+    return Hands.passSigned(module, game, actionHash, from, to, slot, sig);
+  }
+
+  /** Whether the cards of a public draw are the ones the service drew (its deal to the table, checked as any deal). */
+  public boolean drawOk(int d, String actionHash, List<Hands.Slot> slots, List<Hands.Card> cards, String sig) {
+    if (!dealOk(d, actionHash, Hands.TABLE, slots, sig) || slots.size() != cards.size()) return false;
+    for (int i = 0; i < slots.size(); i++) if (!playOk(slots.get(i), Hands.TABLE, cards.get(i))) return false;
+    return true;
+  }
+
+  /** Opens the cards of another seat shown to this player (HandService.show): each checked against the owner's slot. */
+  public List<Hands.Card> openShown(String owner, List<Hands.Slot> shown) { return open(owner, shown); }
+
   /** Whether a card played from a seat's hand is the one dealt in that slot. */
   public boolean playOk(Hands.Slot slot, String seat, Hands.Card card) { return Hands.matches(slot, context(card.k, seat), card); }
 }
