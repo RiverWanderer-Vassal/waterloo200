@@ -28,6 +28,8 @@ public final class Installs {
     public final String version;
     /** Its name for the menu, e.g. "VASSAL 3.7.30" or "VASSAL BigMac". */
     public final String name;
+    /** Whether its Module Manager is running now (the helper greys out its "Open" item; Mark, 9 Dec 2026). */
+    public boolean running;
 
     Copy(Path start, String version, String name) {
       this.start = start;
@@ -42,7 +44,13 @@ public final class Installs {
       return plain.isEmpty() || plain.equals(version) ? v : v + " (" + name + ")";
     }
 
-    @Override public String toString() { return label(); }
+    /** The folder it lives in: the .app on a Mac, the install folder elsewhere. */
+    Path root() {
+      return start.getFileName() != null && start.getFileName().toString().toLowerCase().endsWith(".app")
+        ? start : start.getParent();
+    }
+
+    @Override public String toString() { return label() + (running ? " (running)" : ""); }
   }
 
   /** The copies on this computer, newest first. */
@@ -62,7 +70,49 @@ public final class Installs {
       roots.add(home);
       roots.add(Path.of("/opt"));
     }
-    return find(roots, os);
+    final List<Copy> out = find(roots, os);
+    markRunning(out, processes());
+    return out;
+  }
+
+  /** What this user's processes are: each one's program and, where the system tells, its command line. */
+  static List<String[]> processes() {
+    final List<String[]> out = new ArrayList<>();
+    try {
+      ProcessHandle.allProcesses().forEach(ph -> {
+        final ProcessHandle.Info i = ph.info();
+        out.add(new String[] {i.command().orElse(""), i.commandLine().orElse("")});
+      });
+    } catch (RuntimeException x) {
+      // not allowed: nothing is shown as running
+    }
+    return out;
+  }
+
+  /**
+   * Marks the copies whose Module Manager runs. A process belongs to a copy when its program or command line is in
+   * the copy's folder; it is the Module Manager when its command line names VASSAL.launch.ModuleManager. Where the
+   * system hides the command line (Windows, often), a Java program from inside the copy's folder counts: a copy's
+   * Players run only while its Module Manager does.
+   */
+  static void markRunning(List<Copy> copies, List<String[]> procs) {
+    for (Copy c : copies) {
+      final String root = c.root().toString();
+      for (String[] p : procs) {
+        final String cmd = p[0];
+        final String line = p[1];
+        if (line.isEmpty() ? within(cmd, root) && cmd.toLowerCase().contains("java")
+          : line.contains("VASSAL.launch.ModuleManager") && (within(cmd, root) || line.contains(root + java.io.File.separator)
+            || line.contains(root + "/"))) {
+          c.running = true;
+          break;
+        }
+      }
+    }
+  }
+
+  private static boolean within(String path, String root) {
+    return path.startsWith(root + java.io.File.separator) || path.startsWith(root + "/");
   }
 
   static List<Copy> find(List<Path> roots, String os) {

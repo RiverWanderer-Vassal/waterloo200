@@ -13,6 +13,20 @@ set -euo pipefail
 cd "$(dirname "$0")"
 TESTS=1; PLAIN=0
 for a in "$@"; do case $a in --no-tests) TESTS=0;; --plain) PLAIN=1;; *) echo "unknown option $a"; exit 2;; esac; done
+# Publisher art: ART_DIR if set, else art-private/ if present, else the art repo named by "art" in module.json
+# (tools/get-art.sh: fetched into its cache on the first build, outside CI; run it again to update). Without any,
+# placeholders of the same size.
+if [ -z "${ART_DIR:-}" ]; then
+  if [ -d art-private ]; then export ART_DIR="$PWD/art-private"
+  else
+    AD=$(tools/get-art.sh --dir 2>/dev/null || true)
+    if [ -n "$AD" ] && [ ! -d "$AD" ] && [ -z "${CI:-}" ]; then
+      tools/get-art.sh >/dev/null || echo "WARNING: couldn't fetch the art (tools/get-art.sh); building with placeholders"
+    fi
+    [ -n "$AD" ] && [ -d "$AD" ] && export ART_DIR="$AD"
+  fi
+fi
+[ -n "${ART_DIR:-}" ] && echo "ART from $ART_DIR"
 read -r PKG MIN < <(python3 -c "import json; c=json.load(open('module.json')); print(c['package'], c['vassalVersion'])")
 LIB=$(tools/vassal-lib.sh)            # current Vassal
 LIBMIN=$(tools/vassal-lib.sh "$MIN")  # oldest supported Vassal

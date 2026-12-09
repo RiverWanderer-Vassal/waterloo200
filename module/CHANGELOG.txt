@@ -1,3 +1,5 @@
+v0.35.6
+- No change in play: the build now takes the publisher art from its own private store.
 v0.35.5
 - The Discord options are in Vassal's Tools menu, at the bottom: "Turn-based games..." and "Sign in with Discord...",
   as in the C&C UE modules.

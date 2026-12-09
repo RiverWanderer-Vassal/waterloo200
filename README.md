@@ -6,8 +6,8 @@ tested headlessly against real Vassal.
 
 Waterloo 200 (Vento Nuovo Games, 2015; second-edition rules 2021), with the rules built in: random deployment,
 Impulses and turns, movement and Line of Communication checks, a Battle calculator, Reorganization,
-Reinforcements, the Prussian arrivals, Area control and victory. Build with the publisher art in `ART_DIR`
-(default `art-private/`, not in git); without it the build draws placeholders. See `docs/handover.md`.
+Reinforcements, the Prussian arrivals, Area control and victory. The publisher art comes from the private art repo
+named in `module.json` (or `ART_DIR` / `art-private/`); without it the build draws placeholders. See `docs/handover.md`.
 
 ## Build
     ./build.sh               # compile custom code against Vassal 3.8.0, write dist/<Name>_v<version>.vmod,

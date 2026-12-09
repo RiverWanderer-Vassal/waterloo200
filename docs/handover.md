@@ -1,13 +1,15 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.5 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.35.6 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
-- **Source art:** the publisher's art (from the Waterloo v1.0.0 module Mark uploaded) is in `art-private/`
-  (gitignored) and in the project's files at `waterloo200/art-original/images/`. Without it the build draws
-  placeholders (as on GitHub). See `docs/copyright.md`.
+- **Source art:** the publisher's art (from the Waterloo v1.0.0 module Mark uploaded) is in the private art repo
+  RiverWanderer-Vassal/art-vento-nuovo, path `waterloo-200/art` (`"art"` in `module.json`, core 26114d7): `./build.sh`
+  fetches it into `~/.cache/vassal-module-art` and checks it against MANIFEST.sha256; `tools/get-art.sh` updates it.
+  Copies: project files `waterloo200/art-original/images/` (+ `rules/`). `ART_DIR` or `art-private/` still win when
+  present. Without access to the art repo the build draws placeholders (as on GitHub). See `docs/copyright.md`.
 
 ## Decisions and rulings
 - 2026-12-02: rules enforcement is "check, warn and log, allow": breaches are written to the chat log as
@@ -783,6 +785,9 @@ Status on 9 December 2026:
   with Discord…") now come from vbase in Vassal's Tools menu. Waterloo 200 had no Discord menu items of its own, and its
   translations had no tb.* keys, so nothing needed removing. vbase.hands and vbase.sealed came with the sync and aren't
   used.
+- 2026-12-09 (v0.35.6): synced core 26114d7: the art comes from the private art repo (art-vento-nuovo,
+  waterloo-200/art) set in `module.json`. A build from it matches the art-private build file for file (same 2
+  placeholders as before). No change in play.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

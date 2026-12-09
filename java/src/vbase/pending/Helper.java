@@ -55,7 +55,7 @@ public final class Helper {
   private Helper() { }
 
   /** This helper's version: vassal-base's, raised with each release that changes the helper. */
-  public static final String VERSION = "0.9.1";
+  public static final String VERSION = "0.10.1";
   static final int TICK_SECONDS = 20;
 
   private static Path folder;
@@ -257,13 +257,15 @@ public final class Helper {
     }
     // start Vassal's Module Manager: the newest copy, and any other installed version
     if (!v.copies.isEmpty()) {
-      final MenuItem openNewest = new MenuItem("Open " + v.copies.get(0).label());
+      final MenuItem openNewest = new MenuItem("Open " + v.copies.get(0).label() + (v.copies.get(0).running ? "  (running)" : ""));
+      openNewest.setEnabled(!v.copies.get(0).running);
       openNewest.addActionListener(e -> startVassal(v.copies.get(0)));
       menu.add(openNewest);
       if (v.copies.size() > 1) {
         final java.awt.Menu other = new java.awt.Menu("Open another Vassal");
         for (Installs.Copy c : v.copies.subList(1, v.copies.size())) {
-          final MenuItem mi = new MenuItem(c.label());
+          final MenuItem mi = new MenuItem(c.label() + (c.running ? "  (running)" : ""));
+          mi.setEnabled(!c.running);   // its Module Manager is open already (Mark, 9 Dec 2026)
           mi.addActionListener(e -> startVassal(c));
           other.add(mi);
         }
@@ -381,6 +383,7 @@ public final class Helper {
     try {
       Installs.start(c);
       log("started " + c.label() + " from " + c.start);
+      if (ticker != null) ticker.schedule(() -> tick(heldLock), 5, TimeUnit.SECONDS);   // grey it out soon
     } catch (IOException | RuntimeException x) {
       log("cannot start " + c.start + ": " + x);
     }
