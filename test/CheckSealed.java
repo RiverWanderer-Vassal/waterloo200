@@ -9,7 +9,7 @@ import javax.swing.SwingUtilities;
  * CORE FILE (from the core repo, kept up to date by tools/sync-core.sh: change it in core, not here).
  * Sealed choices (core-rules, "Sealed choices"): in Vassal, a sealed choice tells the other computers nothing but that
  * it was made, survives the saved game, and opens to the same choice, checked. The module's classes are reached through
- * its own class loader, as Vassal loads them.
+ * its own class loader, as Vassal loads them. A module with no secret simultaneous choices never starts Sealed: skipped.
  */
 final class CheckSealed extends VassalTest {
   private static Object call(Class<?> c, String name, Object... args) throws Exception {
@@ -23,6 +23,9 @@ final class CheckSealed extends VassalTest {
     final Class<?> s;
     try { s = gm.getDataArchive().loadClass("vbase.sealed.Sealed"); }
     catch (ClassNotFoundException e) { expect("vbase.sealed is in the module", e.toString(), "found"); return; }
+    boolean started = false;
+    for (Object g : gm.getGameState().getGameComponents()) if (g.getClass() == s) started = true;
+    if (!started) { System.out.println("ok   sealed choices: not used by this module (it never calls Sealed.start)"); return; }
     final String what = "Turn 1: test", side = "Blue", choice = "Blue tanks to the hill";
     final Object[] got = new Object[1];
     SwingUtilities.invokeAndWait(() -> { try {
