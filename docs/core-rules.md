@@ -118,6 +118,21 @@ service refuses (not this seat's turn, no connection) is kept, reported in the c
   with the module in MODULES) plays start, moves both ways and join (test/CheckTurnBased.java); without it only the
   log hook is checked.
 
+## Hidden hands (every module with private cards; Mark, 2026-12-09)
+In a game between people on different computers, a card only its holder may see is dealt by the Fair Play service,
+locked to that seat, as in the C&C UE modules: vassal-base `vbase.hands` (vassal-base `docs/hands.md`). No computer,
+save, log or Synchronize then holds another player's hand. Solo, hot-seat and bot-only games keep cards locally.
+- **How a game uses it:** the rules code holds the hands. `HandService.register` the deck (card names) and seats (each
+  with its side), `claim` each seat with `new HiddenHands(module, game).key()`, `deal` off the UI thread and put the
+  deal number, `Hands.wire(slots)` and the signature in the command (never the card), open your own with
+  `hands.open`, and put `Hands.wire(card)` in the command that plays it. Every computer checks `dealOk` and `playOk`;
+  a failed check is reported in the chat log (⚠), never a popup. Hand sizes stay public.
+- **Decide on public information:** a rule that needs a hidden card (a random discard) picks the slot from public
+  information and then `HandService.reveal`s it; nothing may pause or answer differently because of a card the
+  other side cannot see.
+- **Privacy:** the seat key comes from the player's identity on this computer (`vbase.room.Identity`), never from
+  Vassal's getUserId().
+
 ## Undo and Redo (every module; Mark, 2026-12-09)
 Mark: "undo and redo follow the core rules established by ccue, including buttons ... those should apply universally
 with my vassal modules". The rules, buttons and keys are vassal-base's `vbase.undo` (vassal-base `docs/undo.md`,

@@ -1,3 +1,5 @@
+v0.35.4
+- No change in play: Undo asks the turn-based room directly whether a move came from the other player.
 v0.35.3
 - Turn-based play on the server: play against someone on another computer turn by turn, days apart if you like,
   without swapping files. The new Turn-based button on the toolbar starts a game (you get a room code to share) or
