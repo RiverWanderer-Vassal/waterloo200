@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 
 /**
- * Checks of the Discord status (DiscordStatus.java): the lines for each state and level, and one status sent through
+ * Checks of the Discord status (vbase.discord through waterloo200.DiscordHost): the lines for each state and level, and one status sent through
  * the transport to a stand-in for the Discord app's socket. The module's own status is off in the tests
  * (-DVASSAL.discord=false, set by Check), so a test run never changes the Discord status of whoever runs it.
  */
@@ -32,18 +32,44 @@ public class CheckDiscord extends VassalTest {
 
   /** The status JSON for these facts (field name, value pairs). */
   static String lines(Object... kv) throws Exception {
-    final Class<?> c = loader().loadClass("waterloo200.DiscordStatus$Facts");
-    final Constructor<?> k = c.getDeclaredConstructor();
-    k.setAccessible(true);
-    final Object f = k.newInstance();
+    final Object f = facts();
     set(f, "version", "1.0");
     set(f, "vassalVersion", "3.8.0");
     set(f, "start", 1000L);
-    for (int i = 0; i < kv.length; i += 2) set(f, (String) kv[i], kv[i + 1]);
+    set(f, "settingUp", true);
+    for (int i = 0; i < kv.length; i += 2) {
+      final String k = (String) kv[i];
+      // Waterloo 200's words for what vbase.discord asks: deployed is the end of setting up; the turn with its hours
+      if ("deployed".equals(k)) set(f, "settingUp", !(Boolean) kv[i + 1]);
+      else if ("turn".equals(k)) set(f, "turn", turnText((Integer) kv[i + 1]));
+      else set(f, k, kv[i + 1]);
+    }
+    final Class<?> c = f.getClass();
     final java.lang.reflect.Method m = c.getDeclaredMethod("toActivity");
     m.setAccessible(true);
     final Object a = m.invoke(f);
     return (String) a.getClass().getMethod("toJson").invoke(a);
+  }
+
+  /** vbase.discord's facts for Waterloo 200 (its DiscordHost). */
+  static Object facts() throws Exception {
+    final Class<?> c = loader().loadClass("vbase.discord.DiscordStatus$Facts");
+    final Class<?> h = loader().loadClass("vbase.discord.DiscordStatus$Host");
+    final Constructor<?> k = c.getDeclaredConstructor(h);
+    k.setAccessible(true);
+    final Field inst = loader().loadClass("waterloo200.DiscordHost").getDeclaredField("INSTANCE");
+    inst.setAccessible(true);
+    final Object f = k.newInstance(inst.get(null));
+    final java.lang.reflect.Method details = h.getMethod("details");
+    set(f, "details", details.invoke(inst.get(null)));
+    return f;
+  }
+
+  /** The turn as DiscordHost gives it: "Turn 3 (15:00 to 17:00)". */
+  static String turnText(int t) throws Exception {
+    final java.lang.reflect.Method m = loader().loadClass("waterloo200.Engine").getDeclaredMethod("timesOf", int.class);
+    m.setAccessible(true);
+    return t >= 1 && t <= 5 ? "Turn " + t + " " + m.invoke(null, t) : null;
   }
 
   static void set(Object o, String name, Object v) throws Exception {
@@ -75,11 +101,17 @@ public class CheckDiscord extends VassalTest {
     expect("Discord: online, names at Everything", state(lines("level", "everything", "open", true, "deployed", true, "turn", 2, "online", true,
            "otherPlayers", List.of("Bob"))), "Online vs Bob · Turn 2 (13:00 to 15:00)");
     expect("Discord: reviewing a log", state(lines("reviewing", true, "open", true, "deployed", true, "turn", 2)), "Reviewing a log");
-    final java.lang.reflect.Method level = loader().loadClass("waterloo200.DiscordStatus").getDeclaredMethod("levelOf", String.class);
+    final Class<?> host = loader().loadClass("vbase.discord.DiscordStatus$Host");
+    final java.lang.reflect.Method level = loader().loadClass("vbase.discord.DiscordStatus").getDeclaredMethod("levelOf", String.class, host);
     level.setAccessible(true);
-    expect("Discord: level from its label", level.invoke(null, "The game only"), "game");
-    expect("Discord: level Nothing", level.invoke(null, "Nothing"), "nothing");
-    expect("Discord: default level", level.invoke(null, (Object) null), "battle");
+    final Field inst = loader().loadClass("waterloo200.DiscordHost").getDeclaredField("INSTANCE");
+    inst.setAccessible(true);
+    final Object h = inst.get(null);
+    expect("Discord: level from its label", level.invoke(null, "The game only", h), "game");
+    expect("Discord: level Nothing", level.invoke(null, "Nothing", h), "nothing");
+    expect("Discord: default level", level.invoke(null, null, h), "battle");
+    expect("Discord: the preference keeps its key, so players' settings carry over",
+           loader().loadClass("vbase.discord.DiscordStatus").getField("PREF_KEY").get(null), "DiscordStatus");
     transport();
   }
 
@@ -111,23 +143,21 @@ public class CheckDiscord extends VassalTest {
     t.setDaemon(true);
     t.start();
 
-    final Class<?> pipe = loader().loadClass("waterloo200.discord.DiscordPipe");
-    final Class<?> opener = loader().loadClass("waterloo200.discord.DiscordPipe$Opener");
+    final Class<?> pipe = loader().loadClass("vbase.discord.DiscordPipe");
+    final Class<?> opener = loader().loadClass("vbase.discord.DiscordPipe$Opener");
     final java.lang.reflect.Method openUnix = pipe.getDeclaredMethod("openUnix", List.class);
     openUnix.setAccessible(true);
     final Object op = Proxy.newProxyInstance(loader(), new Class<?>[] {opener}, (p, m, args) ->
       "open".equals(m.getName()) ? openUnix.invoke(null, List.of(dir)) : null);
-    final Class<?> pres = loader().loadClass("waterloo200.discord.DiscordPresence");
+    final Class<?> pres = loader().loadClass("vbase.discord.DiscordPresence");
     final Constructor<?> k = pres.getDeclaredConstructor(String.class, opener, long.class, long.class, long.class, long.class, LongSupplier.class);
     k.setAccessible(true);
     final LongSupplier clock = System::currentTimeMillis;
     final Object presence = k.newInstance("1575791165649715240", op, 0L, 1000L, 1000L, 5000L, clock);
 
-    final Class<?> facts = loader().loadClass("waterloo200.DiscordStatus$Facts");
-    final Constructor<?> fk = facts.getDeclaredConstructor();
-    fk.setAccessible(true);
-    final Object f = fk.newInstance();
-    set(f, "open", true); set(f, "deployed", true); set(f, "turn", 4); set(f, "vassalVersion", "3.8.0");
+    final Object f = facts();
+    final Class<?> facts = f.getClass();
+    set(f, "open", true); set(f, "turn", turnText(4)); set(f, "vassalVersion", "3.8.0");
     final java.lang.reflect.Method ta = facts.getDeclaredMethod("toActivity");
     ta.setAccessible(true);
     final Object activity = ta.invoke(f);

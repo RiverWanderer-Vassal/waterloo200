@@ -27,6 +27,12 @@ java/src/vbase/undo/UndoRedo.java
 java/src/vbase/undo/Texts.java
 java/src/vbase/undo/VassalSteps.java
 java/src/vbase/ui/ReadableButton.java
+java/src/vbase/discord/DiscordActivity.java
+java/src/vbase/discord/DiscordConnection.java
+java/src/vbase/discord/DiscordPipe.java
+java/src/vbase/discord/DiscordPresence.java
+java/src/vbase/discord/Json.java
+java/src/vbase/discord/DiscordStatus.java
 tools/sync-base.sh
 test/CheckVassalFix.java
 tools/deliver.sh

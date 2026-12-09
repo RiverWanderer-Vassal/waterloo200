@@ -63,7 +63,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     Steps.install();                    // Undo and Redo, the core's rules (Mark, 9 Dec 2026)
     View.install();
     PointerLink.install();
-    DiscordStatus.start();
+    vbase.discord.DiscordStatus.start(DiscordHost.INSTANCE);
     RuleBooks.install();
     vmcore.Reports.install(new W200Reports());
     HelpPage.install();
@@ -80,7 +80,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   @Override
   public void removeFrom(Buildable parent) {
     if (button == null) return;   // addTo stopped early (the Vassal fix's Dock-name restart)
-    DiscordStatus.stop();
+    vbase.discord.DiscordStatus.stop();
     RuleBooks.uninstall();
     About.uninstall();
     vmcore.Reports.uninstall();
