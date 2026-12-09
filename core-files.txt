@@ -16,9 +16,13 @@ java/src/vmcore/ReportForm.java
 java/src/vmcore/TestReport.java
 # VASSAL FIX, to be removed when Vassal has it (docs/core-rules.md, "Vassal fixes")
 java/src/vmcore/vassalfix/VassalFix.java
-java/src/vmcore/vassalfix/AboutBox.java
-java/src/vmcore/vassalfix/ModuleIcon.java
-java/src/vmcore/vassalfix/DockName.java
+# vassal-base (RiverWanderer-Vassal/vassal-base), copied into core at a tag by tools/sync-base.sh
+java/src/vbase/BASE_VERSION
+java/src/vbase/vassalfix/VassalFix.java
+java/src/vbase/vassalfix/AboutBox.java
+java/src/vbase/vassalfix/ModuleIcon.java
+java/src/vbase/vassalfix/DockName.java
+tools/sync-base.sh
 test/CheckVassalFix.java
 tools/deliver.sh
 tools/register-reports.py

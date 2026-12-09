@@ -1,5 +1,5 @@
-// CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
-package vmcore.vassalfix;
+// BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
+package vbase.vassalfix;
 
 import java.awt.BasicStroke;
 import java.awt.Color;

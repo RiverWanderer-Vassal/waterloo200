@@ -23,7 +23,7 @@ import javax.swing.JPanel;
  * module's history (the earlier Waterloo v1.0.0 of 2015, by Filip Labarque with VentoNuovo's permission per its Info page, then this one), the unofficial-module line, and a button
  * to the publisher's website. Every word goes through {@link Tr}.
  * <p>
- * Placed by core's Vassal fix ({@code vmcore.vassalfix.VassalFix.install(About::open)} in {@link Engine#addTo}): on a
+ * Placed by core's Vassal fix ({@code vbase.vassalfix.VassalFix.install(About::open)} in {@link Engine#addTo}): on a
  * Mac the "About" of the application menu opens it; elsewhere "About Waterloo 200" is the last item of Help. When that
  * fix is removed (Vassal has it), Vassal places the module's About itself.
  */
@@ -90,7 +90,7 @@ final class About {
     buttons.add(close);
     // Mark's About standard (2026-12-08): Vassal's small logo and "Vassal Engine <version>" at the bottom right
     final JPanel badge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-    badge.add(vmcore.vassalfix.VassalFix.vassalBadge(new Color(90, 90, 90)));
+    badge.add(vbase.vassalfix.VassalFix.vassalBadge(new Color(90, 90, 90)));
     badge.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
     final JPanel south = new JPanel(new BorderLayout());
     south.add(buttons, BorderLayout.CENTER);

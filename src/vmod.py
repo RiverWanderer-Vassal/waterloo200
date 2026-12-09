@@ -246,7 +246,7 @@ def custom_code(out, work, pkg):
     src = os.path.join(out, 'modcode')
     if not os.path.isdir(os.path.join(src, pkg)):
         return False
-    for p in (pkg, 'vmcore'):
+    for p in (pkg, 'vmcore', 'vbase'):
         if os.path.isdir(os.path.join(src, p)) and not os.path.isdir(os.path.join(work, p)):
             shutil.copytree(os.path.join(src, p), os.path.join(work, p))
     return True

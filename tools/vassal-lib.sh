@@ -1,5 +1,5 @@
 #!/bin/bash
-# CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
+# BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
 # Prints a Vassal lib folder (the one holding Vengine.jar).
 #   tools/vassal-lib.sh            the current Vassal ($WANT or newer): the tests run on it
 #   tools/vassal-lib.sh 3.8.0      exactly that version: custom code compiles against the module's

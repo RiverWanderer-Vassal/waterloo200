@@ -21,7 +21,7 @@ import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
 /**
- * VASSAL FIX, TO BE REMOVED with java/src/vmcore/vassalfix (docs/core-rules.md, "Vassal fixes"): checks the module's
+ * VASSAL FIX, TO BE REMOVED with vassal-base vbase.vassalfix (docs/core-rules.md, "Vassal fixes"): checks the module's
  * About takes Vassal's single About entry, the About Screen's own Help item is hidden, the About box, and the Mac Dock
  * icon's drawing. Run by VassalTest after CheckReports. Writes out/vassalfix-about.png and out/vassalfix-icon*.png.
  */
@@ -42,12 +42,12 @@ final class CheckVassalFix extends VassalTest {
 
   static void run(GameModule gm) throws Exception {
     final Class<?> fix;
-    try { fix = gm.getDataArchive().loadClass("vmcore.vassalfix.VassalFix"); }
-    catch (ClassNotFoundException | LinkageError e) { expect("Vassal fix: vmcore.vassalfix in the module", false, true); return; }
+    try { fix = gm.getDataArchive().loadClass("vbase.vassalfix.VassalFix"); }
+    catch (ClassNotFoundException | LinkageError e) { expect("Vassal fix: vbase.vassalfix in the module", false, true); return; }
     final ClassLoader cl = fix.getClassLoader();
     SwingUtilities.invokeAndWait(() -> { });   // the install's later steps
     final Action act = (Action) m(fix, "action").invoke(null);
-    expect("Vassal fix: the module installs it (vmcore.vassalfix.VassalFix.install in its addTo)", act != null, true);
+    expect("Vassal fix: the module installs it (vbase.vassalfix.VassalFix.install in its addTo)", act != null, true);
     if (act == null) return;
     final String name = gm.getLocalizedGameName();
     expect("Vassal fix: the About entry is named for the module", act.getValue(Action.NAME), "About " + name);
@@ -95,7 +95,7 @@ final class CheckVassalFix extends VassalTest {
 
     // the Dock's name: on a Mac the Player restarts itself through a link named after the module (checked here: the
     // link's name, the copy's command, and no restart off a Mac)
-    final Class<?> dn = Class.forName("vmcore.vassalfix.DockName", true, cl);
+    final Class<?> dn = Class.forName("vbase.vassalfix.DockName", true, cl);
     final Method ln = m(dn, "linkName", String.class);
     expect("Vassal fix: Dock link name trimmed", ln.invoke(null, "  Waterloo 200 "), "Waterloo 200");
     expect("Vassal fix: Dock link name without slash or colon", ln.invoke(null, "Fleet/Series:2"), "Fleet Series 2");
@@ -103,7 +103,7 @@ final class CheckVassalFix extends VassalTest {
     expect("Vassal fix: no Dock link name from nothing", ln.invoke(null, " / : "), null);
     expect("Vassal fix: the copy's command: the link, the mark, then the Player's own", m(dn, "command", String.class, String[].class)
       .invoke(null, "/L/W", new String[] {"-Xmx1G", "-cp", "a", "VASSAL.launch.Player", "--load", "--", "m v.vmod"}),
-      "[/L/W, -Dvmcore.dockNamed=1, -Xmx1G, -cp, a, VASSAL.launch.Player, --load, --, m v.vmod]");
+      "[/L/W, -Dvbase.dockNamed=1, -Xmx1G, -cp, a, VASSAL.launch.Player, --load, --, m v.vmod]");
     if (!mac) {
       final java.lang.reflect.Field oc = dn.getDeclaredField("outcome");
       oc.setAccessible(true);
@@ -111,8 +111,8 @@ final class CheckVassalFix extends VassalTest {
     }
 
     // the Mac Dock icon's drawing (set only on a Mac; drawn and checked everywhere)
-    final Class<?> icon = Class.forName("vmcore.vassalfix.ModuleIcon", true, cl);
-    final Class<?> badge = Class.forName("vmcore.vassalfix.ModuleIcon$Badge", true, cl);
+    final Class<?> icon = Class.forName("vbase.vassalfix.ModuleIcon", true, cl);
+    final Class<?> badge = Class.forName("vbase.vassalfix.ModuleIcon$Badge", true, cl);
     final Object vassalBadge = badge.getEnumConstants()[1];
     final Method render = m(icon, "render", String.class, BufferedImage.class, int.class, badge);
     final Method stock = m(icon, "isStockSplash", BufferedImage.class);
@@ -160,7 +160,7 @@ final class CheckVassalFix extends VassalTest {
     // the About box: on Linux a modeless "About <module>" with Close (Windows: modal with OK; Mac: no title or button)
     if (!own && !mac && !GraphicsEnvironment.isHeadless() && !System.getProperty("os.name", "").toLowerCase().startsWith("windows")) {
       SwingUtilities.invokeAndWait(() -> act.actionPerformed(null));
-      final Class<?> box = Class.forName("vmcore.vassalfix.AboutBox", true, cl);
+      final Class<?> box = Class.forName("vbase.vassalfix.AboutBox", true, cl);
       final Object[] got = new Object[4];
       SwingUtilities.invokeAndWait(() -> {
         try {
