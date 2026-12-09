@@ -1,3 +1,4 @@
+// BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
 /*
  * Copyright (c) 2026 by the VASSAL Development Team
  *
@@ -14,7 +15,7 @@
  * License along with this library; if not, copies are available
  * at http://www.opensource.org.
  */
-package waterloo200.discord;
+package vbase.discord;
 
 import java.io.IOException;
 import java.util.Objects;

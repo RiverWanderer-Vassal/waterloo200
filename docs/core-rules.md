@@ -73,6 +73,19 @@ rules with their reasons.
   fairplay-service `src/reports.js` (id = the module's `reportId` in `module.json`), its labels in
   vassal-module-issues `labels.yml` and `categories.yml`. `new-module.sh` prints both. Mark deploys the service.
 
+## Discord status (every module; Mark, 2026-12-09)
+Mark: "Adopt multiplayer support (fairplay, play by turn, discord integration etc) for core and all vassal modules".
+Every module sets the player's Discord status through vassal-base's `vbase.discord` (vassal-base `docs/discord.md`),
+the same as the C&C UE modules: "Playing Vassal", the game (or game and scenario), and Solo / Solo vs the bot /
+Online / Turn-based with where the game stands ("Turn 3") or "Game over", with the module's picture and the Vassal logo.
+- **How a game uses it:** in `addTo`, after `VassalFix.install`, call `vbase.discord.DiscordStatus.start(host)` with a
+  `DiscordStatus.Host` giving at least `name()` and `asset()`, and `turn()`, `settingUp()`, `bot()`, `over()` where the
+  game has them; call `DiscordStatus.changed()` when the turn or phase moves on. Put the option in the game's own
+  preferences tab (`prefsTab()`). Never pass the player's Vassal password (`getUserId()`) or any personal detail.
+- **The picture:** one 1024x1024 PNG per module, keyed by its short name in lower case, uploaded by Mark to the shared
+  "Vassal" Discord application (Developer Portal > Rich Presence > Art Assets); keep a copy in the repo and in the
+  delivery folder's `Discord/` (Mark, 2026-12-03).
+
 ## Undo and Redo (every module; Mark, 2026-12-09)
 Mark: "undo and redo follow the core rules established by ccue, including buttons ... those should apply universally
 with my vassal modules". The rules, buttons and keys are vassal-base's `vbase.undo` (vassal-base `docs/undo.md`,

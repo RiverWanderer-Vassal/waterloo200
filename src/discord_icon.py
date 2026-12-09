@@ -1,4 +1,4 @@
-"""The game's Discord picture (the asset `waterloo200` in the shared "Vassal" Discord application; DiscordStatus.ASSET).
+"""The game's Discord picture (the asset `waterloo200` in the shared "Vassal" Discord application; DiscordHost.asset).
 
 Mark, 3 Dec 2026: "i will need a suitably sized icon (box covered derived) for the game (png)". Made from the box cover
 (splash.jpg in the publisher's art, the same picture as the box on BoardGameGeek): the title band over the field with

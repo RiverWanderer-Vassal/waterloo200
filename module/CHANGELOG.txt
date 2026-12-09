@@ -1,3 +1,6 @@
+v0.35.1
+- No change in play: the Discord status now comes from the shared vassal-base library, as in every module. Your
+  "Show on my Discord status" setting carries over.
 v0.35.0
 - Undo and Redo as in every module of the series: an Undo and a Redo button at the right of the bar (turning
   arrows; the hover says what each would do now, or why not), and the keys Ctrl+Z (Cmd+Z on a Mac) or Page Up to

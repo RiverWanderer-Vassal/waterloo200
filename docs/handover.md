@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.0 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
+- **Version:** v0.35.1 (`module.json`). Latest .vmod: `dist/` after `ART_DIR=art-private ./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -749,6 +749,13 @@ Status on 9 December 2026:
   logged, Redo, new step clears Redo, observer, other side's step, reveal, Vassal's undo, Solitaire);
   the tests' own `act()` results are never logged, so `CheckRules.unsent()` forgets their draws; `out/bar-undo.png`
   is a picture of the bar with the pair.
+
+- 2026-12-09 (v0.35.1): Discord status through the shared `vbase.discord` (core f9f76ca, vassal-base v0.3.0; core-rules
+  "Discord status"; asked by the multiplayer thread for Mark's "multiplayer support ... discord integration" for every
+  module). `waterloo200.DiscordStatus` and `waterloo200.discord` are gone; `waterloo200.DiscordHost` gives name, asset
+  `waterloo200`, prefs tab View.TAB, settingUp = not Deployed, bot, over = Phase Over, turn "Turn N (hh:mm to hh:mm)".
+  Same preference key and levels, so settings carry over. The entries above about `DiscordStatus` describe the old
+  copy. `CheckDiscord` now checks vbase.discord's lines and transport through DiscordHost.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

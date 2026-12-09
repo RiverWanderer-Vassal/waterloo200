@@ -42,7 +42,22 @@ STUB="$DIR/$NAME-v$VERSION.txt"
   echo "Previous: $PREV"
   echo
   echo "Changes (module/CHANGELOG.txt):"
-  awk 'NR>1 && /^v[0-9]/{exit} {print}' module/CHANGELOG.txt
+  # every entry newer than the Previous version, so versions built between deliveries are listed too; only the
+  # newest entry when there is no Previous or it isn't in the changelog (Here I Stand, 2026-12-09)
+  python3 - "$PREV" module/CHANGELOG.txt <<'PY'
+import re, sys
+prev, path = sys.argv[1], sys.argv[2]
+lines = open(path, encoding='utf-8').read().splitlines()
+head = re.compile(r'^v(\d+(?:\.\d+)*[^\s:(,]*)')
+starts = [i for i, l in enumerate(lines) if head.match(l)]
+if not starts:
+    print('\n'.join(lines)); sys.exit()
+versions = [head.match(lines[i]).group(1) for i in starts]
+end = starts[1] if len(starts) > 1 else len(lines)                 # the newest entry only
+if prev in versions and versions.index(prev) > 0:
+    end = starts[versions.index(prev)]                              # everything above the Previous version
+print('\n'.join(lines[:end]).rstrip())
+PY
 } > "$STUB.part"
 mv -f "$STUB.part" "$STUB"
 for s in "$DIR/$NAME"-v*.txt; do [ "$s" = "$STUB" ] || rm -f "$s"; done
