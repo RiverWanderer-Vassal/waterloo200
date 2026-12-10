@@ -28,6 +28,8 @@ public final class Installs {
     public final String version;
     /** Its name for the menu, e.g. "VASSAL 3.7.30" or "VASSAL BigMac". */
     public final String name;
+    /** Whether it is a development build rather than a published Vassal release ({@link #dev(String, String)}). */
+    public final boolean dev;
     /** Whether its Module Manager is running now (the helper greys out its "Open" item; Mark, 9 Dec 2026). */
     public boolean running;
 
@@ -35,6 +37,7 @@ public final class Installs {
       this.start = start;
       this.version = version == null ? "" : version;
       this.name = name;
+      this.dev = dev(this.version, name, snapshot(engine(start)));
     }
 
     /** "Vassal 3.8.4", with the copy's own name when that says more (e.g. "Vassal 3.8.4 (VASSAL BigMac)"). */
@@ -50,7 +53,59 @@ public final class Installs {
         ? start : start.getParent();
     }
 
-    @Override public String toString() { return label() + (running ? " (running)" : ""); }
+    @Override public String toString() { return label() + (dev ? " [dev]" : "") + (running ? " (running)" : ""); }
+  }
+
+  /**
+   * Whether a copy is a development build, not a published release (Mark, 10 Dec 2026: the helper's Open items and
+   * its update notice must tell them apart). A build from source names a "-SNAPSHOT" library in its Vengine.jar's
+   * Class-Path, whatever its version says (on a Mac: "3.8.3" and "3.8.5" builds beside the 3.8.4 release, 10 Dec
+   * 2026); a version with more than numbers ("3.9.0-beta2") is one too. Where Vengine.jar cannot be read, a copy
+   * renamed to something other than "VASSAL" and its version (e.g. "VASSAL BigMac") is taken as a development build.
+   *
+   * @param snapshot whether Vengine.jar names a snapshot; null when it cannot be read
+   */
+  static boolean dev(String version, String name, Boolean snapshot) {
+    if (!version.isEmpty() && !version.matches("\\d+(\\.\\d+)*")) return true;
+    if (snapshot != null) return snapshot;
+    return !name.matches("(?i)vassal(?:[ -]*v?\\d+(?:\\.\\d+)*)?");
+  }
+
+  /** Where a copy's Vengine.jar is: in the .app (both Mac layouts), or lib beside VASSAL.exe and VASSAL.sh. */
+  static Path engine(Path start) {
+    final String n = start.getFileName() == null ? "" : start.getFileName().toString().toLowerCase();
+    if (n.endsWith(".app")) {
+      final Path classic = start.resolve("Contents").resolve("Resources").resolve("Java").resolve("Vengine.jar");
+      return Files.isRegularFile(classic) ? classic : start.resolve("Contents").resolve("app").resolve("Vengine.jar");
+    }
+    return start.getParent() == null ? start : start.getParent().resolve("lib").resolve("Vengine.jar");
+  }
+
+  private static final java.util.Map<String, Boolean> SNAPSHOTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** Whether a Vengine.jar's Class-Path names a -SNAPSHOT library; null when it cannot be read. Kept per file and time. */
+  static Boolean snapshot(Path jar) {
+    try {
+      if (!Files.isRegularFile(jar)) return null;
+      final String key = jar + "|" + Files.getLastModifiedTime(jar).toMillis();
+      final Boolean known = SNAPSHOTS.get(key);
+      if (known != null) return known;
+      try (java.util.jar.JarFile jf = new java.util.jar.JarFile(jar.toFile(), false)) {
+        final java.util.jar.Manifest m = jf.getManifest();
+        final String cp = m == null ? null : m.getMainAttributes().getValue("Class-Path");
+        final boolean snap = cp != null && cp.contains("-SNAPSHOT");
+        SNAPSHOTS.put(key, snap);
+        return snap;
+      }
+    } catch (IOException | RuntimeException x) {
+      return null;
+    }
+  }
+
+  /** The newest published release among the copies, or null (the copies come newest first). */
+  public static Copy newestRelease(List<Copy> copies) {
+    for (Copy c : copies) if (!c.dev) return c;
+    return null;
   }
 
   /** The copies on this computer, newest first. */
@@ -101,9 +156,12 @@ public final class Installs {
       for (String[] p : procs) {
         final String cmd = p[0];
         final String line = p[1];
-        if (line.isEmpty() ? within(cmd, root) && cmd.toLowerCase().contains("java")
+        // a jpackage-built app (Contents/app, Contents/runtime) runs the Module Manager inside its own launcher
+        final boolean launcher = within(cmd, root) && cmd.endsWith("/Contents/MacOS/VASSAL");
+        final boolean manager = line.isEmpty() ? within(cmd, root) && cmd.toLowerCase().contains("java")
           : line.contains("VASSAL.launch.ModuleManager") && (within(cmd, root) || line.contains(root + java.io.File.separator)
-            || line.contains(root + "/"))) {
+            || line.contains(root + "/"));
+        if (launcher || manager) {
           c.running = true;
           break;
         }

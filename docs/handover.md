@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.6 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
+- **Version:** v0.35.7 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -788,6 +788,10 @@ Status on 9 December 2026:
 - 2026-12-09 (v0.35.6): synced core 26114d7: the art comes from the private art repo (art-vento-nuovo,
   waterloo-200/art) set in `module.json`. A build from it matches the art-private build file for file (same 2
   placeholders as before). No change in play.
+- 2026-12-10 (v0.35.7): synced core 02df49f (base v0.12.0). Engine.addTo starts vbase.badge.PendingBadge with key
+  "waterloo200" after the Vassal fix; removeFrom stops it. The sync also brings report-files.yml (test reports' log zips
+  to the private branch test-reports: `git fetch origin test-reports`; needs Actions secrets RELAY_ADMIN_TOKEN and
+  ISSUES_TOKEN, Mark's to set).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

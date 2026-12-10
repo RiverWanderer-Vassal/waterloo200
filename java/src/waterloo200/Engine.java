@@ -58,6 +58,8 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     // system's place, the module's icon and name in the Mac Dock. First: on a Mac this Player may restart itself under
     // the module's name, and then it stops here (true) before setting anything else up.
     if (vbase.vassalfix.VassalFix.install(About::open)) return;
+    // pending-moves badge (core-rules, "Pending-moves badge")
+    vbase.badge.PendingBadge.start(() -> "waterloo200");
     instance = this;
     vbase.fair.FairPlay.start(FairHost.INSTANCE);   // Fair Play draws between players (Mark, 9 Dec 2026)
     vbase.room.TurnBased.start(RoomHost.INSTANCE);  // turn-based play on the server, after Fair Play (Mark, 9 Dec 2026)
@@ -83,6 +85,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
   public void removeFrom(Buildable parent) {
     if (button == null) return;   // addTo stopped early (the Vassal fix's Dock-name restart)
     vbase.discord.DiscordStatus.stop();
+    vbase.badge.PendingBadge.stop();
     RuleBooks.uninstall();
     About.uninstall();
     vmcore.Reports.uninstall();
