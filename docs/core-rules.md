@@ -65,6 +65,16 @@ rules with their reasons.
 - **One issue holds everything logged:** the full game log (`.vlog` and chat, from the game's log folder, as a
   zip), module, Vassal, Java and computer versions, turn and phase, the crash trace if any, every `#comment`
   line, and the player's summary. Kind `test` on the service (labels `mod: <module>`, `test-report`, `via-relay`).
+- **The game files reach the developers** (Mark, 2026-12-10: "aren't the game logs in the github issue?? They
+  should be!!!!!"). The zip holds the players' names and chat, so the public issue lists it without a link. The
+  core workflow `report-files.yml` (every six hours, or run by hand) copies each report's files with
+  `tools/report-files.py` to the module repo's private branch `test-reports`, one folder per issue
+  (`<issue>/`, other players' copies in `copy-<k>/`), and comments on the issue with the folder's link, which
+  only people with access to the module repo can open. The branch is one commit, replaced on each change; a
+  folder goes when the service deletes the files. Each module repo needs two Actions secrets: `RELAY_ADMIN_TOKEN`
+  (the service's ADMIN_TOKEN) and `ISSUES_TOKEN` (fine-grained: Issues read and write on vassal-module-issues).
+  A thread reads a report's files with `git fetch origin test-reports` (or runs the workflow first:
+  `gh api -X POST repos/<repo>/actions/workflows/report-files.yml/dispatches -f ref=main`).
 - **The email** is remembered on the computer, sent to the service privately and never put in the issue. The
   in-game `#comment` bubble has no email field.
 - **When it can't be sent,** the report is saved beside the game's logs (`Reports/`) and the player is told
@@ -76,6 +86,17 @@ rules with their reasons.
 - **A new module is registered with the service** before its first delivery: one `MODULES` line in
   fairplay-service `src/reports.js` (id = the module's `reportId` in `module.json`), its labels in
   vassal-module-issues `labels.yml` and `categories.yml`. `new-module.sh` prints both. Mark deploys the service.
+
+## Pending-moves badge (every module; Mark, 2026-12-10)
+- "The widget is good. Promote it to standard." Every module calls `vbase.badge.PendingBadge.start(() -> "<key>")` in
+  its `addTo` (after the Vassal fix) and `PendingBadge.stop()` in `removeFrom`; `<key>` is its release key (as in
+  `tools/publish-release.sh`: `waterloo200`, `hereistand`, `fleet`).
+- It installs a helper that starts at login, so the player is asked once for all their modules (Mark: "if the badge
+  is already installed, turn it on per module. If first time for any module prompt, otherwise take the last answer"):
+  a module new to the computer turns itself on when the helper is there, else takes the last answer from any module,
+  and asks only when there is none. The preference (General tab) turns it off for that module alone.
+- While on, the helper shows the module's turn-based games waiting on the player and its update line (full releases
+  on vassal-module-issues only, never dev builds). See vassal-base `docs/pending-moves.md`.
 
 ## Discord status (every module; Mark, 2026-12-09)
 Mark: "Adopt multiplayer support (fairplay, play by turn, discord integration etc) for core and all vassal modules".

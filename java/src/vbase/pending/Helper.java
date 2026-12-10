@@ -55,7 +55,7 @@ public final class Helper {
   private Helper() { }
 
   /** This helper's version: vassal-base's, raised with each release that changes the helper. */
-  public static final String VERSION = "0.10.1";
+  public static final String VERSION = "0.11.2";
   static final int TICK_SECONDS = 20;
 
   private static Path folder;
@@ -137,7 +137,7 @@ public final class Helper {
       collector.problems.forEach((k, v) -> problems.add((k.isEmpty() ? "" : k + ": ") + v));
       final List<Installs.Copy> copies = Installs.find();
       final List<Updates.Update> ups = updates.find(now, snap.checkUpdates,
-        copies.isEmpty() ? "" : copies.get(0).version, snap);
+        installedRelease(copies), snap);
       final List<Collector.Recent> recent = collector.recent(8);
       final List<Collector.Item> fresh = new ArrayList<>();
       final Set<String> seenNow = new HashSet<>();
@@ -255,23 +255,18 @@ public final class Helper {
       }
       menu.add(rm);
     }
-    // start Vassal's Module Manager: the newest copy, and any other installed version
-    if (!v.copies.isEmpty()) {
-      final MenuItem openNewest = new MenuItem("Open " + v.copies.get(0).label() + (v.copies.get(0).running ? "  (running)" : ""));
-      openNewest.setEnabled(!v.copies.get(0).running);
-      openNewest.addActionListener(e -> startVassal(v.copies.get(0)));
-      menu.add(openNewest);
-      if (v.copies.size() > 1) {
-        final java.awt.Menu other = new java.awt.Menu("Open another Vassal");
-        for (Installs.Copy c : v.copies.subList(1, v.copies.size())) {
-          final MenuItem mi = new MenuItem(c.label() + (c.running ? "  (running)" : ""));
-          mi.setEnabled(!c.running);   // its Module Manager is open already (Mark, 9 Dec 2026)
-          mi.addActionListener(e -> startVassal(c));
-          other.add(mi);
-        }
-        menu.add(other);
-      }
+    // start Vassal's Module Manager: the newest release, other releases, and development builds apart (Mark, 10 Dec
+    // 2026: "distinguish dev and prod builds")
+    final Installs.Copy main = Installs.newestRelease(v.copies);
+    if (main != null) menu.add(openItem("Open ", main));
+    final java.awt.Menu other = new java.awt.Menu("Open another Vassal");
+    final java.awt.Menu devs = new java.awt.Menu("Open a Vassal dev build");
+    for (Installs.Copy c : v.copies) {
+      if (c == main) continue;
+      (c.dev ? devs : other).add(openItem("", c));
     }
+    if (other.getItemCount() > 0) menu.add(other);
+    if (devs.getItemCount() > 0) menu.add(devs);
     menu.add(settingsMenu(v));
     menu.addSeparator();
     final MenuItem quit = new MenuItem("Quit");
@@ -387,6 +382,29 @@ public final class Helper {
     } catch (IOException | RuntimeException x) {
       log("cannot start " + c.start + ": " + x);
     }
+  }
+
+  /**
+   * The version a Vassal update is measured against: the newest published release installed, so a development build
+   * never hides an update (Mark, 10 Dec 2026: 3.8.2 installed beside a dev build should still be told of 3.8.4). With
+   * only development builds, the version they are built on.
+   */
+  static String installedRelease(List<Installs.Copy> copies) {
+    final Installs.Copy r = Installs.newestRelease(copies);
+    if (r != null) return r.version;
+    for (Installs.Copy c : copies) {
+      final java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+(?:\\.\\d+)*)").matcher(c.version);
+      if (m.find()) return m.group(1);
+    }
+    return "";
+  }
+
+  /** An item that starts a copy's Module Manager; greyed out while that copy runs (Mark, 9 Dec 2026). */
+  private static MenuItem openItem(String prefix, Installs.Copy c) {
+    final MenuItem mi = new MenuItem(prefix + c.label() + (c.running ? "  (running)" : ""));
+    mi.setEnabled(!c.running);
+    mi.addActionListener(e -> startVassal(c));
+    return mi;
   }
 
   /** The Dock's badge too, where the helper has a Dock icon (started without apple.awt.UIElement). */
@@ -508,7 +526,7 @@ public final class Helper {
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     final BufferedImage logo = Icon.vassalPlus(scale);
-    final int ls = 18 * scale, off = 2 * scale;
+    final int ls = 22 * scale, off = 0;   // the menu bar's full height (Mark, 9 Dec 2026: "slightly larger")
     if (logo != null) {
       if (t == null) g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.55f));
       g.drawImage(logo, off, off, ls, ls, null);
@@ -516,7 +534,7 @@ public final class Helper {
     } else {
       g.setColor(new Color(128, 128, 128));
       g.setStroke(new java.awt.BasicStroke(2f * scale));
-      g.drawOval(off, off, ls, ls);
+      g.drawOval(off + scale, off + scale, ls - 2 * scale, ls - 2 * scale);
     }
     if (t != null) {
       g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9 * scale));

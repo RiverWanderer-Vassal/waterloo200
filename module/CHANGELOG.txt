@@ -1,3 +1,6 @@
+v0.35.7
+- Pending-moves badge: a small helper beside the clock (menu bar or tray) shows your turn-based games waiting on you
+  and new releases. Asked once for all modules; turn it off in Preferences, General.
 v0.35.6
 - No change in play: the build now takes the publisher art from its own private store.
 v0.35.5
