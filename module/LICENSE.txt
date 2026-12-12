@@ -1,7 +1,14 @@
 Waterloo 200 Vassal module
 
-Module code and original artwork: (c) 2026 Mark (RiverWanderer-Vassal). Free for personal, non-commercial use.
+Module code and original artwork: (c) 2026 Mark (RiverWanderer-Vassal). The source code is under the GNU Lesser
+General Public License 2.1 (LICENSE in the source repository, RiverWanderer-Vassal/waterloo200).
 
 Game artwork, rules and names belong to Vento Nuovo Games and are used for personal play; permission for a public
 release has not yet been sought. This module is unofficial and is not endorsed by Vento Nuovo Games or Emanuele
 Santandrea. At least one player should own the physical game.
+
+Reusing this module
+Thinking of reusing material from this module? Vento Nuovo Games' content in it (the art, map, blocks, the game's
+names and the rules text) belongs to Vento Nuovo Games, which has published no fan or electronic-module terms that we
+could find. Ask Vento Nuovo Games (ventonuovo.net) before reusing any of it. This module's code is under the licence
+set out in LICENSE (GNU Lesser General Public License 2.1).
