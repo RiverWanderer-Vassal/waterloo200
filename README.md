@@ -75,3 +75,9 @@ The source code in this repository is under the GNU Lesser General Public Licens
 RiverWanderer-Vassal/vassal-base (Mark, 2026-12-10). The publisher's art, rule books and texts are not part of it:
 they are not in this repository, are fetched from a private art repository at build time, and stay under their
 owners' terms (see `module/LICENSE.txt` and `docs/copyright.md`).
+
+## Reusing this module
+Thinking of reusing material from this module? Vento Nuovo Games' content in it (the art, map, blocks, the game's
+names and the rules text) belongs to Vento Nuovo Games, which has published no fan or electronic-module terms that we
+could find. Ask Vento Nuovo Games (ventonuovo.net) before reusing any of it. This module's code is under the licence
+set out in LICENSE (GNU Lesser General Public License 2.1).

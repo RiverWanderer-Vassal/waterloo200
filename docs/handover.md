@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.7 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
+- **Version:** v0.35.8 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -792,6 +792,9 @@ Status on 9 December 2026:
   "waterloo200" after the Vassal fix; removeFrom stops it. The sync also brings report-files.yml (test reports' log zips
   to the private branch test-reports: `git fetch origin test-reports`; needs Actions secrets RELAY_ADMIN_TOKEN and
   ISSUES_TOKEN, Mark's to set).
+- 2026-12-12 (v0.35.8): synced core 4180739. "Reusing this module" (core-rules, Mark 2026-12-12) in README.md and
+  module/LICENSE.txt: Vento Nuovo has no published fan terms (docs/copyright.md), so it says to ask them; the code is
+  LGPL 2.1 (LICENSE.txt's old "personal, non-commercial" line for the code replaced to match).
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.
