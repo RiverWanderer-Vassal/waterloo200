@@ -1,3 +1,6 @@
+v0.35.9
+- Fair Play needs Discord sign-in: in a game between computers, a player who isn't signed in gets local draws logged
+  as not secured and is offered "Sign in with Discord"; a player banned from the Vassal Discord is told so in the chat.
 v0.35.8
 - LICENSE.txt says who owns what and how to ask before reusing any of it ("Reusing this module"); no change in play.
 v0.35.7

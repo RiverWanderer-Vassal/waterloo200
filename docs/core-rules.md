@@ -122,6 +122,11 @@ and is reported in the chat log (⚠), never blocked and never a popup. Solo, ho
   commands; put `roll.note` in the roll's log line; record the step as revealed for Undo. Never `new Random()` or
   Vassal's RNG for a game roll (picking at random from a roll: `roll.more()`).
 - **Privacy:** never a player's name or Vassal password in a description or label.
+- **Discord sign-in and bans (Mark, 2026-12-13):** secured games in this project's modules need the player signed in
+  with Discord (Tools > Sign in with Discord…); Mark bans players from his Discord server and the service refuses
+  them. vbase does it all: unsigned, the roll is made here (logged as not secured) and the sign-in window is offered;
+  banned, the chat says so and rolls are made here. A module that starts service games itself (hidden hands) handles
+  `DiceService.Refused.signIn()` and `banned()` the same way, never a dead end.
 
 ## Turn-based play (every module; Mark, 2026-12-09)
 Players on different computers can play turn by turn, days apart, through the Fair Play service's rooms, as the C&C UE
