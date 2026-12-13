@@ -1,6 +1,11 @@
-# The rule books and player aids the module carries (Help > Rules). One per line:
-# file|language code|title, in the book's own language|which edition, in the book's own language|original
-# file: in $ART_DIR/rules/ (publisher's PDFs, not in git); a book whose file is missing is left out of the build.
+# The rule books and player aids of Help > Rules. One per line:
+# file|language code|title, in the book's own language|which edition, in the book's own language|original|url
+# url: the publisher's own published copy (https://ventonuovo.net/download-waterloo, checked 13 Dec 2026), opened in
+#   the browser; no publisher rule book is carried inside the .vmod (core-rules "About, Start Screen and Privacy").
+# no url: a player aid carried in the module from $ART_DIR/rules/ (left out of the build when the file is missing).
 # original: Y for the publisher's own text; every translation also keeps its original listed (Mark, 3 Dec 2026).
-rules-en.pdf|en|Rules Manual|second edition, 2021|Y
+rules-en.pdf|en|Rules Manual|second edition, 2021|Y|https://files.supersite.aruba.it/media/19959_a7ca016be762a401145774c39feb19c791409b0c.pdf
+rules-it.pdf|it|Regolamento||Y|https://admin.ecommerce.aruba.it/WebRoot/StoreIT5/Shops/15417/551E/5618/46B8/B575/92F7/3E95/9310/6BA8/Waterloo_Rules_Manual_Final_ITA_ema_100.pdf
+rules-fr.pdf|fr|Règles||Y|https://ventonuovo.net/waterloo_french.pdf
+rules-es.pdf|es|Reglamento||Y|https://ventonuovo.net/waterloo_200_espanol.pdf
 aid-en.pdf|en|Player Aid|second edition|Y

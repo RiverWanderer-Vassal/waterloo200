@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.9 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
+- **Version:** v0.35.10 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -798,6 +798,13 @@ Status on 9 December 2026:
 - 2026-12-13 (v0.35.9): synced core b8e0ae8 (vassal-base v0.14.0). Fair Play needs Discord sign-in (Mark, 13 Dec);
   vbase rolls locally and logs "not secured" when not signed in, offers the sign-in window, and reports bans in chat.
   No module code changed.
+- 2026-12-13 (v0.35.10): synced core 5bf8feb (vassal-base v0.15.0, vbase.about). The standard About
+  (GameAbout.java, replaces About.java): images/about.png is the box art with a version band (src/build.py); notice
+  with no policy line (Vento Nuovo has none); Find a copy = its shop page; Credits = Tr about.game/credits/history;
+  Privacy features: secure dice, reports, test reports, turn-based, Discord status. Help > Rules: the rule books are
+  links to the publisher's own copies (data/rulebooks.csv url column; https://ventonuovo.net/download-waterloo has EN,
+  IT, FR, ES); rules-en.pdf is no longer carried; aid-en.pdf still is. That download page also has a FAQ
+  (https://ventonuovo.net/w200_faq.doc), not yet checked against our rulings. No Start Screen in Waterloo 200.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

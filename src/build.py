@@ -61,6 +61,21 @@ CORPS_NAMES = {
 
 # ------------------------------------------------------------------ art
 art.main(IMG, os.path.join(ROOT, 'assets'))
+# the standard About's picture (core-rules "About, Start Screen and Privacy"; GameAbout.java): the box art as it is, with
+# the module's version on a band of the box's own black beneath it (art, title and version, no other words)
+def _about_png():
+    from PIL import Image, ImageDraw
+    box = Image.open(os.path.join(IMG, L.ABOUT_IMAGE)).convert('RGB')
+    band = 26
+    im = Image.new('RGB', (box.width, box.height + band), (0, 0, 0))
+    im.paste(box, (0, 0))
+    d = ImageDraw.Draw(im)
+    f = art.font(15, bold=False)
+    t = f'Version {VERSION}'
+    w = d.textlength(t, font=f)
+    d.text(((im.width - w) / 2, box.height + 4), t, font=f, fill=(225, 215, 170))
+    im.save(os.path.join(IMG, 'about.png'))
+_about_png()
 
 # ------------------------------------------------------------------ pieces
 _gpid = [0]
@@ -520,14 +535,17 @@ for f in sorted(os.listdir(UI)):
         cover.append(f'{lang} {len(tr)}')
 print(f'module words: {len(ui_en)} in English; ' + ', '.join(cover))
 
-# the rule books (Help > Rules, RuleBooks.java): the publisher's PDFs from $ART_DIR/rules, copied byte for byte into
-# rules/ (not images/, which Vassal cuts into tiles); w200/rulebooks.txt lists the ones carried
+# the rule books (Help > Rules, RuleBooks.java): a book with a URL is the publisher's own published copy, opened in the
+# browser (core-rules: no publisher rule book inside the .vmod); the others (player aids) are the publisher's PDFs from
+# $ART_DIR/rules, copied byte for byte into rules/ (not images/, which Vassal cuts into tiles); w200/rulebooks.txt lists them
 RULES_SRC = os.path.join(os.environ.get('ART_DIR') or os.path.join(ROOT, 'art-private'), 'rules')
 books = []
 for line in open(os.path.join(ROOT, 'data', 'rulebooks.csv'), encoding='utf-8'):
     if line.strip() and not line.startswith('#'):
         f = line.strip().split('|')[0]
-        if os.path.isfile(os.path.join(RULES_SRC, f)):
+        if len(line.strip().split('|')) > 5 and line.strip().split('|')[5]:
+            books.append(line.strip())   # the publisher's own copy online: a link, nothing carried
+        elif os.path.isfile(os.path.join(RULES_SRC, f)):
             os.makedirs(os.path.join(WORK, 'rules'), exist_ok=True)
             shutil.copyfile(os.path.join(RULES_SRC, f), os.path.join(WORK, 'rules', f))
             books.append(line.strip())

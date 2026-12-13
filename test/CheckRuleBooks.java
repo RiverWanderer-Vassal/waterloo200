@@ -25,6 +25,13 @@ public class CheckRuleBooks extends VassalTest {
     System.out.println("rule books carried: " + books.size());
     for (Object b : books) {
       final String file = field(b, "file");
+      if (!"null".equals(field(b, "url"))) {   // the publisher's own copy online: nothing carried
+        expect("rule book " + file + " is the publisher's copy online", field(b, "url").startsWith("https://"), true);
+        boolean carried;
+        try (java.io.InputStream in = gm.getDataArchive().getInputStream("rules/" + file)) { carried = in != null; } catch (Exception e) { carried = false; }
+        expect("rule book " + file + " carried in the module", carried, false);
+        continue;
+      }
       final byte[] inModule = gm.getDataArchive().getInputStream("rules/" + file).readAllBytes();
       expect("rule book " + file + " is a PDF", new String(inModule, 0, 5, "ISO-8859-1"), "%PDF-");
       final Method copy = c.getDeclaredMethod("copy", b.getClass());
@@ -32,6 +39,7 @@ public class CheckRuleBooks extends VassalTest {
       final File f = (File) copy.invoke(null, b);
       expect("rule book " + file + " opens as the module's copy", java.util.Arrays.equals(Files.readAllBytes(f.toPath()), inModule), true);
     }
+    expect("Help > Rules: the publisher's English, Italian, French and Spanish rules and the Player Aid", books.size(), 5);
     if (books.stream().anyMatch(b -> { try { return "rules-en.pdf".equals(field(b, "file")); } catch (Exception e) { return false; } })) {
       final Object en = books.stream().filter(b -> { try { return "rules-en.pdf".equals(field(b, "file")); } catch (Exception e) { return false; } }).findFirst().get();
       final Method label = en.getClass().getMethod("label", boolean.class);

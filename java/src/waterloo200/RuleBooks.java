@@ -20,8 +20,9 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 /**
- * Help › Rules: the rule books and player aids the module carries, opened in the computer's own PDF viewer (so they
- * can be searched, zoomed and printed). After cc-ue-core {@code ccue.vassal.RuleBooks} (standards "Every module has
+ * Help › Rules: the publisher's rule books, opened from its own website in the browser (no publisher rule book is
+ * carried inside the .vmod: core-rules "About, Start Screen and Privacy", Mark 13 Dec 2026), and the player aid the
+ * module carries, opened in the computer's own PDF viewer (so it can be searched, zoomed and printed). After cc-ue-core {@code ccue.vassal.RuleBooks} (standards "Every module has
  * its rule books", "Rules in Help"); the books come from {@code w200/rulebooks.txt} (src/build.py, from
  * data/rulebooks.csv) and the PDFs from {@code rules/}.
  * <p>
@@ -33,8 +34,12 @@ public final class RuleBooks {
   /** One book: its file in rules/, language code, title and edition (in its own language), and whether it is the publisher's original. */
   public static final class Book {
     public final String file, lang, title, edition; public final boolean original;
-    Book(String file, String lang, String title, String edition, boolean original) {
+    /** The publisher's own published copy online, opened in the browser; null: a PDF carried in rules/. */
+    public final String url;
+    Book(String file, String lang, String title, String edition, boolean original) { this(file, lang, title, edition, original, null); }
+    Book(String file, String lang, String title, String edition, boolean original, String url) {
       this.file = file; this.lang = lang; this.title = title; this.edition = edition; this.original = original;
+      this.url = url == null || url.isEmpty() ? null : url;
     }
     /** "Rules Manual, second edition, 2021 (English)", with "original" added when the module also has a translation. */
     public String label(boolean anyTranslation) {
@@ -58,7 +63,7 @@ public final class RuleBooks {
     try {
       for (String line : Data.read("w200/rulebooks.txt")) {
         final String[] f = line.split("\\|", -1);
-        if (f.length >= 5) out.add(new Book(f[0], f[1], f[2], f[3], "Y".equals(f[4])));
+        if (f.length >= 5) out.add(new Book(f[0], f[1], f[2], f[3], "Y".equals(f[4]), f.length > 5 ? f[5] : null));
       }
     } catch (Exception e) { /* a module built without the books has none */ }
     return out;
@@ -97,6 +102,10 @@ public final class RuleBooks {
 
   /** Copies the book to a temporary file (once a session) off the event thread and opens it in the system's viewer. */
   public static void open(Book b) {
+    if (b.url != null) {   // the publisher's own copy (core-rules: no publisher rule book inside the .vmod)
+      VASSAL.tools.BrowserSupport.openURL(b.url);
+      return;
+    }
     final Thread th = new Thread(() -> {
       try {
         final File f = copy(b);

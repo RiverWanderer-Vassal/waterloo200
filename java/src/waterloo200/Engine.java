@@ -57,7 +57,7 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     // VASSAL FIX, TO BE REMOVED with vbase.vassalfix (docs/core-rules.md "Vassal fixes"): About in the
     // system's place, the module's icon and name in the Mac Dock. First: on a Mac this Player may restart itself under
     // the module's name, and then it stops here (true) before setting anything else up.
-    if (vbase.vassalfix.VassalFix.install(About::open)) return;
+    if (vbase.vassalfix.VassalFix.install(GameAbout::show)) return;
     // pending-moves badge (core-rules, "Pending-moves badge")
     vbase.badge.PendingBadge.start(() -> "waterloo200");
     instance = this;
@@ -87,7 +87,6 @@ public class Engine extends AbstractConfigurable implements GameComponent {
     vbase.discord.DiscordStatus.stop();
     vbase.badge.PendingBadge.stop();
     RuleBooks.uninstall();
-    About.uninstall();
     vmcore.Reports.uninstall();
     GameModule.getGameModule().getGameState().removeGameComponent(this);
     GameModule.getGameModule().getToolBar().remove(button);

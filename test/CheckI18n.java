@@ -310,44 +310,41 @@ public class CheckI18n extends VassalTest {
     return out;
   }
 
-  /** Help > About (About.java): the credits and the module's history in the player's language, the publisher's
-   *  website, the box picture carried, and the About Screen kept for a plain build. */
+  /** Help > About (GameAbout.java, the standard vbase.about): the Credits page names the game's credits and the
+   *  module's history in the player's language; the heading, the notice without a policy (Vento Nuovo has none), Find a
+   *  copy at the publisher's shop, the box picture with the version, and only Waterloo 200's Privacy features. */
   static void about(GameModule gm, java.lang.reflect.Field forced) throws Exception {
-    final Class<?> a = CheckDiscord.loader().loadClass("waterloo200.About");
-    final java.lang.reflect.Method sections = a.getDeclaredMethod("sections");
-    sections.setAccessible(true);
+    final Class<?> a = CheckDiscord.loader().loadClass("waterloo200.GameAbout");
+    final java.lang.reflect.Method credits = a.getDeclaredMethod("credits");
+    credits.setAccessible(true);
     forced.set(null, "en");
-    String all = String.join(" ", (String[]) sections.invoke(null));
+    String all = (String) credits.invoke(null);
     for (String w : new String[] {"Emanuele Santandrea", "Vento Nuovo Games", "second edition", "Filip Labarque", "Waterloo v1.0.0",
-                                  "Jim O'Neill", "Mark Benson", "Waterloo 200 v" + gm.getGameVersion(), "unofficial"})
-      expect("About names " + w, all.contains(w), true);
-    // the permission claim is the v1.0.0 module's own (its Info page), and About says so (4 Dec 2026)
-    expect("About cites the permission to its source", all.contains("information page says it was made with the permission of Vento Nuovo Games"), true);
+                                  "Jim O'Neill", "Mark Benson", "Waterloo 200 v" + gm.getGameVersion()})
+      expect("About > Credits names " + w, all.contains(w), true);
+    // the permission claim is the v1.0.0 module's own (its Info page), and Credits says so (4 Dec 2026)
+    expect("About > Credits cites the permission to its source", all.contains("information page says it was made with the permission of Vento Nuovo Games"), true);
     forced.set(null, "it");
-    all = String.join(" ", (String[]) sections.invoke(null));
-    expect("About in Italian", all.contains("Il modulo Vassal") && all.contains("Filip Labarque"), true);
-    final java.lang.reflect.Field url = a.getDeclaredField("PUBLISHER_URL");
-    url.setAccessible(true);
-    expect("About: the publisher's website", url.get(null), "https://ventonuovo.net/");
-    final java.lang.reflect.Field img = a.getDeclaredField("IMAGE");
-    img.setAccessible(true);
-    boolean pic;
-    try (InputStream in = gm.getDataArchive().getInputStream("images/" + img.get(null))) { pic = in != null; } catch (Exception e) { pic = false; }
-    expect("About: the box picture is carried", pic, true);
-    if (!java.awt.GraphicsEnvironment.isHeadless()) {   // a picture of the page, English and Japanese, to look at
-      final java.lang.reflect.Method build = a.getDeclaredMethod("build");
-      build.setAccessible(true);
-      for (String lang : new String[] {"en", "ja"}) {
-        forced.set(null, lang);
-        final javax.swing.JDialog d = (javax.swing.JDialog) build.invoke(null);
-        final java.awt.Container c = d.getContentPane();
-        final java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(c.getWidth(), c.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
-        final java.awt.Graphics2D g = im.createGraphics(); c.printAll(g); g.dispose();
-        javax.imageio.ImageIO.write(im, "png", new java.io.File("out/about-" + lang + ".png"));
-        System.out.println("About page " + lang + ": " + c.getWidth() + "x" + c.getHeight());
-        d.dispose();
-      }
-    }
+    all = (String) credits.invoke(null);
+    expect("About > Credits in Italian", all.contains("Il modulo Vassal") && all.contains("Filip Labarque"), true);
+    forced.set(null, "en");
+    final java.lang.reflect.Method spec = a.getDeclaredMethod("spec");
+    spec.setAccessible(true);
+    final Object s = spec.invoke(null);
+    final java.util.function.Function<String, Object> f = n -> {
+      try { final java.lang.reflect.Field x = s.getClass().getDeclaredField(n); x.setAccessible(true); return x.get(s); }
+      catch (Exception e) { return e.toString(); }
+    };
+    expect("About: the heading", f.apply("heading"), "A Vassal module for Emanuele Santandrea's Waterloo 200.");
+    expect("About: the notice", String.valueOf(f.apply("notice")),
+      "[All original game content for Waterloo 200 is copyright Vento Nuovo Games., Unofficial: not a Vento Nuovo Games product, and not endorsed by Vento Nuovo Games or Emanuele Santandrea.]");
+    expect("About: Find a copy at the publisher's shop", String.valueOf(f.apply("findCopy")).startsWith("https://ventonuovo.ventonuovo.net/"), true);
+    expect("About: the licence is the module's LICENSE.txt", String.valueOf(f.apply("licence")).contains("Reusing this module"), true);
+    final String privacy = String.valueOf(f.apply("privacy"));
+    expect("About: Privacy covers secure dice, reports, turn-based games and Discord", privacy.contains("Secure dice") && privacy.contains("Turn-based"), true);
+    final java.awt.image.BufferedImage pic = (java.awt.image.BufferedImage) f.apply("picture");
+    expect("About: the box picture with the version band is carried", pic != null && pic.getHeight() > 371, true);
+    if (pic != null) javax.imageio.ImageIO.write(pic, "png", new java.io.File("out/about-picture.png"));
     // the About Screen stays in the buildFile for a plain build and the Dock icon's picture; the Vassal fix hides its
     // Help item (CheckVassalFix), so the player sees one About
     expect("About: one Vassal About Screen (hidden by the Vassal fix)",
