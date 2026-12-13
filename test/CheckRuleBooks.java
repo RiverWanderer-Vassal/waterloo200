@@ -39,7 +39,9 @@ public class CheckRuleBooks extends VassalTest {
       final File f = (File) copy.invoke(null, b);
       expect("rule book " + file + " opens as the module's copy", java.util.Arrays.equals(Files.readAllBytes(f.toPath()), inModule), true);
     }
-    expect("Help > Rules: the publisher's English, Italian, French and Spanish rules and the Player Aid", books.size(), 5);
+    // the four publisher links always; the Player Aid only in a build with the publisher's art (not on GitHub)
+    expect("Help > Rules: the publisher's English, Italian, French and Spanish rules online",
+      books.stream().filter(b -> { try { return !"null".equals(field(b, "url")); } catch (Exception e) { return false; } }).count(), 4L);
     if (books.stream().anyMatch(b -> { try { return "rules-en.pdf".equals(field(b, "file")); } catch (Exception e) { return false; } })) {
       final Object en = books.stream().filter(b -> { try { return "rules-en.pdf".equals(field(b, "file")); } catch (Exception e) { return false; } }).findFirst().get();
       final Method label = en.getClass().getMethod("label", boolean.class);
