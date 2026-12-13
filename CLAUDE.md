@@ -14,7 +14,7 @@ which core commit they match. Don't edit them here: change them in core (the cor
 
 ## This game
 - Rules source: Waterloo 200 Rules Manual, second edition (Vento Nuovo, 2021), and the two player aid pages. No
-  publisher FAQ or errata found (web search, 2026-12-02). Cite the rule number in every "Rules check" line and code comment.
+  errata found; the publisher posts a FAQ (https://ventonuovo.net/w200_faq.doc, found 2026-12-13, not yet reviewed). Cite the rule number in every "Rules check" line and code comment.
 - Enforcement: check, warn and log, never block (Mark, 2026-12-02).
 - Publisher art: `./build.sh` fetches it from the private repo RiverWanderer-Vassal/art-vento-nuovo
   (`waterloo-200/art`, `"art"` in module.json); `ART_DIR` or `art-private/` win when present. Without it, placeholders.
