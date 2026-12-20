@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.10 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
+- **Version:** v0.35.11 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -805,6 +805,8 @@ Status on 9 December 2026:
   links to the publisher's own copies (data/rulebooks.csv url column; https://ventonuovo.net/download-waterloo has EN,
   IT, FR, ES); rules-en.pdf is no longer carried; aid-en.pdf still is. That download page also has a FAQ
   (https://ventonuovo.net/w200_faq.doc), not yet checked against our rulings. No Start Screen in Waterloo 200.
+- 2026-12-20 (v0.35.11): synced core 296c247 (PRs 58, 61): every PieceSlot has its own gpid (the Markers window's
+  control cubes now take x.slot_gpid()); refused test-report zips are kept and said in "Report sent".
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

@@ -369,7 +369,7 @@ x.open(V.P + 'PieceWindow', hidden='false', hotkey='', icon='', name='Markers', 
        tooltip='Control cubes and markers')
 x.open('VASSAL.build.widget.ListWidget', divider=150, entryName='Markers', height=300, scale=1.0, width=220)
 for side, p in CUBES.items():
-    x.leaf('VASSAL.build.widget.PieceSlot', p, entryName=f'{side} control cube', gpid=0, height=L.CUBE, width=L.CUBE)
+    x.leaf('VASSAL.build.widget.PieceSlot', p, entryName=f'{side} control cube', gpid=x.slot_gpid(), height=L.CUBE, width=L.CUBE)
 x.close()
 x.close()
 

@@ -186,7 +186,7 @@ public class CheckI18n extends VassalTest {
     expect("Report: a request's fields", String.join(",", q.keySet()), "request,environment");
     forced.set(null, "en");
 
-    // a game's log folder: the log and chat zipped, its pictures left out
+    // a game's log folder: the log and chat zipped flat (no game folder, core PR 58), its pictures left out
     final java.io.File game = java.nio.file.Files.createTempDirectory("w200logs").resolve("W200-MarkVsBot-abc123").toFile();
     game.mkdirs();
     final java.io.File vlog = new java.io.File(game, "W200-MarkVsBot-abc123.vlog");
@@ -197,7 +197,7 @@ public class CheckI18n extends VassalTest {
     final java.lang.reflect.Method zipLogs = rep.getDeclaredMethod("zipLogs", java.io.File.class);
     zipLogs.setAccessible(true);
     expect("Report logs: the log and chat zipped, no picture", String.join(",", zipNames((byte[]) zipLogs.invoke(null, game))),
-      "W200-MarkVsBot-abc123/W200-MarkVsBot-abc123 chat.txt,W200-MarkVsBot-abc123/W200-MarkVsBot-abc123.vlog");
+      "W200-MarkVsBot-abc123 chat.txt,W200-MarkVsBot-abc123.vlog");
 
     // the test report's own parts
     final java.lang.reflect.Method gameName = test.getDeclaredMethod("gameName", java.io.File.class);
