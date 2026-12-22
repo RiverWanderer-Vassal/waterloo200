@@ -1,5 +1,6 @@
 package waterloo200;
 
+import java.text.MessageFormat;
 import java.util.Arrays;
 import java.util.List;
 
@@ -19,6 +20,14 @@ final class RoomHost implements TurnBased.Host {
   @Override public String label() { return "Waterloo, 18 June 1815"; }
   @Override public List<String> sides() { return Arrays.asList("French", "Allies"); }
   @Override public boolean bot() { return !Bot.sides().isEmpty(); }
+  /** Tools › Anyone up for a game? in the player's language (data/i18n/ui room.ask.*); the room's other words, and
+   *  any language without its own, stay vbase's English. MessageFormat, as vbase formats its English. */
+  @Override public String text(String key, Object... args) {
+    final String k = "room." + key;
+    if (!key.startsWith("ask.") || !Tr.has(k)) return null;
+    final String p = Tr.t(k);
+    return args.length == 0 ? p : MessageFormat.format(p.replace("'", "''"), args);
+  }
   @Override public String turn() { final String t = Game.prop("Turn"); return t.isEmpty() ? null : t; }
 
   @Override public String awaiting() {

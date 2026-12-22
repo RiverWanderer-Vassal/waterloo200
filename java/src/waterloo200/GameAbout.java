@@ -31,7 +31,7 @@ final class GameAbout {
   /** The picture: the box art with the module's version beneath it (src/build.py). */
   static final String IMAGE = "about.png";
   static final String MAKER = "Mark Benson";
-  static final String PRIVACY_UPDATED = "13 December 2026";
+  static final String PRIVACY_UPDATED = "22 December 2026";
   /** What Waterloo 200 has: Fair Play draws, Report an issue, test reports, turn-based games and Discord status. */
   static final EnumSet<Privacy.Feature> FEATURES = EnumSet.of(Privacy.Feature.SECURE_DICE, Privacy.Feature.REPORTS,
     Privacy.Feature.TEST_REPORTS, Privacy.Feature.TURN_BASED, Privacy.Feature.DISCORD_STATUS);

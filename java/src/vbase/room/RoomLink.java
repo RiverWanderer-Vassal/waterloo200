@@ -419,7 +419,7 @@ public final class RoomLink {
     private static Map<String, Object> body(String secret) { Map<String, Object> b = new LinkedHashMap<>(); b.put("secret", secret); return b; }
   }
 
-  private static String service(String serviceUrl, String path, Map<String, Object> body) throws Exception {
+  static String service(String serviceUrl, String path, Map<String, Object> body) throws Exception {
     return check(HTTP.send(HttpRequest.newBuilder(URI.create(serviceUrl.replaceAll("/+$", "") + path)).timeout(Duration.ofSeconds(15))
         .header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(write(body))).build(), HttpResponse.BodyHandlers.ofString()));
   }

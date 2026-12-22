@@ -1,6 +1,6 @@
 #!/bin/bash
 # BASE FILE: from RiverWanderer-Vassal/vassal-base at a release tag. Change it there, not in a copy.
-# Copies vassal-base at a release tag into the repo it is run from (a core: vassal-module-core or cc-ue-core).
+# Copies vassal-base at a release tag into the repo it is run from (vassal-module-core; cc-ue-core does not use it).
 #   tools/sync-base.sh v0.1.0 [source folder] [tools folder]
 # source folder: where the vbase package goes (default java/src); tools folder: where the base's tools go
 # (default tools). Writes <source folder>/vbase/BASE_VERSION with the tag. Files the base removed are deleted.

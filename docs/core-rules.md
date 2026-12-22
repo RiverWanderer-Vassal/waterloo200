@@ -145,6 +145,11 @@ service refuses (not this seat's turn, no connection) is kept, reported in the c
 - **Test:** `TEST_PROPS="-Dvbase.diceUrl=http://127.0.0.1:8787" ./build.sh` against a local service (`wrangler dev`
   with the module in MODULES) plays start, moves both ways and join (test/CheckTurnBased.java); without it only the
   log hook is checked.
+- **Anyone up for a game? (Mark, 2026-12-22):** Tools > Anyone up for a game?… comes with `TurnBased.start` and posts the
+  player's ask for an opponent in the channel Mark chose on the Vassal Integration Services Discord server (vassal-base
+  `docs/rooms.md`). A module gives it nothing more than its Host: `label()` fills in the scenario, `sides()` the sides
+  and how many players fill the game. The service decides who may ask: add a new module's report id to `LFG.modules`
+  in fairplay-service `wrangler.jsonc` (Mark deploys). The C&C UE modules have their own.
 
 ## Hidden hands (every module with private cards; Mark, 2026-12-09)
 In a game between people on different computers, a card only its holder may see is dealt by the Fair Play service,
@@ -272,10 +277,20 @@ its own fan or licensing policy, use its wording in place of GMT's.
   "path": "waterloo-200/art"}`: `./build.sh` then uses it (fetched by `tools/get-art.sh` on the first build into
   `~/.cache/vassal-module-art`, never iCloud, Dropbox or Documents; run `tools/get-art.sh` to update it). `ART_DIR`
   or an `art-private/` folder still win when present. New or fixed publisher art goes into the art repo by PR.
+- **Bevelled counters** (games with die-cut cardboard counters; Mark, 2026-12-21): the build bevels each counter's
+  picture with `src/bevel.py` (`bevel.bevel_images(IMG, names)` in `src/build.py`, after the art is in place): a
+  raised edge that follows the counter's own outline from its transparency (round, hexagonal, rectangular), lit
+  from the top left. Only the build's copies are changed, at full size and as PNG; the source art never is. Not for
+  blocks, cards or markers that are not cardboard counters in the game.
 - **Delivery:** `tools/deliver.sh` puts the build in the delivery folder (`deliverDir` in `module.json`) under
   the same file name every time, with one stub `<Name>-v<version>.txt` beside it (version, checksum, a
   `Previous:` line); the old stub goes when the new one arrives (one in, one out).
-- **Never overwrite an open .vmod.** `deliver.sh` refuses if the file is open; ask Mark to close it in Vassal.
+- **Never overwrite an open .vmod, and ask to close only the module that is open** (Mark, 2026-12-21). Vassal keeps
+  no file handle on a loaded .vmod, and "some Vassal is running" is not an answer. `deliver.sh` refuses only when a
+  Vassal Player's command line names that exact .vmod, or the module's open marker beside it
+  (`.<Name>.vmod.open`, from vassal-base `OpenMarker`) has a heartbeat under 5 minutes old, which also covers the
+  other Mac over iCloud; it names the computer. A thread with folder access only reads that marker the same way.
+  Otherwise deliver at once, without asking. Never judge by window titles.
 - **Game logs folder:** a module that saves game logs automatically writes them to
   `Documents/Vassal Module Logs/<game>/`, one folder per game holding its `.vlog` and `<name> chat.txt`
   (Mark, 2026-12-03; C&C modules keep their own folder). The tests point it under `out/`, never Mark's

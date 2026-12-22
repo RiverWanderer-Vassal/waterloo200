@@ -1,7 +1,7 @@
 # Waterloo 200: handover
 
 Status on 9 December 2026:
-- **Version:** v0.35.11 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
+- **Version:** v0.35.12 (`module.json`). Latest .vmod: `dist/` after `./build.sh`. Delivered
   copy: built in the cloud, so it went to the project's files (`waterloo200/delivery/`) with its stub; it reaches
   `iCloud Drive/Claude Vassal Development/Waterloo200` (Mark: full name, not W200; no hidden files there) when Mark copies it or a session on his Mac runs `tools/deliver.sh`.
   No release copy.
@@ -807,6 +807,9 @@ Status on 9 December 2026:
   (https://ventonuovo.net/w200_faq.doc), not yet checked against our rulings. No Start Screen in Waterloo 200.
 - 2026-12-20 (v0.35.11): synced core 296c247 (PRs 58, 61): every PieceSlot has its own gpid (the Markers window's
   control cubes now take x.slot_gpid()); refused test-report zips are kept and said in "Report sent".
+- 2026-12-22 (v0.35.12): synced core 22c974d (base v0.22.0): Tools > Anyone up for a game? (vbase.room AskForGame)
+  appears by itself; RoomHost.text gives its ask.* words from data/i18n/ui room.ask.* (all 11 languages; other room
+  words stay English); Privacy date 22 December 2026. Asking is switched off until the dice service 0.6.39 is deployed.
 
 ## Open items
 - Mark: play-test in Vassal (the rules checks and the Battle log especially) and say what to change.

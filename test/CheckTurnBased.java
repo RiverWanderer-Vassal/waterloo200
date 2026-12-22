@@ -55,6 +55,7 @@ final class CheckTurnBased extends VassalTest {
       }
     });
     expect("Tools has Turn-based games… and Sign in with Discord…", tools.indexOf("Turn-based games…|Sign in with Discord…") >= 0, true);
+    expect("and Anyone up for a game?…", tools.indexOf("Sign in with Discord…|Anyone up for a game?…") >= 0, true);
     if (System.getProperty("vbase.diceUrl") == null) { System.out.println("turn-based: no local service, room play not checked"); return; }
     final String idDir = java.nio.file.Files.createTempDirectory("tb-id").toString();
     System.setProperty("vbase.identityDir", idDir);
