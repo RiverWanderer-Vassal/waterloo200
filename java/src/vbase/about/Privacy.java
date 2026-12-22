@@ -73,7 +73,8 @@ public final class Privacy {
         + "move. You sign in with Discord to play them, and the server keeps your Discord name and account number so it "
         + "knows your seats and can send your game notes, and forgets them once you have not used turn-based games for a "
         + "year. Notes come by Discord message, or in a game channel on our Discord server where its members can see the "
-        + "players' names, the battle and whose turn it is. The channel closes 48 hours after the game ends.");
+        + "players' names, the battle and whose turn it is. The channel closes 48 hours after the game ends. If you ask for a game, your ask is posted there "
+        + "with your Discord name, and is removed after 2 hours, or sooner if you take it down or your game fills.");
     }
     if (f.contains(Feature.DISCORD_STATUS)) {
       if (d.length() > 0) d.append(' ');

@@ -83,7 +83,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
   static TurnBased running;
 
   final Host host;
-  private final ExecutorService net = Executors.newSingleThreadExecutor(r -> { final Thread t = new Thread(r, "vbase turn-based"); t.setDaemon(true); return t; });
+  final ExecutorService net = Executors.newSingleThreadExecutor(r -> { final Thread t = new Thread(r, "vbase turn-based"); t.setDaemon(true); return t; });
   private StringConfigurer games;
   private Identity identity;
 
@@ -104,6 +104,8 @@ public final class TurnBased implements GameComponent, CommandEncoder {
   private JButton button;
   /** seat id to side, for this game's sides. */
   final Map<String, String> sideOf = new LinkedHashMap<>();
+
+  final AskForGame ask = new AskForGame(this);
 
   TurnBased(Host host) { this.host = host; }
 
@@ -132,7 +134,7 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     DiceService.signInWindow = () -> SwingUtilities.invokeLater(t::discordNotes);
   }
 
-  /** Tools > Turn-based games… and Sign in with Discord…, below Vassal's dividing line, as in the C&C UE modules. */
+  /** Tools > Turn-based games…, Sign in with Discord… and Anyone up for a game?…, below Vassal's dividing line, as in the C&C UE modules. */
   void toolsMenu() {
     final JMenuItem games = new JMenuItem(t("tb.tools.games"));
     games.setToolTipText(t("tb.tools.gamesTip"));
@@ -143,7 +145,10 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     final JMenuItem notes = new JMenuItem(t("tb.tools.discord"));
     notes.setToolTipText(t("tb.tools.discordTip"));
     notes.addActionListener(e -> discordNotes());
-    vbase.ui.ToolsMenu.add(java.util.Arrays.asList(games, notes));
+    final JMenuItem anyone = new JMenuItem(t("ask.menu"));
+    anyone.setToolTipText(t("ask.tip"));
+    anyone.addActionListener(e -> ask.show());
+    vbase.ui.ToolsMenu.add(java.util.Arrays.asList(games, notes, anyone));
   }
 
   /**
@@ -706,6 +711,9 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     final JMenuItem join = new JMenuItem(t("tb.menu.join"));
     join.addActionListener(e -> joinRoom());
     m.add(join);
+    final JMenuItem anyone = new JMenuItem(t("ask.menu"));
+    anyone.addActionListener(e -> ask.show());
+    m.add(anyone);
     m.addSeparator();
     final JMenuItem d = new JMenuItem(t("tb.tools.discord"));
     d.addActionListener(e -> discordNotes());
@@ -916,6 +924,36 @@ public final class TurnBased implements GameComponent, CommandEncoder {
     ENGLISH.put("tb.warn.claimFailed", "Could not claim the game: {0}");
     ENGLISH.put("tb.warn.held", "Turn-based: it is another side's move on the server, so your last change waits and goes with your next move.");
     ENGLISH.put("tb.warn.offline", "Turn-based: the server could not be reached; your moves wait here and go when it answers (Turn-based > Fetch the latest moves).");
+    // "Anyone up for a game?" (AskForGame), as CCN UE words it (ui.lfg.*)
+    ENGLISH.put("ask.menu", "Anyone up for a game?…");
+    ENGLISH.put("ask.tip", "Ask for an opponent on the Vassal Integration Services Discord server.");
+    ENGLISH.put("ask.title", "Anyone up for a game?");
+    ENGLISH.put("ask.intro", "Posts on the Vassal Integration Services Discord server, with your Discord name. It comes down after {0,choice,1#1 hour|1<{0} hours}, or once enough players have joined.");
+    ENGLISH.put("ask.scenario", "Scenario (optional):");
+    ENGLISH.put("ask.side", "Your side:");
+    ENGLISH.put("ask.anySide", "Any side");
+    ENGLISH.put("ask.how", "How:");
+    ENGLISH.put("ask.how.either", "Live or turn-based");
+    ENGLISH.put("ask.how.live", "Live");
+    ENGLISH.put("ask.how.turns", "Turn-based");
+    ENGLISH.put("ask.note", "Note (optional):");
+    ENGLISH.put("ask.post", "Post on Discord");
+    ENGLISH.put("ask.takeDown", "Take my ask down");
+    ENGLISH.put("ask.channel", "Open the channel");
+    ENGLISH.put("ask.joinButton", "Join the Discord server");
+    ENGLISH.put("ask.close", "Close");
+    ENGLISH.put("ask.posting", "Posting…");
+    ENGLISH.put("ask.posted", "Posted. Watch Discord for an answer.");
+    ENGLISH.put("ask.postedRoom", "Posted, with your room's name. Stay in the room so others can join you.");
+    ENGLISH.put("ask.down", "Your ask is down.");
+    ENGLISH.put("ask.full.log", "Your ask on Discord is down: enough players have joined.");
+    ENGLISH.put("ask.signIn", "Sign in with Discord first.");
+    ENGLISH.put("ask.join", "Join the Discord server first, so others can answer you.");
+    ENGLISH.put("ask.tooSoon", "You asked a few minutes ago. Wait a little, then ask again.");
+    ENGLISH.put("ask.tooMany", "That is as many asks as you may post in a day.");
+    ENGLISH.put("ask.off", "Asking for a game is switched off just now.");
+    ENGLISH.put("ask.banned", "Your account is banned from the Fair Play service.");
+    ENGLISH.put("ask.failed", "The server could not be reached. Try again later.");
     ENGLISH.put("tb.warn.bad", "Turn-based: move {0} from the server could not be played here.");
   }
 

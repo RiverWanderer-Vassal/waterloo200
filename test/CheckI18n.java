@@ -313,7 +313,22 @@ public class CheckI18n extends VassalTest {
   /** Help > About (GameAbout.java, the standard vbase.about): the Credits page names the game's credits and the
    *  module's history in the player's language; the heading, the notice without a policy (Vento Nuovo has none), Find a
    *  copy at the publisher's shop, the box picture with the version, and only Waterloo 200's Privacy features. */
+  static java.lang.reflect.Method acc(java.lang.reflect.Method m) { m.setAccessible(true); return m; }
+
   static void about(GameModule gm, java.lang.reflect.Field forced) throws Exception {
+    // Tools > Anyone up for a game? (vbase.room AskForGame): the sides offered, the scenario filled in, its words translated
+    final Class<?> rh = CheckDiscord.loader().loadClass("waterloo200.RoomHost");
+    final java.lang.reflect.Field inst = rh.getDeclaredField("INSTANCE"); inst.setAccessible(true);
+    final Object host = inst.get(null);
+    expect("Ask for a game: the sides offered", String.valueOf(acc(rh.getMethod("sides")).invoke(host)), "[French, Allies]");
+    expect("Ask for a game: the scenario filled in", acc(rh.getMethod("label")).invoke(host), "Waterloo, 18 June 1815");
+    final java.lang.reflect.Method text = acc(rh.getMethod("text", String.class, Object[].class));
+    forced.set(null, "it");
+    expect("Ask for a game in Italian", text.invoke(host, "ask.menu", new Object[0]), "Qualcuno per una partita?…");
+    expect("Ask for a game in Italian, hours", text.invoke(host, "ask.intro", new Object[] {2}).toString().contains("dopo 2 ore"), true);
+    expect("Ask for a game: room words not in the table stay English", text.invoke(host, "tb.menu", new Object[0]), null);
+    forced.set(null, "en");
+    expect("Ask for a game in English", text.invoke(host, "ask.menu", new Object[0]), "Anyone up for a game?…");
     final Class<?> a = CheckDiscord.loader().loadClass("waterloo200.GameAbout");
     final java.lang.reflect.Method credits = a.getDeclaredMethod("credits");
     credits.setAccessible(true);
